@@ -7,6 +7,8 @@
 @import '@fontsource/zen-kaku-gothic-new/latin-900.css';
 @import '@fontsource/m-plus-1-code/latin-500.css';
 @import '@fontsource/m-plus-1-code/latin-700.css';
+@import '@fontsource/silkscreen/latin-400.css';
+@import '@fontsource/silkscreen/latin-700.css';
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
@@ -23,6 +25,7 @@
   --plum-500: #75698c;
   --plum-600: #62577a;
   --plum-700: #4f4366;
+  --plum-800: #42375a;
   --night-600: #463a66;
   --night-700: #382d54;
   --night-800: #2a2141;
@@ -69,6 +72,7 @@
   --focus: #4f62de;
   --hero-bg: var(--yellow);
   --hero-dots: var(--yellow-400);
+  --hero-text-2: var(--plum-800);
   --code-bg: var(--ink);
   --code-text: var(--paper);
   --danger: #cf3d55;
@@ -94,6 +98,7 @@
   --focus: var(--cyan);
   --hero-bg: var(--iris-700);
   --hero-dots: #3d2e70;
+  --hero-text-2: var(--lilac-200);
   --code-bg: var(--night-950);
   --danger: #ff8f9f;
 }
@@ -102,6 +107,7 @@
 @theme inline {
   --font-display: 'Dela Gothic One', 'Zen Kaku Gothic New', 'Arial Black', system-ui, sans-serif;
   --font-sans: 'Zen Kaku Gothic New', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-pixel: 'Silkscreen', 'M PLUS 1 Code', monospace;
   --font-mono: 'M PLUS 1 Code', ui-monospace, 'SF Mono', Menlo, monospace;
 
   --color-bg: var(--bg);
@@ -172,6 +178,10 @@
     30% { rotate: -8deg; }
     60% { rotate: 6deg; }
   }
+  @keyframes eq {
+    0%, 100% { height: 4px; }
+    50% { height: 16px; }
+  }
   @keyframes pop-in {
     from { opacity: 0; scale: 0.92; translate: 0 6px; }
   }
@@ -241,6 +251,39 @@
   color: var(--ink);
   white-space: nowrap;
   rotate: -2deg;
+  [data-theme='dark'] & { box-shadow: 0 0 0 3px var(--paper), 6px 6px 0 3px var(--iris-400); }
+}
+
+/* Die-cut label sticker: ink border, white cut line, offset ink drop. */
+@utility diecut {
+  border: 3px solid var(--ink);
+  box-shadow: 0 0 0 4px var(--paper), 6px 6px 0 4px var(--ink);
+}
+
+/* Pastel sticker tile: ink outline + hard ink drop in light; in dark it gets a
+   paper die-cut ring and an iris drop so it still pops off the night background. */
+@utility tile {
+  border: 3px solid var(--ink);
+  color: var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+  [data-theme='dark'] & {
+    box-shadow: 0 0 0 3px var(--paper), 7px 7px 0 3px var(--iris-400);
+  }
+}
+@utility tile-sm {
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  [data-theme='dark'] & {
+    box-shadow: 0 0 0 2px var(--paper), 3px 3px 0 2px var(--iris-400);
+  }
+}
+
+/* Checkerboard tape strip. */
+@utility checker {
+  background: repeating-conic-gradient(var(--ink) 0 25%, var(--paper) 0 50%) 0 0 / 14px 14px;
+  border: 3px solid var(--ink);
+  box-shadow: 0 0 0 3px var(--paper);
 }
 
 /* Card-like ink panel. */

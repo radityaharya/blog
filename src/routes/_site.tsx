@@ -14,7 +14,7 @@ export const Route = createFileRoute('/_site')({
 })
 
 const navLink =
-  'rounded-md px-3 py-1.5 text-sm font-black no-underline text-text-2 transition-colors hover:text-text hover:bg-surface-2 data-[status=active]:text-text data-[status=active]:bg-accent-soft'
+  'rounded-full border-2 border-transparent px-3.5 py-1.5 text-sm font-black no-underline text-text transition-[background-color,border-color,box-shadow] hover:border-line hover:bg-surface data-[status=active]:border-ink data-[status=active]:bg-yellow data-[status=active]:text-ink data-[status=active]:shadow-[2px_2px_0_var(--ink)]'
 
 function SiteLayout() {
   const { data: pages } = useSuspenseQuery(navPagesQuery())
@@ -35,13 +35,13 @@ function SiteLayout() {
       </a>
       <header className="sticky top-0 z-30 border-b-2 border-line bg-bg/95 backdrop-blur supports-[backdrop-filter]:bg-bg/85">
         <div className="mx-auto flex h-15 max-w-6xl items-center gap-4 px-4 sm:px-6">
-          <Link to="/" className="group flex items-center gap-2 font-display text-lg leading-none no-underline">
+          <Link to="/" className="group flex items-center gap-2 font-display text-xl leading-none no-underline">
             <img
               src="/stickers/mascot.webp"
               alt=""
               width={32}
               height={32}
-              className="size-8 transition-transform duration-300 ease-pop group-hover:-rotate-12 group-hover:scale-110"
+              className="size-9 transition-transform duration-300 ease-pop group-hover:-rotate-12 group-hover:scale-110"
             />
             <span>
               raditya<span className="text-accent-text">harya</span>
