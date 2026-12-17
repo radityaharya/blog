@@ -28,7 +28,7 @@ export function StickerWord({
   const bg = TONE_VAR[tone]
   return (
     <em
-      className={cn('sticker mx-[0.08em] not-italic', className)}
+      className={cn('sticker mx-[0.08em] max-w-full not-italic', wrap && 'break-words', className)}
       style={{ ...(bg ? { background: bg } : {}), ...(wrap ? { whiteSpace: 'normal' } : {}) }}
     >
       {children}

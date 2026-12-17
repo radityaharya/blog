@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useRef } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
@@ -18,6 +18,8 @@ const searchSchema = z.object({
 })
 
 type BlogSearch = { q?: string; tag?: string }
+
+const TAG_PREVIEW_COUNT = 10
 
 function validateSearch(search: Record<string, unknown>): BlogSearch {
   const parsed = searchSchema.safeParse(search)
@@ -52,6 +54,12 @@ function BlogIndex() {
   const q = search.q ?? ''
   const activeTag = search.tag
   const deferredQ = useDeferredValue(q)
+  const [showAllTags, setShowAllTags] = useState(false)
+  const previewTags = showAllTags ? tags : tags.slice(0, TAG_PREVIEW_COUNT)
+  const visibleTags =
+    activeTag && !previewTags.some((tag) => tag.slug === activeTag)
+      ? [...tags.filter((tag) => tag.slug === activeTag), ...previewTags]
+      : previewTags
 
   const updateSearch = (patch: { q?: string | undefined; tag?: string | undefined }) => {
     void navigate({
@@ -155,7 +163,7 @@ function BlogIndex() {
             >
               All
             </button>
-            {tags.map((tag) => {
+            {visibleTags.map((tag) => {
               const active = activeTag === tag.slug
               return (
                 <button
@@ -175,6 +183,19 @@ function BlogIndex() {
                 </button>
               )
             })}
+            {tags.length > TAG_PREVIEW_COUNT ? (
+              <button
+                type="button"
+                aria-expanded={showAllTags}
+                onClick={() => setShowAllTags((current) => !current)}
+                className="tile-sm pressable inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-paper px-3.5 py-1.5 font-mono text-xs font-bold"
+              >
+                {showAllTags ? 'Fewer tags' : 'More tags'}
+                {!showAllTags ? (
+                  <span className="font-mono text-[10px] opacity-70">+{tags.length - TAG_PREVIEW_COUNT}</span>
+                ) : null}
+              </button>
+            ) : null}
           </div>
         </div>
       </PageHeader>

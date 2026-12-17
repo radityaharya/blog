@@ -18,16 +18,18 @@ const previewSchema = z.object({
   preview: z.union([z.literal('1'), z.literal(1), z.literal(true)]).optional(),
 })
 
-type PostSearch = { preview?: true }
+type PostSearch = { preview?: true | 1 }
 
 function validateSearch(search: Record<string, unknown>): PostSearch {
   const parsed = previewSchema.safeParse(search)
-  return parsed.success && parsed.data.preview !== undefined ? { preview: true } : {}
+  if (!parsed.success || parsed.data.preview === undefined) return {}
+  // Preserve `?preview=1` as 1 so the router does not redirect to `?preview=true`.
+  return { preview: parsed.data.preview === true ? true : 1 }
 }
 
 export const Route = createFileRoute('/_site/blog/$slug')({
   validateSearch,
-  loaderDeps: ({ search }) => ({ preview: search.preview === true }),
+  loaderDeps: ({ search }) => ({ preview: Boolean(search.preview) }),
   loader: ({ params, deps, context: { queryClient } }) =>
     queryClient.ensureQueryData(postQuery(params.slug, deps.preview)),
   pendingComponent: PostPending,
@@ -60,7 +62,7 @@ export const Route = createFileRoute('/_site/blog/$slug')({
 function BlogPost() {
   const { slug } = Route.useParams()
   const search = Route.useSearch()
-  const preview = search.preview === true
+  const preview = Boolean(search.preview)
   const { data: post } = useSuspenseQuery(postQuery(slug, preview))
 
   const queryClient = useQueryClient()
@@ -100,7 +102,7 @@ function BlogPost() {
       raf = requestAnimationFrame(() => {
         const doc = document.documentElement
         const max = doc.scrollHeight - window.innerHeight
-        const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
+        const progress = max <= 0 ? 1 : Math.min(1, Math.max(0, window.scrollY / max))
         if (progressRef.current) progressRef.current.style.transform = `scaleX(${progress})`
       })
     }
@@ -156,23 +158,37 @@ function BlogPost() {
     const pre = button.closest('figure.code-block')?.querySelector('pre')
     if (!pre) return
     const text = pre.textContent ?? ''
-    void navigator.clipboard
-      ?.writeText(text)
-      .then(() => {
-        button.setAttribute('data-copied', 'true')
-        button.textContent = 'Copied'
-        const previous = copyTimers.current.get(button)
-        if (previous) window.clearTimeout(previous)
-        const timer = window.setTimeout(() => {
-          if (button.isConnected) {
-            button.removeAttribute('data-copied')
-            button.textContent = 'Copy'
-          }
-          copyTimers.current.delete(button)
-        }, 1500)
-        copyTimers.current.set(button, timer)
-      })
-      .catch(() => {})
+    const markCopied = () => {
+      button.setAttribute('data-copied', 'true')
+      button.textContent = 'Copied'
+      const previous = copyTimers.current.get(button)
+      if (previous) window.clearTimeout(previous)
+      const timer = window.setTimeout(() => {
+        if (button.isConnected) {
+          button.removeAttribute('data-copied')
+          button.textContent = 'Copy'
+        }
+        copyTimers.current.delete(button)
+      }, 1500)
+      copyTimers.current.set(button, timer)
+    }
+    const copyWithFallback = async () => {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text)
+        return
+      }
+      const area = document.createElement('textarea')
+      area.value = text
+      area.setAttribute('readonly', '')
+      area.style.position = 'fixed'
+      area.style.opacity = '0'
+      document.body.appendChild(area)
+      area.select()
+      const ok = document.execCommand('copy')
+      area.remove()
+      if (!ok) throw new Error('copy failed')
+    }
+    void copyWithFallback().then(markCopied).catch(() => {})
   }
 
   const hasToc = post.toc.length > 0
