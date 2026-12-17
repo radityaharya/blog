@@ -21,7 +21,17 @@ function stubWorkersForClient(): Plugin {
 }
 
 export default defineConfig({
-  resolve: { tsconfigPaths: true },
+  resolve: { tsconfigPaths: true, dedupe: ['react', 'react-dom', '@tanstack/react-query', '@tanstack/react-router'] },
+  // Pre-bundle up front so parallel edits don't trigger mid-session re-optimization
+  // (which can leave the SSR runner holding two React copies).
+  optimizeDeps: {
+    include: [
+      '@base-ui/react/button', '@base-ui/react/dialog', '@base-ui/react/menu', '@base-ui/react/tabs',
+      '@base-ui/react/tooltip', '@base-ui/react/switch', '@base-ui/react/select', '@base-ui/react/toast',
+      '@base-ui/react/input', '@base-ui/react/field', '@base-ui/react/popover', '@base-ui/react/combobox',
+      'lucide-react', 'clsx', 'tailwind-merge', 'class-variance-authority', 'zod',
+    ],
+  },
   server: {
     host: '100.101.101.101',
     port: 3000,

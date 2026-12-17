@@ -125,21 +125,29 @@ function BlogPost() {
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => Boolean(el))
     if (!headings.length) return
-    const visible = new Set<string>()
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const id = (entry.target as HTMLElement).id
-          if (entry.isIntersecting) visible.add(id)
-          else visible.delete(id)
-        }
-        const first = ids.find((id) => visible.has(id))
-        if (first) setActiveId(first)
-      },
-      { rootMargin: '-96px 0px -68% 0px', threshold: 0 },
-    )
-    for (const heading of headings) observer.observe(heading)
-    return () => observer.disconnect()
+    // Active = last heading whose top has crossed 120px below the viewport top.
+    // Position-based (not IntersectionObserver) so jumps/anchor links stay correct.
+    let raf = 0
+    const update = () => {
+      raf = 0
+      let current = headings[0]!.id
+      for (const h of headings) {
+        if (h.getBoundingClientRect().top - 120 <= 0) current = h.id
+        else break
+      }
+      setActiveId(current)
+    }
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      cancelAnimationFrame(raf)
+    }
   }, [tocKey, slug])
 
   // Clean up pending copy-button timers on unmount.
@@ -290,7 +298,7 @@ function BlogPost() {
           </div>
 
           {hasToc ? (
-            <aside className="hidden lg:block">
+            <aside className="hidden self-stretch lg:block">
               <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-[14px] border-[3px] border-line bg-surface p-4 shadow-[4px_4px_0_var(--shadow)]">
                 <p className="px-2 pb-2 font-pixel text-[11px] font-bold text-text-3">contents</p>
                 <nav aria-label="Table of contents">
