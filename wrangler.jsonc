@@ -7,6 +7,10 @@
 	"observability": { "enabled": true },
 	"upload_source_maps": true,
 	"workers_dev": true,
+	// Run near D1/R2 (the worker's data lives there) rather than only near the user.
+	"placement": { "mode": "smart" },
+	// Static asset bindings for OG renderer fonts/mascots; the Vite plugin injects the directory.
+	"assets": { "binding": "ASSETS" },
 	"routes": [{ "pattern": "v4.radityaharya.com", "custom_domain": true }],
 	"vars": {
 		"SITE_URL": "https://radityaharya.com",
