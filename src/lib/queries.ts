@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import {
   adminGetPost,
+  adminGetRevision,
   adminListPosts,
   adminListRevisions,
   getPost,
@@ -100,6 +101,13 @@ export const adminRevisionsQuery = (postId: string) =>
   queryOptions({
     queryKey: [...qk.admin, 'post', postId, 'revisions'],
     queryFn: () => adminListRevisions({ data: { postId } }),
+  })
+
+export const adminRevisionQuery = (id: number) =>
+  queryOptions({
+    queryKey: [...qk.admin, 'revision', id],
+    queryFn: () => adminGetRevision({ data: { id } }),
+    staleTime: Infinity,
   })
 
 export const adminPagesQuery = () =>
