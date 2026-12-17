@@ -368,3 +368,13 @@ export const adminDashboard = createServerFn({ method: 'GET' })
       topPosts: top.results as DashboardStats['topPosts'],
     }
   })
+
+// Raw page (markdown body) for the admin editor.
+export const adminGetPage = createServerFn({ method: 'GET' })
+  .middleware([adminOnly])
+  .validator(z.object({ slug: z.string() }))
+  .handler(async ({ data }): Promise<Page> => {
+    const row = await env.DB.prepare('SELECT * FROM pages WHERE slug = ?').bind(data.slug).first<PageRow>()
+    if (!row) throw notFound()
+    return toPage(row)
+  })

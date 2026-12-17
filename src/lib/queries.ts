@@ -10,6 +10,7 @@ import {
 } from '#/server/fns/posts'
 import {
   adminDashboard,
+  adminGetPage,
   adminListMedia,
   adminListPages,
   adminListProjects,
@@ -112,6 +113,13 @@ export const adminRevisionQuery = (id: number) =>
 
 export const adminPagesQuery = () =>
   queryOptions({ queryKey: [...qk.admin, 'pages'], queryFn: () => adminListPages(), staleTime: 10_000 })
+
+export const adminPageQuery = (slug: string) =>
+  queryOptions({
+    queryKey: [...qk.admin, 'page', slug],
+    queryFn: () => adminGetPage({ data: { slug } }),
+    staleTime: Infinity, // the editor owns this state while open
+  })
 
 export const adminProjectsQuery = () =>
   queryOptions({ queryKey: [...qk.admin, 'projects'], queryFn: () => adminListProjects(), staleTime: 10_000 })
