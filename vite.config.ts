@@ -30,6 +30,8 @@ export default defineConfig({
       '@base-ui/react/tooltip', '@base-ui/react/switch', '@base-ui/react/select', '@base-ui/react/toast',
       '@base-ui/react/input', '@base-ui/react/field', '@base-ui/react/popover', '@base-ui/react/combobox',
       'lucide-react', 'clsx', 'tailwind-merge', 'class-variance-authority', 'zod',
+      '@uiw/react-codemirror', '@codemirror/lang-markdown', '@codemirror/language', '@codemirror/language-data',
+      '@codemirror/state', '@codemirror/view', '@lezer/highlight', '@tanstack/react-form', '@tanstack/react-pacer',
     ],
   },
   server: {
