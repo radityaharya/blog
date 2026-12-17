@@ -4,6 +4,8 @@ import { Menu, Rss } from 'lucide-react'
 import { useState } from 'react'
 import { navPagesQuery, settingsQuery } from '#/lib/queries'
 import { ThemeToggle } from '#/components/theme-toggle'
+import { CommandPalette, CommandPaletteTrigger } from '#/components/site/command-palette'
+import { NavProgress } from '#/components/site/nav-progress'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 
@@ -27,6 +29,7 @@ function SiteLayout() {
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <NavProgress />
       <a
         href="#main"
         className="sr-only z-50 rounded-md bg-accent px-3 py-2 font-black focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -55,6 +58,7 @@ function SiteLayout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2 md:ml-2">
+            <CommandPaletteTrigger />
             <a href="/rss.xml" aria-label="RSS feed" title="RSS feed" className={buttonVariants({ size: 'icon' })}>
               <Rss />
             </a>
@@ -81,6 +85,7 @@ function SiteLayout() {
       </main>
 
       <SiteFooter />
+      <CommandPalette />
     </div>
   )
 }

@@ -1,0 +1,649 @@
+import { Dialog as BaseDialog } from '@base-ui/react/dialog'
+import { useQuery } from '@tanstack/react-query'
+import { useNavigate, useRouter } from '@tanstack/react-router'
+import {
+  ArrowDown,
+  ArrowUp,
+  BookOpen,
+  CornerDownLeft,
+  FileText,
+  FolderGit2,
+  Home,
+  Loader2,
+  Mail,
+  Rss,
+  Search,
+  SunMoon,
+  type LucideIcon,
+} from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { navPagesQuery, postsQuery, projectsQuery, settingsQuery } from '#/lib/queries'
+import type { Project } from '#/lib/types'
+import { cn } from '#/lib/utils'
+import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { repoHref } from './project-wall'
+
+const OPEN_EVENT = 'rh:open-command-palette'
+
+const GROUP_ORDER = ['Pages', 'Posts', 'Projects', 'Actions'] as const
+type Group = (typeof GROUP_ORDER)[number]
+
+const EMPTY_LIMIT: Record<Group, number> = { Pages: 12, Posts: 5, Projects: 4, Actions: 5 }
+const QUERY_LIMIT = 8
+/** Stable empty array so memoized items don't churn while queries load. */
+const EMPTY_LIST: never[] = []
+
+interface PaletteItem {
+  id: string
+  group: Group
+  label: string
+  /** Right-aligned mono hint, e.g. a path or hostname. */
+  hint?: string
+  /** Extra searchable text that isn't displayed. */
+  keywords?: string
+  icon: LucideIcon
+  run: () => void
+  preload?: () => unknown
+}
+
+interface ScoredItem {
+  item: PaletteItem
+  score: number
+}
+
+interface ResultGroup {
+  group: Group
+  items: PaletteItem[]
+  total: number
+  start: number
+}
+
+/** Open the palette from anywhere (used by the header trigger). */
+export function openCommandPalette() {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new Event(OPEN_EVENT))
+}
+
+/** Compact header button that opens the palette; hidden on narrow screens. */
+export function CommandPaletteTrigger({ className }: { className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={openCommandPalette}
+      aria-label="Open command palette"
+      aria-keyshortcuts="Meta+K Control+K"
+      title="Command palette (⌘K)"
+      className={cn(
+        'pressable hidden h-9 shrink-0 cursor-pointer items-center gap-2 rounded-md border-2 border-line bg-surface px-2.5 text-xs font-black text-text-2 shadow-pop-1 hover:bg-surface-2 sm:inline-flex',
+        className,
+      )}
+    >
+      <Search className="size-3.5" aria-hidden />
+      <span className="hidden lg:inline">Jump to…</span>
+      <kbd className="inline-flex h-5 items-center rounded-[5px] border-2 border-line bg-surface-2 px-1.5 font-mono text-[10px] leading-none font-bold text-text-2">
+        ⌘K
+      </kbd>
+    </button>
+  )
+}
+
+function hostOf(href: string) {
+  try {
+    return new URL(href).hostname.replace(/^www\./, '')
+  } catch {
+    return href
+  }
+}
+
+function toggleTheme() {
+  const root = document.documentElement
+  const next = root.dataset.theme === 'dark' ? 'light' : 'dark'
+  try {
+    localStorage.setItem('theme', next)
+  } catch {
+    /* ignore storage failures */
+  }
+  const apply = () => {
+    root.dataset.theme = next
+    root.dataset.themeMode = next
+  }
+  if (typeof document.startViewTransition === 'function') document.startViewTransition(apply)
+  else apply()
+}
+
+// ───────────────────────── fuzzy matching ─────────────────────────
+
+/** Subsequence match with bonuses for consecutive chars and word starts. */
+function matchToken(token: string, text: string): number | null {
+  if (!token) return 0
+  let score = 0
+  let from = 0
+  let prev = -2
+  for (const char of token) {
+    const index = text.indexOf(char, from)
+    if (index === -1) return null
+    // Scattered letters across a long title are noise, not a match.
+    if (prev >= 0) score -= Math.max(0, index - prev - 1) * 2
+    if (index === prev + 1) score += 7
+    if (index === 0 || /[\s\-_/.,:()]/.test(text[index - 1] ?? '')) score += 9
+    score += Math.max(0, 3 - index * 0.05)
+    prev = index
+    from = index + 1
+  }
+  // Slightly prefer tighter matches.
+  const total = score - text.length * 0.04
+  return total > 0 ? total : null
+}
+
+function scoreItem(tokens: string[], item: PaletteItem): number | null {
+  if (!tokens.length) return 0
+  const label = item.label.toLowerCase()
+  const keywords = (item.keywords ?? '').toLowerCase()
+  let total = 0
+  for (const token of tokens) {
+    // Prefer hits in the visible label, then fall back to hidden keywords.
+    const inLabel = matchToken(token, label)
+    if (inLabel !== null) {
+      total += inLabel + 12
+      continue
+    }
+    const inKeywords = matchToken(token, keywords)
+    if (inKeywords === null || inKeywords < 4) return null
+    total += inKeywords
+  }
+  return total
+}
+
+interface HighlightRun {
+  text: string
+  match: boolean
+}
+
+/** Split a label into matched / unmatched runs for the current query tokens. */
+function highlightRuns(label: string, query: string): HighlightRun[] {
+  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  if (!tokens.length) return [{ text: label, match: false }]
+  const marks = new Array<boolean>(label.length).fill(false)
+  const lower = label.toLowerCase()
+
+  for (const token of tokens) {
+    let from = 0
+    const positions: number[] = []
+    let matched = true
+    for (const char of token) {
+      const index = lower.indexOf(char, from)
+      if (index === -1) {
+        matched = false
+        break
+      }
+      positions.push(index)
+      from = index + 1
+    }
+    if (matched) for (const index of positions) marks[index] = true
+  }
+
+  const runs: HighlightRun[] = []
+  for (let i = 0; i < label.length; i++) {
+    const last = runs[runs.length - 1]
+    if (last && last.match === marks[i]) last.text += label[i]
+    else runs.push({ text: label[i]!, match: marks[i]! })
+  }
+  return runs
+}
+
+function HighlightedLabel({ label, query }: { label: string; query: string }) {
+  const runs = highlightRuns(label, query)
+  return (
+    <>
+      {runs.map((run, index) =>
+        run.match ? (
+          <mark key={index} className="rounded-[3px] bg-highlight px-0 text-text">
+            {run.text}
+          </mark>
+        ) : (
+          <span key={index}>{run.text}</span>
+        ),
+      )}
+    </>
+  )
+}
+
+// ───────────────────────── palette ─────────────────────────
+
+/**
+ * Site-wide ⌘K / Ctrl+K command palette: fuzzy search over pages, posts,
+ * projects and actions, with arrow/enter keyboard nav, hover selection,
+ * highlighted matches, kbd hints and route prefetch on highlight.
+ */
+export function CommandPalette() {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [active, setActive] = useState(0)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const navigate = useNavigate()
+  const router = useRouter()
+
+  const { data: settings } = useQuery(settingsQuery())
+  const navPagesResult = useQuery(navPagesQuery())
+  const postsResult = useQuery({ ...postsQuery(), enabled: open })
+  const projectsResult = useQuery({ ...projectsQuery(), enabled: open })
+  const navPages = navPagesResult.data ?? EMPTY_LIST
+  const posts = postsResult.data ?? EMPTY_LIST
+  const projects = projectsResult.data ?? EMPTY_LIST
+  const loading =
+    open && ((postsResult.isFetching && !postsResult.data) || (projectsResult.isFetching && !projectsResult.data))
+
+  // Global shortcut + programmatic open event from the header button.
+  useEffect(() => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.altKey || event.shiftKey || event.repeat) return
+      if (!(event.metaKey || event.ctrlKey)) return
+      if (event.key.toLowerCase() !== 'k') return
+      event.preventDefault()
+      setOpen((value) => !value)
+    }
+    const onOpen = () => setOpen(true)
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener(OPEN_EVENT, onOpen)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener(OPEN_EVENT, onOpen)
+    }
+  }, [])
+
+  // Reset the query/selection whenever the palette opens, and focus the input.
+  useEffect(() => {
+    if (!open) return
+    setQuery('')
+    setActive(0)
+    const frame = requestAnimationFrame(() => {
+      inputRef.current?.focus()
+      inputRef.current?.select()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [open])
+
+  const allItems = useMemo<PaletteItem[]>(() => {
+    const githubBase =
+      settings?.socials
+        .find((social) => /github\.com/i.test(social.href))
+        ?.href.replace(/\/+$/, '') ?? 'https://github.com/radityaharya'
+    const email = settings?.email ?? 'contact@radityaharya.com'
+
+    const pages: PaletteItem[] = [
+      {
+        id: 'page-home',
+        group: 'Pages',
+        label: 'Home',
+        hint: '/',
+        keywords: 'start landing homepage index',
+        icon: Home,
+        run: () => navigate({ to: '/' }),
+        preload: () => router.preloadRoute({ to: '/' }),
+      },
+      {
+        id: 'page-writing',
+        group: 'Pages',
+        label: 'Writing',
+        hint: '/blog',
+        keywords: 'blog posts articles archive',
+        icon: BookOpen,
+        run: () => navigate({ to: '/blog' }),
+        preload: () => router.preloadRoute({ to: '/blog' }),
+      },
+      {
+        id: 'page-projects',
+        group: 'Pages',
+        label: 'Projects',
+        hint: '/projects',
+        keywords: 'work side projects portfolio github wall',
+        icon: FolderGit2,
+        run: () => navigate({ to: '/projects' }),
+        preload: () => router.preloadRoute({ to: '/projects' }),
+      },
+      ...navPages.map<PaletteItem>((page) => ({
+        id: `page-${page.slug}`,
+        group: 'Pages',
+        label: page.title,
+        hint: `/${page.slug}`,
+        keywords: page.slug,
+        icon: FileText,
+        run: () => navigate({ to: '/$slug', params: { slug: page.slug } }),
+        preload: () => router.preloadRoute({ to: '/$slug', params: { slug: page.slug } }),
+      })),
+    ]
+
+    const postItems = posts.map<PaletteItem>((post) => ({
+      id: `post-${post.id}`,
+      group: 'Posts',
+      label: post.title,
+      hint: `/blog/${post.slug}`,
+      keywords: `${post.slug} ${(post.excerpt ?? '').slice(0, 240)} ${post.tags.map((tag) => tag.name).join(' ')}`,
+      icon: FileText,
+      run: () => navigate({ to: '/blog/$slug', params: { slug: post.slug } }),
+      preload: () => router.preloadRoute({ to: '/blog/$slug', params: { slug: post.slug } }),
+    }))
+
+    const projectItems = projects.map<PaletteItem>((project: Project) => {
+      const live = project.url?.trim() || null
+      const source = repoHref(project.repo, githubBase)
+      const href = live ?? source
+      return {
+        id: `project-${project.id}`,
+        group: 'Projects',
+        label: project.name,
+        hint: live ? hostOf(live) : source ? 'GitHub' : '/projects',
+        keywords: `${project.repo ?? ''} ${project.language ?? ''} ${project.description ?? ''} ${(project.topics ?? []).join(' ')}`,
+        icon: FolderGit2,
+        run: () => {
+          if (href) window.open(href, '_blank', 'noopener,noreferrer')
+          else navigate({ to: '/projects' })
+        },
+      }
+    })
+
+    const actions: PaletteItem[] = [
+      {
+        id: 'action-theme',
+        group: 'Actions',
+        label: 'Toggle theme',
+        hint: 'light / dark',
+        keywords: 'appearance dark mode color scheme',
+        icon: SunMoon,
+        run: toggleTheme,
+      },
+      {
+        id: 'action-rss',
+        group: 'Actions',
+        label: 'RSS feed',
+        hint: '/rss.xml',
+        keywords: 'subscribe xml atom feed',
+        icon: Rss,
+        run: () => window.open('/rss.xml', '_blank', 'noopener,noreferrer'),
+      },
+      {
+        id: 'action-email',
+        group: 'Actions',
+        label: 'Email me',
+        hint: email,
+        keywords: 'contact mail message hello',
+        icon: Mail,
+        run: () => {
+          window.location.href = `mailto:${email}`
+        },
+      },
+    ]
+
+    return [...pages, ...postItems, ...projectItems, ...actions]
+  }, [settings, navPages, posts, projects, navigate, router])
+
+  const groups = useMemo<ResultGroup[]>(() => {
+    const trimmed = query.trim()
+    const tokens = trimmed.toLowerCase().split(/\s+/).filter(Boolean)
+    const scored: ScoredItem[] = []
+    for (const item of allItems) {
+      const score = scoreItem(tokens, item)
+      if (score !== null) scored.push({ item, score })
+    }
+
+    const collected = GROUP_ORDER.flatMap((group) => {
+      const matches = scored.filter((entry) => entry.item.group === group)
+      const total = matches.length
+      if (!total) return []
+      if (trimmed) matches.sort((a, b) => b.score - a.score || a.item.label.localeCompare(b.item.label))
+      const items = matches.slice(0, trimmed ? QUERY_LIMIT : EMPTY_LIMIT[group]).map((entry) => entry.item)
+      return [{ group, items, total, topScore: matches[0]?.score ?? 0 }]
+    })
+
+    // Empty query: stable Pages → Posts → Projects → Actions. While searching,
+    // the group with the strongest hit floats up so exact actions aren't buried.
+    if (trimmed) {
+      collected.sort(
+        (a, b) => b.topScore - a.topScore || GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group),
+      )
+    }
+
+    let offset = 0
+    return collected.map(({ group, items, total }) => {
+      const start = offset
+      offset += items.length
+      return { group, items, total, start }
+    })
+  }, [allItems, query])
+
+  const flat = useMemo(() => groups.flatMap((group) => group.items), [groups])
+  const activeSafe = flat.length ? Math.min(active, flat.length - 1) : 0
+
+  // Prefetch the highlighted destination (debounced so scrubbing arrows is cheap).
+  useEffect(() => {
+    if (!open) return
+    const item = flat[activeSafe]
+    if (!item?.preload) return
+    const preload = item.preload
+    const timer = window.setTimeout(() => {
+      try {
+        void Promise.resolve(preload()).catch(() => {})
+      } catch {
+        /* preload is best-effort */
+      }
+    }, 60)
+    return () => window.clearTimeout(timer)
+  }, [open, flat, activeSafe])
+
+  // Keep the active option in view while arrowing through results.
+  useEffect(() => {
+    if (!open) return
+    const el = document.getElementById(`cmdk-item-${activeSafe}`)
+    el?.scrollIntoView({ block: 'nearest' })
+  }, [open, activeSafe, flat])
+
+  function close() {
+    setOpen(false)
+    setQuery('')
+  }
+
+  function runItem(item: PaletteItem) {
+    close()
+    item.run()
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      if (flat.length) setActive((activeSafe + 1) % flat.length)
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      if (flat.length) setActive((activeSafe - 1 + flat.length) % flat.length)
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      if (flat.length) setActive(0)
+    } else if (event.key === 'End') {
+      event.preventDefault()
+      if (flat.length) setActive(flat.length - 1)
+    } else if (event.key === 'Enter') {
+      event.preventDefault()
+      const item = flat[activeSafe]
+      if (item) runItem(item)
+    } else if (event.key === 'Escape') {
+      event.preventDefault()
+      close()
+    }
+  }
+
+  const trimmedQuery = query.trim()
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (!next) setQuery('')
+      }}
+    >
+      <DialogContent
+        size="lg"
+        showClose={false}
+        ariaLabel="Command palette"
+        className={cn(
+          'panel animate-pop-in',
+          'top-[10dvh]! right-0! left-0! mx-auto! max-h-[min(38rem,78dvh)]! w-[calc(100vw-1.5rem)]!',
+          'translate-x-0! translate-y-0! rounded-[20px]! border-[3px]! shadow-pop-3!',
+          'p-0 sm:max-w-xl',
+        )}
+      >
+        <BaseDialog.Title className="sr-only">Command palette</BaseDialog.Title>
+
+        <div className="flex h-14 shrink-0 items-center gap-3 border-b-[3px] border-line px-4 focus-within:shadow-[inset_0_-3px_0_var(--accent)] sm:px-5">
+          <Search className="size-5 shrink-0 text-accent-text" aria-hidden />
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setActive(0)
+            }}
+            onKeyDown={handleKeyDown}
+            placeholder="Search pages, posts, projects…"
+            aria-label="Search pages, posts, projects and actions"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="cmdk-results"
+            aria-autocomplete="list"
+            aria-activedescendant={flat.length ? `cmdk-item-${activeSafe}` : undefined}
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            className="h-full min-w-0 flex-1 bg-transparent text-base font-bold text-text outline-none placeholder:font-medium placeholder:text-text-3 sm:text-lg"
+          />
+          {loading ? (
+            <Loader2 className="size-4 shrink-0 animate-spin text-text-3" aria-hidden />
+          ) : null}
+          <kbd className="hidden shrink-0 items-center rounded-md border-2 border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold text-text-3 shadow-pop-1 sm:inline-flex">
+            Esc
+          </kbd>
+        </div>
+
+        <div
+          id="cmdk-results"
+          role="listbox"
+          aria-label="Results"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2"
+        >
+          {flat.length === 0 ? (
+            <div className="flex flex-col items-center gap-1 px-4 py-10 text-center">
+              <p className="text-lg font-black">
+                {loading ? 'Searching…' : `No matches for “${trimmedQuery}”`}
+              </p>
+              {!loading ? (
+                <p className="text-sm font-bold text-text-2">Try a page name, a post title, or “theme”.</p>
+              ) : null}
+            </div>
+          ) : (
+            groups.map((group) => (
+              <div key={group.group} role="group" aria-label={group.group} className="mb-1 last:mb-0">
+                <div className="flex items-center gap-2 px-2.5 pt-2 pb-1">
+                  <span className="font-mono text-[11px] leading-none font-bold text-text-3">{group.group}</span>
+                  <span className="font-mono text-[10px] leading-none font-bold text-text-3/70">
+                    {group.items.length < group.total
+                      ? `${group.items.length} of ${group.total}`
+                      : group.total}
+                  </span>
+                </div>
+                <div className="space-y-0.5">
+                  {group.items.map((item, index) => {
+                    const flatIndex = group.start + index
+                    const isActive = flatIndex === activeSafe
+                    const Icon = item.icon
+                    return (
+                      <button
+                        key={item.id}
+                        id={`cmdk-item-${flatIndex}`}
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        tabIndex={-1}
+                        onMouseEnter={() => setActive(flatIndex)}
+                        onMouseMove={() => {
+                          if (activeSafe !== flatIndex) setActive(flatIndex)
+                        }}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => runItem(item)}
+                        className={cn(
+                          'group flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg border-2 px-2.5 py-2 text-left text-sm font-bold transition-colors',
+                          isActive
+                            ? 'border-line bg-accent-soft shadow-pop-1'
+                            : 'border-transparent text-text hover:bg-surface-2',
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'grid size-8 shrink-0 place-items-center rounded-md border-2 transition-colors',
+                            isActive
+                              ? 'border-ink bg-accent text-ink'
+                              : 'border-line bg-surface-2 text-text-2',
+                          )}
+                        >
+                          <Icon className="size-4" aria-hidden />
+                        </span>
+                        <span className="min-w-0 flex-1 truncate font-black">
+                          <HighlightedLabel label={item.label} query={query} />
+                        </span>
+                        {item.hint ? (
+                          <span className="hidden max-w-44 truncate font-mono text-[11px] leading-none font-medium text-text-3 sm:inline">
+                            {item.hint}
+                          </span>
+                        ) : null}
+                        <kbd
+                          className={cn(
+                            'hidden shrink-0 items-center rounded-[5px] border-2 border-line bg-surface px-1 py-1 font-mono text-[10px] leading-none font-bold text-text-2 shadow-[1px_1px_0_var(--ink)] transition-opacity sm:inline-flex',
+                            isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
+                          )}
+                          aria-hidden
+                        >
+                          <CornerDownLeft className="size-3" />
+                        </kbd>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t-2 border-line bg-surface-2 px-4 py-2 text-[11px] font-bold text-text-3 sm:px-5">
+          <span className="inline-flex items-center gap-1.5">
+            <Kbd>
+              <ArrowUp className="size-3" aria-hidden />
+            </Kbd>
+            <Kbd>
+              <ArrowDown className="size-3" aria-hidden />
+            </Kbd>
+            move
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Kbd>
+              <CornerDownLeft className="size-3" aria-hidden />
+            </Kbd>
+            open
+          </span>
+          <span className="ml-auto hidden items-center gap-1.5 sm:inline-flex">
+            <Kbd>⌘K</Kbd>
+            toggle
+          </span>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function Kbd({ children }: { children: ReactNode }) {
+  return (
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] border-2 border-line bg-surface px-1 font-mono text-[10px] leading-none font-bold text-text-2 shadow-[1px_1px_0_var(--ink)]">
+      {children}
+    </kbd>
+  )
+}
+
+export default CommandPalette
