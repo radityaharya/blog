@@ -1,0 +1,387 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+
+@import '@fontsource/dela-gothic-one/latin-400.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-500.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-700.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-900.css';
+@import '@fontsource/m-plus-1-code/latin-500.css';
+@import '@fontsource/m-plus-1-code/latin-700.css';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* ───────────────────────── primitives ─────────────────────────
+   Sticker-press world: cream paper, ink outlines, hard offset shadows,
+   pastel stickers. Signature accent: tangerine (the old site's blinking cursor). */
+:root {
+  --paper: #fffdf7;
+  --ink: #23182f;
+  --cream-50: #fff8ee;
+  --cream-100: #f7eee0;
+  --cream-200: #f1e7d6;
+  --cream-300: #e2d6c4;
+  --plum-500: #75698c;
+  --plum-600: #62577a;
+  --plum-700: #4f4366;
+  --night-600: #463a66;
+  --night-700: #382d54;
+  --night-800: #2a2141;
+  --night-900: #1d1729;
+  --night-950: #150f1d;
+  --lilac-50: #f6f0ff;
+  --lilac-200: #d0c5ea;
+  --lilac-300: #afa3cf;
+  --lilac-400: #9388b5;
+  --iris-400: #8d76d8;
+  --iris-700: #4b3a85;
+
+  --tangerine: #ffa458;
+  --tangerine-300: #ffc48f;
+  --tangerine-100: #ffeedd;
+  --tangerine-700: #a34a00;
+  --tangerine-950: #3f2614;
+  --pink: #ffadd0;
+  --cyan: #a8dcff;
+  --yellow: #ffe48a;
+  --yellow-400: #ffcf5c;
+  --lime: #d3f2a0;
+  --violet: #cdb8ff;
+  --green: #86e3a8;
+  --red: #ff8f9f;
+
+  color-scheme: light;
+  --bg: var(--cream-50);
+  --surface: #ffffff;
+  --surface-2: var(--cream-100);
+  --surface-sunken: var(--cream-200);
+  --border: var(--cream-300);
+  --line: var(--ink);
+  --shadow: var(--ink);
+  --text: var(--ink);
+  --text-2: var(--plum-700);
+  --text-3: var(--plum-600);
+  --accent: var(--tangerine);
+  --accent-soft: var(--tangerine-100);
+  --accent-text: var(--tangerine-700);
+  --on-accent: var(--ink);
+  --link-mark: var(--tangerine);
+  --highlight: var(--yellow);
+  --focus: #4f62de;
+  --hero-bg: var(--yellow);
+  --hero-dots: var(--yellow-400);
+  --code-bg: var(--ink);
+  --code-text: var(--paper);
+  --danger: #cf3d55;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: var(--night-900);
+  --surface: var(--night-800);
+  --surface-2: var(--night-700);
+  --surface-sunken: var(--night-950);
+  --border: var(--night-600);
+  --line: var(--lilac-50);
+  --shadow: var(--iris-400);
+  --text: var(--lilac-50);
+  --text-2: var(--lilac-200);
+  --text-3: var(--lilac-300);
+  --accent: var(--tangerine);
+  --accent-soft: var(--tangerine-950);
+  --accent-text: var(--tangerine-300);
+  --link-mark: var(--tangerine);
+  --highlight: var(--iris-700);
+  --focus: var(--cyan);
+  --hero-bg: var(--iris-700);
+  --hero-dots: #3d2e70;
+  --code-bg: var(--night-950);
+  --danger: #ff8f9f;
+}
+
+/* ───────────────────────── tailwind theme bridge ───────────────────────── */
+@theme inline {
+  --font-display: 'Dela Gothic One', 'Zen Kaku Gothic New', 'Arial Black', system-ui, sans-serif;
+  --font-sans: 'Zen Kaku Gothic New', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'M PLUS 1 Code', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-sunken: var(--surface-sunken);
+  --color-border: var(--border);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-highlight: var(--highlight);
+  --color-hero: var(--hero-bg);
+  --color-danger: var(--danger);
+  --color-tangerine: var(--tangerine);
+  --color-pink: var(--pink);
+  --color-cyan: var(--cyan);
+  --color-yellow: var(--yellow);
+  --color-lime: var(--lime);
+  --color-violet: var(--violet);
+  --color-green: var(--green);
+  --color-red: var(--red);
+
+  /* shadcn semantic aliases so generated components land on our tokens */
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--ink);
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--text-2);
+  --color-destructive: var(--danger);
+  --color-input: var(--line);
+  --color-ring: var(--focus);
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  --shadow-pop-1: 2px 2px 0 var(--shadow);
+  --shadow-pop-2: 4px 4px 0 var(--shadow);
+  --shadow-pop-3: 6px 6px 0 var(--shadow);
+  --shadow-pop-ink: 4px 4px 0 var(--ink);
+
+  --ease-pop: cubic-bezier(0.3, 1.6, 0.5, 1);
+  --ease-out-quick: cubic-bezier(0.2, 0, 0, 1);
+
+  --animate-blink: blink 1.05s steps(1) infinite;
+  --animate-wiggle: wiggle 0.5s var(--ease-pop);
+  --animate-pop-in: pop-in 0.32s var(--ease-pop) both;
+
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+  @keyframes wiggle {
+    0%, 100% { rotate: 0deg; }
+    30% { rotate: -8deg; }
+    60% { rotate: 6deg; }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; scale: 0.92; translate: 0 6px; }
+  }
+}
+
+/* ───────────────────────── base ───────────────────────── */
+@layer base {
+  html {
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    line-height: 1.6;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    font-synthesis: none;
+  }
+  h1, h2, h3, h4 { line-height: 1.12; text-wrap: balance; }
+  h1 { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.015em; }
+  h2, h3, h4 { font-weight: 900; }
+  p { text-wrap: pretty; }
+  strong, b { font-weight: 900; }
+  ::selection { background: var(--accent); color: var(--ink); }
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  a { color: inherit; }
+}
+
+/* ───────────────────────── signature patterns ───────────────────────── */
+@utility halftone {
+  background-image: radial-gradient(circle at center, var(--pat-ink, var(--hero-dots)) 0 1.6px, transparent 1.9px);
+  background-size: 11px 11px;
+}
+
+/* Links in running text: thick tangerine underline that fattens on hover. */
+@utility ink-link {
+  font-weight: 700;
+  text-decoration-line: underline;
+  text-decoration-color: var(--link-mark);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-thickness 90ms var(--ease-out-quick);
+  &:hover { text-decoration-thickness: 4px; }
+}
+
+/* The pressable: lifts toward the shadow on hover, presses flat on active. */
+@utility pressable {
+  transition: translate 90ms var(--ease-out-quick), box-shadow 90ms var(--ease-out-quick), background-color 90ms var(--ease-out-quick);
+  &:hover:not(:disabled) { translate: -1px -1px; }
+  &:active:not(:disabled) { translate: 2px 2px; box-shadow: 0 0 0 var(--shadow) !important; }
+}
+
+/* A tilted sticker word, e.g. in the hero headline. */
+@utility sticker {
+  display: inline-block;
+  padding: 0 0.18em 0.04em;
+  border: 3px solid var(--ink);
+  background: var(--accent);
+  box-shadow: 4px 4px 0 var(--ink);
+  color: var(--ink);
+  white-space: nowrap;
+  rotate: -2deg;
+}
+
+/* Card-like ink panel. */
+@utility panel {
+  border: 2px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+
+/* ───────────────────────── article prose ───────────────────────── */
+.prose-rh {
+  --tw-prose-body: var(--text);
+  --tw-prose-headings: var(--text);
+  --tw-prose-links: var(--text);
+  --tw-prose-bold: var(--text);
+  --tw-prose-counters: var(--text-3);
+  --tw-prose-bullets: var(--accent);
+  --tw-prose-hr: var(--line);
+  --tw-prose-quotes: var(--text);
+  --tw-prose-quote-borders: var(--accent);
+  --tw-prose-captions: var(--text-3);
+  --tw-prose-code: var(--text);
+  --tw-prose-th-borders: var(--line);
+  --tw-prose-td-borders: var(--border);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  max-width: 42rem;
+
+  & :where(h2, h3, h4) { position: relative; font-weight: 900; scroll-margin-top: 5.5rem; }
+  & :where(h2) { font-size: 1.5rem; margin-top: 2.6em; }
+  & :where(h3) { font-size: 1.2rem; }
+  & .anchor {
+    position: absolute;
+    inset-inline-start: -1.1em;
+    color: var(--accent-text);
+    text-decoration: none;
+    opacity: 0;
+    transition: opacity 120ms;
+  }
+  & :where(h2, h3, h4):hover .anchor { opacity: 1; }
+  & :where(a):not(.anchor) {
+    font-weight: 700;
+    text-decoration-color: var(--link-mark);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+  & :where(a):not(.anchor):hover { text-decoration-thickness: 4px; }
+  & :where(:not(pre) > code) {
+    padding: 0.05em 0.35em;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface-2);
+    font-weight: 500;
+    font-size: 0.88em;
+  }
+  & :where(:not(pre) > code)::before,
+  & :where(:not(pre) > code)::after { content: none; }
+  & :where(blockquote) {
+    border-inline-start: 4px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    padding: 0.6em 1.1em;
+    font-style: normal;
+    font-weight: 700;
+  }
+  & :where(blockquote p::before, blockquote p::after) { content: none; }
+  & :where(hr) { border-top-width: 2px; border-style: dashed; }
+  & .prose-figure { margin: 2em 0; }
+  & .prose-figure img {
+    margin: 0;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: 4px 4px 0 var(--shadow);
+    width: 100%;
+    height: auto;
+  }
+  & .prose-figure figcaption { text-align: center; margin-top: 0.8em; }
+
+  /* code blocks: ink slab with a label tab */
+  & .code-block {
+    margin: 1.8em 0;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--code-bg);
+    box-shadow: 4px 4px 0 var(--shadow);
+    overflow: hidden;
+  }
+  & .code-block figcaption {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0;
+    padding: 0.35rem 0.5rem 0.35rem 0.9rem;
+    border-bottom: 2px solid color-mix(in oklab, var(--paper) 18%, transparent);
+    color: var(--lilac-200);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: lowercase;
+  }
+  & .copy-btn {
+    padding: 0.15rem 0.6rem;
+    border: 1.5px solid var(--lilac-300);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--paper);
+    font: inherit;
+    cursor: pointer;
+  }
+  & .copy-btn:hover { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+  & .copy-btn[data-copied] { background: var(--green); color: var(--ink); border-color: var(--green); }
+  & pre.shiki {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    border-radius: 0;
+    background: transparent !important;
+    font-size: 0.85rem;
+    line-height: 1.65;
+  }
+}
+
+/* shiki dual themes: code always sits on a dark slab, so use the dark palette */
+.shiki,
+.shiki span {
+  color: var(--shiki-dark) !important;
+  font-style: var(--shiki-dark-font-style) !important;
+  font-weight: var(--shiki-dark-font-weight) !important;
+}
+
+/* ───────────────────────── motion prefs ───────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}

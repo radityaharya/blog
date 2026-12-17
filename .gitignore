@@ -1,29 +1,22 @@
 # build output
 dist/
-# generated types
-.astro/
+.output/
+.tanstack/
 
 # dependencies
 node_modules/
 
 # logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
+*.log
 
-
-# environment variables
+# env / secrets
 .env
-.env.production
+.env.*
+.dev.vars
+.dev.vars.*
 
-# macOS-specific files
 .DS_Store
-
 .wrangler/
 .cache/
-
-# Obsidian
 .obsidian/
 .smtcmp**
-

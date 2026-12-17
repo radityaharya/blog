@@ -1,0 +1,112 @@
+import { queryOptions } from '@tanstack/react-query'
+import {
+  adminGetPost,
+  adminListPosts,
+  adminListRevisions,
+  getPost,
+  listPosts,
+  listTags,
+} from '#/server/fns/posts'
+import {
+  adminDashboard,
+  adminListMedia,
+  adminListPages,
+  adminListProjects,
+  getPage,
+  getSettings,
+  listNavPages,
+  listProjects,
+} from '#/server/fns/site'
+import { getActivity, getNowPlaying, listRepos } from '#/server/fns/github'
+import { getAuthState } from '#/server/auth'
+
+/**
+ * Single source of truth for query keys + fetchers.
+ * Route loaders call `queryClient.ensureQueryData(x())` (or prefetchQuery for
+ * non-critical data), components call `useSuspenseQuery(x())` / `useQuery(x())`.
+ * SSR results dehydrate straight into the client cache, so navigation is instant.
+ *
+ * Invalidation: public content lives under ['content'], CMS lists under ['admin'].
+ * After any CMS mutation: invalidate both `qk.admin` and `qk.content`.
+ */
+export const qk = {
+  content: ['content'] as const,
+  admin: ['admin'] as const,
+}
+
+const MIN = 60_000
+
+// ───────────── public ─────────────
+export const settingsQuery = () =>
+  queryOptions({ queryKey: [...qk.content, 'settings'], queryFn: () => getSettings(), staleTime: 10 * MIN })
+
+export const navPagesQuery = () =>
+  queryOptions({ queryKey: [...qk.content, 'nav'], queryFn: () => listNavPages(), staleTime: 10 * MIN })
+
+export const postsQuery = (params: { tag?: string; q?: string } = {}) =>
+  queryOptions({
+    queryKey: [...qk.content, 'posts', params],
+    queryFn: () => listPosts({ data: params }),
+  })
+
+export const tagsQuery = () =>
+  queryOptions({ queryKey: [...qk.content, 'tags'], queryFn: () => listTags(), staleTime: 5 * MIN })
+
+export const postQuery = (slug: string, preview = false) =>
+  queryOptions({
+    queryKey: [...qk.content, 'post', slug, { preview }],
+    queryFn: () => getPost({ data: { slug, preview } }),
+  })
+
+export const pageQuery = (slug: string) =>
+  queryOptions({ queryKey: [...qk.content, 'page', slug], queryFn: () => getPage({ data: { slug } }) })
+
+export const projectsQuery = () =>
+  queryOptions({ queryKey: [...qk.content, 'projects'], queryFn: () => listProjects(), staleTime: 10 * MIN })
+
+export const reposQuery = () =>
+  queryOptions({ queryKey: ['github', 'repos'], queryFn: () => listRepos(), staleTime: 30 * MIN })
+
+export const activityQuery = () =>
+  queryOptions({ queryKey: ['github', 'activity'], queryFn: () => getActivity(), staleTime: 60 * MIN })
+
+export const nowPlayingQuery = () =>
+  queryOptions({
+    queryKey: ['now-playing'],
+    queryFn: () => getNowPlaying(),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+  })
+
+// ───────────── admin ─────────────
+export const authQuery = () =>
+  queryOptions({ queryKey: ['auth'], queryFn: () => getAuthState(), staleTime: 5 * MIN })
+
+export const adminDashboardQuery = () =>
+  queryOptions({ queryKey: [...qk.admin, 'dashboard'], queryFn: () => adminDashboard(), staleTime: 15_000 })
+
+export const adminPostsQuery = () =>
+  queryOptions({ queryKey: [...qk.admin, 'posts'], queryFn: () => adminListPosts(), staleTime: 10_000 })
+
+export const adminPostQuery = (id: string) =>
+  queryOptions({
+    queryKey: [...qk.admin, 'post', id],
+    queryFn: () => adminGetPost({ data: { id } }),
+    staleTime: Infinity, // the editor owns this state while open
+  })
+
+export const adminRevisionsQuery = (postId: string) =>
+  queryOptions({
+    queryKey: [...qk.admin, 'post', postId, 'revisions'],
+    queryFn: () => adminListRevisions({ data: { postId } }),
+  })
+
+export const adminPagesQuery = () =>
+  queryOptions({ queryKey: [...qk.admin, 'pages'], queryFn: () => adminListPages(), staleTime: 10_000 })
+
+export const adminProjectsQuery = () =>
+  queryOptions({ queryKey: [...qk.admin, 'projects'], queryFn: () => adminListProjects(), staleTime: 10_000 })
+
+export const adminMediaQuery = () =>
+  queryOptions({ queryKey: [...qk.admin, 'media'], queryFn: () => adminListMedia(), staleTime: 10_000 })

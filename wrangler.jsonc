@@ -1,0 +1,26 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "radityaharya-v4",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"main": "@tanstack/react-start/server-entry",
+	"observability": { "enabled": true },
+	"upload_source_maps": true,
+	"workers_dev": true,
+	"routes": [{ "pattern": "v4.radityaharya.com", "custom_domain": true }],
+	"vars": {
+		"SITE_URL": "https://radityaharya.com",
+		"GITHUB_USERNAME": "radityaharya"
+	},
+	"kv_namespaces": [{ "binding": "BLOG_KV", "id": "f6337c010dd24d0f80f7a8f01be4c566" }],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "BLOG_DB",
+			"database_id": "59ffd597-138e-49fb-9e19-7fdc5006942e",
+			"migrations_dir": "migrations"
+		}
+	],
+	"r2_buckets": [{ "binding": "MEDIA", "bucket_name": "blog-media" }]
+	// Secrets: ADMIN_PASSWORD, SESSION_SECRET, GITHUB_ACCESS_TOKEN (wrangler secret put …)
+}
