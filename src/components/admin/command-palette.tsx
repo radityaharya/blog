@@ -236,6 +236,7 @@ export function CommandPalette({
         <BaseDialog.Backdrop className="fixed inset-0 z-[110] bg-ink/50 transition-opacity duration-150 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 dark:bg-black/70" />
         <BaseDialog.Popup className="fixed top-[10dvh] left-1/2 z-[115] flex max-h-[76dvh] w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 flex-col overflow-hidden rounded-lg border-2 border-line bg-surface text-text shadow-pop-3 outline-hidden transition-[opacity,scale] duration-150 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
           <BaseDialog.Title className="sr-only">Command palette</BaseDialog.Title>
+          <BaseDialog.Close className="sr-only">Close command palette</BaseDialog.Close>
           <div className="flex items-center gap-2 border-b-2 border-line bg-surface-2 px-3 py-2.5">
             <Search className="size-4 shrink-0 text-text-2" aria-hidden="true" />
             <input

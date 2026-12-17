@@ -9,17 +9,25 @@ import { adminMediaQuery } from '#/lib/queries'
 import type { MediaItem } from '#/lib/types'
 import { cn } from '#/lib/utils'
 
+export interface MediaPickerDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** Called with the chosen media item; the dialog closes right after. */
+  onSelect: (item: MediaItem) => void
+  title?: string
+}
+
+/**
+ * Modal picker over the media library (adminMediaQuery). Supports filename
+ * search, single-select and double-click to confirm. Reusable for cover art,
+ * project covers and inserting images into the markdown editor.
+ */
 export function MediaPickerDialog({
   open,
   onOpenChange,
   onSelect,
   title = 'Choose from media library',
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  onSelect: (item: MediaItem) => void
-  title?: string
-}) {
+}: MediaPickerDialogProps) {
   const { data: media = [], isLoading } = useQuery({ ...adminMediaQuery(), enabled: open })
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<string | null>(null)

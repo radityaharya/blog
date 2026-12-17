@@ -90,7 +90,7 @@ function AdminDashboard() {
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="font-pixel text-xs text-accent-text">admin press</p>
+          <p className="font-mono text-xs font-bold text-accent-text">Hello again</p>
           <h1 className="mt-1 font-display text-3xl leading-none sm:text-4xl">Dashboard</h1>
           <p className="mt-3 max-w-md text-sm text-text-2">
             Everything on your site at a glance. Jump back into writing or tidy things up.
@@ -141,17 +141,17 @@ function AdminDashboard() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-sm">
+              <table className="w-full table-fixed border-collapse text-sm">
                 <thead>
                   <tr className="border-b-2 border-border bg-surface text-left font-mono text-[11px] font-bold text-text-3">
-                    <th scope="col" className="w-9 px-4 py-2 font-bold">#</th>
+                    <th scope="col" className="w-10 px-4 py-2 font-bold">#</th>
                     <th scope="col" className="px-2 py-2 font-bold">Post</th>
-                    <th scope="col" className="px-3 py-2 text-right font-bold">
+                    <th scope="col" className="w-20 px-2 py-2 text-right font-bold">
                       <span className="inline-flex items-center gap-1">
                         <Eye className="size-3" aria-hidden="true" /> Views
                       </span>
                     </th>
-                    <th scope="col" className="px-4 py-2 text-right font-bold">
+                    <th scope="col" className="w-20 px-4 py-2 text-right font-bold">
                       <span className="inline-flex items-center gap-1">
                         <Heart className="size-3" aria-hidden="true" /> Likes
                       </span>
@@ -164,7 +164,7 @@ function AdminDashboard() {
                     return (
                       <tr key={row.slug} className="border-b-2 border-border last:border-b-0 hover:bg-surface-2">
                         <td className="px-4 py-3 font-mono text-xs font-bold text-text-3">{i + 1}</td>
-                        <td className="max-w-0 px-2 py-3">
+                        <td className="px-2 py-3">
                           {post ? (
                             <Link
                               to="/admin/posts/$id"
@@ -180,7 +180,7 @@ function AdminDashboard() {
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-3 text-right font-mono text-xs font-bold">
+                        <td className="px-2 py-3 text-right font-mono text-xs font-bold">
                           {row.views.toLocaleString('en')}
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-xs font-bold">

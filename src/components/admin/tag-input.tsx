@@ -91,7 +91,7 @@ export function TagInput({
   return (
     <div className="relative">
       <div
-        className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border-2 border-line bg-surface p-1.5 shadow-pop-1 focus-within:shadow-pop-2"
+        className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border-2 border-line bg-surface p-1.5 shadow-pop-1 focus-within:shadow-pop-2 focus-within:outline-3 focus-within:-outline-offset-2 focus-within:outline-ring"
         onClick={() => inputRef.current?.focus()}
       >
         {value.map((tag, i) => (

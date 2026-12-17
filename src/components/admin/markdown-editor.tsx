@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useDebouncedValue } from '@tanstack/react-pacer'
 import type { EditorView } from '@codemirror/view'
 import {
   Bold,
@@ -16,7 +15,7 @@ import {
   SquareCode,
   Upload,
 } from 'lucide-react'
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { adminRenderMarkdown } from '#/server/fns/posts'
 import { adminUploadMedia } from '#/server/fns/site'
 import { Button } from '#/components/ui/button'
@@ -37,17 +36,20 @@ import {
 } from './markdown-commands'
 import { countWords, errorMessage } from './utils'
 
-const LazyCodeMirror = lazy(() => import('./codemirror-editor'))
-
 type Mode = 'write' | 'split' | 'preview'
+type EditorComponent = ComponentType<import('./codemirror-editor').CodeMirrorEditorProps>
 
 export interface MarkdownEditorProps {
+  /** Markdown source (controlled). */
   value: string
+  /** Called on every edit, toolbar action, upload insertion or drop. */
   onChange: (value: string) => void
   placeholder?: string
+  /** Minimum height of the editing surface, e.g. "420px". */
   minHeight?: string
+  /** Extra content shown on the right side of the bottom status bar. */
   footerExtra?: ReactNode
-  /** Compact header for nested uses, e.g. settings "now" field. */
+  /** Extra classes for the outer framed panel. */
   className?: string
 }
 
@@ -123,50 +125,87 @@ export function MarkdownEditor({
   const queryClient = useQueryClient()
   const toast = useToast()
   const [mounted, setMounted] = useState(false)
+  const [Editor, setEditor] = useState<EditorComponent | null>(null)
+  const [editorError, setEditorError] = useState(false)
+  const [editorAttempt, setEditorAttempt] = useState(0)
+  const autoRetriesRef = useRef(0)
   const [mode, setMode] = useState<Mode>('split')
   const [viewReady, setViewReady] = useState(false)
   const [linkOpen, setLinkOpen] = useState(false)
   const [linkUrl, setLinkUrl] = useState('')
   const [linkText, setLinkText] = useState('')
   const [mediaOpen, setMediaOpen] = useState(false)
-  const [previewHtml, setPreviewHtml] = useState('')
-  const [previewBody, setPreviewBody] = useState('')
+  const [preview, setPreview] = useState<{ html: string; body: string }>({ html: '', body: '' })
   const [rendering, setRendering] = useState(false)
   const viewRef = useRef<EditorView | null>(null)
   const linkRangeRef = useRef({ from: 0, to: 0 })
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const renderSeqRef = useRef(0)
 
   useEffect(() => {
     setMounted(true)
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      setMode((m) => (m === 'split' ? 'write' : m))
+    }
   }, [])
 
-  const [debouncedBody] = useDebouncedValue(value, { wait: 300 })
-
+  // Load CodeMirror on the client only (lazy dynamic import). If the chunk
+  // fetch fails (dev re-optimization, flaky network) keep the textarea and
+  // offer a retry instead of leaving an empty Suspense boundary.
   useEffect(() => {
-    if (!mounted || mode === 'write') return
-    if (debouncedBody === previewBody) return
-    if (!debouncedBody.trim()) {
-      setPreviewHtml('')
-      setPreviewBody('')
-      setRendering(false)
-      return
-    }
+    if (!mounted) return
     let cancelled = false
-    setRendering(true)
-    adminRenderMarkdown({ data: { body: debouncedBody } })
-      .then((res) => {
+    setEditorError(false)
+    import('./codemirror-editor')
+      .then((mod) => {
         if (cancelled) return
-        setPreviewHtml(res.html)
-        setPreviewBody(debouncedBody)
-        setRendering(false)
+        autoRetriesRef.current = 0
+        setEditorError(false)
+        setEditor(() => mod.default)
       })
       .catch(() => {
-        if (!cancelled) setRendering(false)
+        if (cancelled) return
+        setEditorError(true)
+        // Transient dev re-optimization / network hiccup: retry twice quietly.
+        if (autoRetriesRef.current < 2) {
+          autoRetriesRef.current += 1
+          window.setTimeout(() => setEditorAttempt((n) => n + 1), 900 * autoRetriesRef.current)
+        }
       })
     return () => {
       cancelled = true
     }
-  }, [debouncedBody, mode, mounted, previewBody])
+  }, [mounted, editorAttempt])
+
+  // Preview: first render runs immediately; later edits debounce 300ms and
+  // keep the previous HTML visible while the new render is in flight.
+  useEffect(() => {
+    if (!mounted || mode === 'write') return
+    if (!value.trim()) {
+      renderSeqRef.current += 1
+      setPreview({ html: '', body: value })
+      setRendering(false)
+      return
+    }
+    if (value === preview.body && preview.html) return
+    const seq = ++renderSeqRef.current
+    const delay = preview.body === '' ? 0 : 300
+    setRendering(true)
+    const timer = window.setTimeout(() => {
+      adminRenderMarkdown({ data: { body: value } })
+        .then((res) => {
+          if (renderSeqRef.current !== seq) return
+          setPreview({ html: res.html, body: value })
+          setRendering(false)
+        })
+        .catch(() => {
+          if (renderSeqRef.current === seq) setRendering(false)
+        })
+    }, delay)
+    return () => window.clearTimeout(timer)
+  }, [value, mode, mounted, preview.body, preview.html])
+
+  const previewHtml = preview.html
 
   async function uploadFiles(files: File[]): Promise<{ url: string; alt: string }[]> {
     const out: { url: string; alt: string }[] = []
@@ -341,43 +380,50 @@ export function MarkdownEditor({
           <div
             className={cn(
               'min-w-0 flex-1 bg-surface focus-within:outline-3 focus-within:-outline-offset-2 focus-within:outline-ring',
-              mode === 'split' && 'border-b-2 border-line lg:max-h-[72dvh] lg:overflow-y-auto lg:border-b-0',
+              mode === 'split' &&
+                'max-h-[60dvh] overflow-y-auto border-b-2 border-line lg:max-h-[72dvh] lg:overflow-y-auto lg:border-b-0',
             )}
           >
-            {mounted ? (
-              <Suspense
-                fallback={
-                  <div
-                    className="flex items-center justify-center px-4 font-mono text-xs text-text-3"
-                    style={{ minHeight }}
-                  >
-                    Loading editor…
-                  </div>
-                }
+            {mounted && Editor ? (
+              <Editor
+                value={value}
+                onChange={onChange}
+                onViewReady={(view) => {
+                  viewRef.current = view
+                  setViewReady(!!view)
+                }}
+                uploadFiles={uploadFiles}
+                onRequestLink={openLinkDialog}
+                placeholder={placeholder}
+                minHeight={minHeight}
+              />
+            ) : mounted && editorError ? (
+              <div
+                className="flex flex-col items-center justify-center gap-3 px-4 py-8 text-center"
+                style={{ minHeight }}
               >
-                <LazyCodeMirror
-                  value={value}
-                  onChange={onChange}
-                  onViewReady={(view) => {
-                    viewRef.current = view
-                    setViewReady(!!view)
-                  }}
-                  uploadFiles={uploadFiles}
-                  onRequestLink={openLinkDialog}
-                  placeholder={placeholder}
-                  minHeight={minHeight}
-                />
-              </Suspense>
-            ) : (
+                <p className="text-sm font-black text-text">The rich editor didn&rsquo;t load</p>
+                <p className="max-w-xs text-xs text-text-2">
+                  You can keep writing in the plain markdown box, or try loading the editor again.
+                </p>
+                <Button size="sm" variant="default" onClick={() => setEditorAttempt((n) => n + 1)}>
+                  Retry editor
+                </Button>
+              </div>
+            ) : null}
+            {(!mounted || !Editor) ? (
               <textarea
                 aria-label="Markdown content"
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder}
                 style={{ minHeight }}
-                className="w-full resize-y bg-transparent p-4 font-mono text-sm text-text outline-none placeholder:text-text-3"
+                className={cn(
+                  'w-full resize-y bg-transparent p-4 font-mono text-sm text-text outline-none placeholder:text-text-3',
+                  mounted && editorError && 'hidden',
+                )}
               />
-            )}
+            ) : null}
           </div>
         ) : null}
 
@@ -385,7 +431,7 @@ export function MarkdownEditor({
           <div
             className={cn(
               'relative min-w-0 flex-1 overflow-y-auto bg-bg',
-              editing && 'max-h-[72dvh] border-t-2 border-line lg:border-t-0 lg:border-l-2',
+              editing && 'max-h-[60dvh] border-t-2 border-line lg:max-h-[72dvh] lg:border-t-0 lg:border-l-2',
               !editing && 'max-h-[72dvh]',
             )}
           >

@@ -44,6 +44,62 @@ const sortLabels: Record<SortKey, string> = {
   title: 'Title A–Z',
 }
 
+interface RowActionsProps {
+  post: PostSummary
+  pending: boolean
+  duplicatePending: boolean
+  onEdit: () => void
+  onView: () => void
+  onDuplicate: () => void
+  onToggleStatus: () => void
+  onDelete: () => void
+}
+
+function RowActions({
+  post,
+  pending,
+  duplicatePending,
+  onEdit,
+  onView,
+  onDuplicate,
+  onToggleStatus,
+  onDelete,
+}: RowActionsProps) {
+  return (
+    <Menu>
+      <MenuTrigger aria-label={`Actions for ${post.title}`}>
+        <MoreHorizontal />
+      </MenuTrigger>
+      <MenuContent>
+        <MenuItem onClick={onEdit}>
+          <Pencil />
+          Edit
+        </MenuItem>
+        <MenuItem onClick={onView}>
+          <ExternalLink />
+          {post.status === 'published' ? 'View' : 'Preview draft'}
+        </MenuItem>
+        <MenuItem disabled={duplicatePending} onClick={onDuplicate}>
+          <Copy />
+          Duplicate
+        </MenuItem>
+        <MenuItem disabled={pending} onClick={onToggleStatus}>
+          {post.status === 'published' ? <Undo2 /> : <Send />}
+          {post.status === 'published' ? 'Unpublish' : 'Publish'}
+        </MenuItem>
+        <MenuSeparator />
+        <MenuItem
+          onClick={onDelete}
+          className="text-danger data-[highlighted]:bg-red data-[highlighted]:text-ink"
+        >
+          <Trash2 />
+          Delete
+        </MenuItem>
+      </MenuContent>
+    </Menu>
+  )
+}
+
 function AdminPosts() {
   const { data: posts } = useSuspenseQuery(adminPostsQuery())
   const queryClient = useQueryClient()
@@ -191,6 +247,34 @@ function AdminPosts() {
     onError: (err) => toast.error('Could not duplicate post', errorMessage(err)),
   })
 
+  function actionsFor(post: PostSummary, pending: boolean) {
+    return {
+      pending,
+      duplicatePending: duplicateMutation.isPending,
+      onEdit: () => navigate({ to: '/admin/posts/$id', params: { id: post.id } }),
+      onView: () =>
+        window.open(
+          post.status === 'published' ? `/blog/${post.slug}` : `/blog/${post.slug}?preview=1`,
+          '_blank',
+          'noopener',
+        ),
+      onDuplicate: () => duplicateMutation.mutate(post),
+      onToggleStatus: () =>
+        post.status === 'published'
+          ? patchMutation.mutate({
+              post,
+              patch: { status: 'draft' as PostStatus },
+              message: `Moved “${post.title}” to drafts`,
+            })
+          : patchMutation.mutate({
+              post,
+              patch: { status: 'published' as PostStatus, publishedAt: post.publishedAt ?? Date.now() },
+              message: `Published “${post.title}”`,
+            }),
+      onDelete: () => setDeleteTarget(post),
+    }
+  }
+
   async function confirmDelete() {
     if (!deleteTarget) return
     try {
@@ -311,8 +395,62 @@ function AdminPosts() {
             </Button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-sm">
+          <>
+            <ul className="divide-y-2 divide-border sm:hidden">
+              {filtered.map((post) => {
+                const pending = patchMutation.isPending && patchMutation.variables?.post.id === post.id
+                return (
+                  <li
+                    key={post.id}
+                    className="p-3"
+                    onMouseEnter={() => void queryClient.prefetchQuery(adminPostQuery(post.id))}
+                  >
+                    <div className="flex items-start gap-2">
+                      <button
+                        type="button"
+                        aria-label={post.featured ? `Unfeature ${post.title}` : `Feature ${post.title}`}
+                        aria-pressed={post.featured}
+                        disabled={pending}
+                        onClick={() => patchMutation.mutate({ post, patch: { featured: !post.featured } })}
+                        className={cn(
+                          'pressable grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border-2 border-line shadow-pop-1 disabled:opacity-60',
+                          post.featured
+                            ? 'bg-yellow text-ink'
+                            : 'bg-surface text-text-3 hover:bg-surface-2 hover:text-text',
+                        )}
+                      >
+                        <Star className={cn('size-4', post.featured && 'fill-current')} aria-hidden="true" />
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          to="/admin/posts/$id"
+                          params={{ id: post.id }}
+                          onFocus={() => void queryClient.prefetchQuery(adminPostQuery(post.id))}
+                          className="line-clamp-2 text-sm leading-snug font-black text-text no-underline hover:underline"
+                        >
+                          {post.title}
+                        </Link>
+                        <p className="mt-0.5 truncate font-mono text-[11px] font-medium text-text-3">
+                          /blog/{post.slug}
+                        </p>
+                      </div>
+                      <RowActions post={post} {...actionsFor(post, pending)} />
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 pl-10">
+                      <Badge tone={post.status === 'published' ? 'green' : 'yellow'}>
+                        {post.status === 'published' ? 'Published' : 'Draft'}
+                      </Badge>
+                      <span className="font-mono text-[11px] font-bold text-text-3">
+                        {post.publishedAt ? formatDate(post.publishedAt) : 'No publish date'} ·{' '}
+                        {timeAgo(post.updatedAt)}
+                      </span>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b-2 border-line bg-surface-2 text-left font-mono text-[11px] font-bold text-text-3">
                   <th scope="col" className="w-11 px-3 py-2.5 font-bold">
@@ -320,7 +458,7 @@ function AdminPosts() {
                   </th>
                   <th scope="col" className="px-2 py-2.5 font-bold">Title</th>
                   <th scope="col" className="px-3 py-2.5 font-bold">Status</th>
-                  <th scope="col" className="hidden px-3 py-2.5 font-bold md:table-cell">Tags</th>
+                  <th scope="col" className="hidden px-3 py-2.5 font-bold xl:table-cell">Tags</th>
                   <th scope="col" className="hidden px-3 py-2.5 font-bold sm:table-cell">Published</th>
                   <th scope="col" className="hidden px-3 py-2.5 font-bold lg:table-cell">Updated</th>
                   <th scope="col" className="w-12 px-3 py-2.5 text-right font-bold">
@@ -360,12 +498,12 @@ function AdminPosts() {
                           <Star className={cn('size-4', post.featured && 'fill-current')} aria-hidden="true" />
                         </button>
                       </td>
-                      <td className="max-w-0 px-2 py-2.5">
+                      <td className="px-2 py-2.5">
                         <Link
                           to="/admin/posts/$id"
                           params={{ id: post.id }}
                           onFocus={() => void queryClient.prefetchQuery(adminPostQuery(post.id))}
-                          className="block truncate font-black text-text no-underline hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-2"
+                          className="line-clamp-1 font-black text-text no-underline hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-2"
                           title={post.title}
                         >
                           {post.title}
@@ -379,16 +517,16 @@ function AdminPosts() {
                           {post.status === 'published' ? 'Published' : 'Draft'}
                         </Badge>
                       </td>
-                      <td className="hidden px-3 py-2.5 align-middle md:table-cell">
-                        <div className="flex flex-wrap items-center gap-1">
-                          {post.tags.slice(0, 2).map((t) => (
+                      <td className="hidden px-3 py-2.5 align-middle whitespace-nowrap xl:table-cell">
+                        <div className="flex items-center gap-1 whitespace-nowrap">
+                          {post.tags.slice(0, 1).map((t) => (
                             <Badge key={t.slug} tone="neutral" className="font-bold">
                               {t.name}
                             </Badge>
                           ))}
-                          {post.tags.length > 2 ? (
+                          {post.tags.length > 1 ? (
                             <span className="font-mono text-[11px] font-bold text-text-3">
-                              +{post.tags.length - 2}
+                              +{post.tags.length - 1}
                             </span>
                           ) : null}
                           {post.tags.length === 0 ? (
@@ -403,72 +541,15 @@ function AdminPosts() {
                         {timeAgo(post.updatedAt)}
                       </td>
                       <td className="px-3 py-2.5 text-right align-middle">
-                        <Menu>
-                          <MenuTrigger aria-label={`Actions for ${post.title}`}>
-                            <MoreHorizontal />
-                          </MenuTrigger>
-                          <MenuContent>
-                            <MenuItem
-                              onClick={() => navigate({ to: '/admin/posts/$id', params: { id: post.id } })}
-                            >
-                              <Pencil />
-                              Edit
-                            </MenuItem>
-                            <MenuItem
-                              onClick={() =>
-                                window.open(
-                                  post.status === 'published' ? `/blog/${post.slug}` : `/blog/${post.slug}?preview=1`,
-                                  '_blank',
-                                  'noopener',
-                                )
-                              }
-                            >
-                              <ExternalLink />
-                              {post.status === 'published' ? 'View' : 'Preview draft'}
-                            </MenuItem>
-                            <MenuItem
-                              disabled={duplicateMutation.isPending}
-                              onClick={() => duplicateMutation.mutate(post)}
-                            >
-                              <Copy />
-                              Duplicate
-                            </MenuItem>
-                            <MenuItem
-                              disabled={pending}
-                              onClick={() =>
-                                post.status === 'published'
-                                  ? patchMutation.mutate({
-                                      post,
-                                      patch: { status: 'draft' as PostStatus },
-                                      message: `Moved “${post.title}” to drafts`,
-                                    })
-                                  : patchMutation.mutate({
-                                      post,
-                                      patch: { status: 'published' as PostStatus, publishedAt: post.publishedAt ?? Date.now() },
-                                      message: `Published “${post.title}”`,
-                                    })
-                              }
-                            >
-                              {post.status === 'published' ? <Undo2 /> : <Send />}
-                              {post.status === 'published' ? 'Unpublish' : 'Publish'}
-                            </MenuItem>
-                            <MenuSeparator />
-                            <MenuItem
-                              onClick={() => setDeleteTarget(post)}
-                              className="text-danger data-[highlighted]:bg-red data-[highlighted]:text-ink"
-                            >
-                              <Trash2 />
-                              Delete
-                            </MenuItem>
-                          </MenuContent>
-                        </Menu>
+                        <RowActions post={post} {...actionsFor(post, pending)} />
                       </td>
                     </tr>
                   )
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </section>
       {posts.length > 0 ? (

@@ -107,7 +107,6 @@ function AdminLogin() {
           ref={cardRef}
           className="rounded-lg border-2 border-line bg-surface p-6 text-text shadow-pop-3"
         >
-          <p className="font-pixel text-xs text-accent-text">admin press</p>
           <h1 className="mt-1 font-display text-2xl leading-tight">Sign in to edit</h1>
           <p className="mt-2 text-sm text-text-2">
             Enter the admin password to manage posts, pages and media.

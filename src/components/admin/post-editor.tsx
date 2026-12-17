@@ -108,6 +108,7 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
   slugTouchedRef.current = slugTouched
 
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [hasSaved, setHasSaved] = useState(false)
   const [lastSavedAt, setLastSavedAt] = useState(initial.updatedAt)
   const [titleError, setTitleError] = useState(false)
   const [backupAvailable, setBackupAvailable] = useState<Backup | null>(null)
@@ -115,7 +116,7 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
   const [revisionsOpen, setRevisionsOpen] = useState(false)
   const [selectedRevId, setSelectedRevId] = useState<number | null>(null)
 
-  const titleRef = useRef<HTMLInputElement | null>(null)
+  const titleRef = useRef<HTMLTextAreaElement | null>(null)
   const formRef = useRef(form)
   formRef.current = form
   const baselineRef = useRef(baseline)
@@ -123,6 +124,18 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
   const dirty = snap(form) !== baseline
   const dirtyRef = useRef(dirty)
   dirtyRef.current = dirty
+
+  useEffect(() => {
+    const resize = () => {
+      const el = titleRef.current
+      if (!el) return
+      el.style.height = 'auto'
+      el.style.height = `${el.scrollHeight}px`
+    }
+    resize()
+    window.addEventListener('resize', resize)
+    return () => window.removeEventListener('resize', resize)
+  }, [form.title])
 
   const [, setTick] = useState(0)
   useEffect(() => {
@@ -225,6 +238,7 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
       }
       setBaseline(snap(savedForm))
       setLastSavedAt(res.updatedAt)
+      setHasSaved(true)
       setSaveState('saved')
       if (snap(current) === snap({ ...payload, slug: res.slug })) deleteBackup()
 
@@ -445,7 +459,7 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
               ) : (
                 <>
                   <Check className="size-3.5" aria-hidden="true" />
-                  Saved {savedAgo(lastSavedAt)}
+                  {hasSaved ? `Saved ${savedAgo(lastSavedAt)}` : `Last updated ${timeAgo(lastSavedAt)}`}
                 </>
               )}
             </span>
@@ -487,15 +501,19 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
         <label htmlFor="post-title" className="sr-only">
           Post title
         </label>
-        <input
+        <textarea
           ref={titleRef}
           id="post-title"
+          rows={1}
           value={form.title}
           onChange={(e) => setField('title', e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.preventDefault()
+          }}
           placeholder="Post title"
           aria-invalid={titleError || undefined}
           className={cn(
-            'w-full rounded-md border-2 bg-surface px-3 py-2.5 font-display text-2xl leading-tight text-text shadow-pop-1 outline-none transition-shadow placeholder:text-text-3 focus:shadow-pop-2 sm:text-3xl',
+            'block min-h-10 w-full resize-none overflow-hidden rounded-md border-2 bg-surface px-3 py-2.5 font-display text-2xl leading-tight text-text shadow-pop-1 transition-shadow placeholder:text-text-3 focus:shadow-pop-2 sm:text-3xl',
             titleError ? 'border-danger' : 'border-line',
           )}
         />
@@ -531,7 +549,15 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
             onChange={(body) => setField('body', body)}
             placeholder="Write your post in markdown…"
             footerExtra={
-              <span>{form.status === 'draft' ? 'Autosaves 2s after you stop typing' : 'Manual saves only'}</span>
+              <span className={cn(dirty && 'text-accent-text')}>
+                {dirty
+                  ? form.status === 'draft'
+                    ? 'Unsaved changes · autosaves 2s after you stop typing'
+                    : 'Unsaved changes · manual saves only'
+                  : form.status === 'draft'
+                    ? 'Autosaves 2s after you stop typing'
+                    : 'Manual saves only'}
+              </span>
             }
           />
         </div>
@@ -547,7 +573,7 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
                 <label htmlFor="post-slug" className="text-xs font-black text-text-2">
                   Slug
                 </label>
-                <div className="flex overflow-hidden rounded-md border-2 border-line bg-surface shadow-pop-1 focus-within:shadow-pop-2">
+                <div className="flex overflow-hidden rounded-md border-2 border-line bg-surface shadow-pop-1 focus-within:shadow-pop-2 focus-within:outline-3 focus-within:-outline-offset-2 focus-within:outline-ring">
                   <span className="flex shrink-0 items-center border-r-2 border-line bg-surface-2 px-2 font-mono text-[11px] font-bold text-text-3">
                     /blog/
                   </span>

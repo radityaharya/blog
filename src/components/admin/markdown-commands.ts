@@ -52,19 +52,20 @@ export function setHeading(view: EditorView) {
 export function toggleCodeBlock(view: EditorView) {
   const { from, to } = view.state.selection.main
   const selected = view.state.sliceDoc(from, to)
-  const before = view.state.sliceDoc(Math.max(0, from - 3), from)
-  const insert = `\n\`\`\`ts\n${selected || ''}\n\`\`\`\n`
+  const line = view.state.doc.lineAt(from)
+  const atLineStart = from === line.from && !selected
+  const lead = atLineStart ? '' : '\n'
+  const insert = `${lead}\`\`\`ts\n${selected || ''}\n\`\`\`\n`
+  const contentStart = from + lead.length + '```ts\n'.length
   if (selected) {
     view.dispatch({
       changes: { from, to, insert },
-      selection: { anchor: from + 7, head: from + 7 + selected.length },
+      selection: { anchor: contentStart, head: contentStart + selected.length },
     })
   } else {
-    // if we're right after an opening fence, keep it simple and insert a block
-    const prefix = before.endsWith('```') ? '' : ''
     view.dispatch({
-      changes: { from, to, insert: prefix + insert },
-      selection: { anchor: from + prefix.length + 8 },
+      changes: { from, to, insert },
+      selection: { anchor: contentStart },
     })
   }
   view.focus()
