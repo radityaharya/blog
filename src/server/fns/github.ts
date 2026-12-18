@@ -31,7 +31,7 @@ async function gql<T>(query: string, variables: Record<string, unknown> = {}): P
 }
 
 export async function fetchRepos(): Promise<GithubRepo[]> {
-  return cached('v4:gh:repos', 60 * 60, async () => {
+  return cached('v4:gh:repos:2', 60 * 60, async () => {
     const data = await gql<{
       user: {
         repositories: {
@@ -39,6 +39,7 @@ export async function fetchRepos(): Promise<GithubRepo[]> {
             name: string
             description: string | null
             url: string
+            homepageUrl: string | null
             stargazerCount: number
             pushedAt: string
             isFork: boolean
@@ -50,7 +51,7 @@ export async function fetchRepos(): Promise<GithubRepo[]> {
       }
     }>(
       `query($login: String!) { user(login: $login) { repositories(first: 100, ownerAffiliations: OWNER, orderBy: {field: PUSHED_AT, direction: DESC}) {
-        nodes { name description url stargazerCount pushedAt isFork isArchived primaryLanguage { name }
+        nodes { name description url homepageUrl stargazerCount pushedAt isFork isArchived primaryLanguage { name }
           repositoryTopics(first: 8) { nodes { topic { name } } } } } } }`,
       { login: env.GITHUB_USERNAME },
     )
@@ -58,6 +59,7 @@ export async function fetchRepos(): Promise<GithubRepo[]> {
       name: r.name,
       description: r.description,
       url: r.url,
+      homepage: r.homepageUrl || null,
       stars: r.stargazerCount,
       language: r.primaryLanguage?.name ?? null,
       topics: r.repositoryTopics.nodes.map((n) => n.topic.name),

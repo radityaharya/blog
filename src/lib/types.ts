@@ -97,6 +97,7 @@ export interface GithubRepo {
   name: string
   description: string | null
   url: string
+  homepage: string | null
   stars: number
   language: string | null
   topics: string[]

@@ -179,7 +179,7 @@ async function projectsMerged(includeHidden: boolean): Promise<Project[]> {
     return {
       ...p,
       description: p.description ?? gh.description,
-      url: p.url ?? gh.url,
+      url: p.url ?? gh.homepage,
       stars: gh.stars,
       language: gh.language,
       topics: gh.topics,
