@@ -59,7 +59,7 @@ function AboutPage() {
 
   return (
     <Container className="pt-10 md:pt-16">
-      <div className="grid items-start gap-12 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
+      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
         <div className="seq">
           {a.badge ? (
             <span className="inline-flex h-[22px] items-center rounded-xs bg-brand px-2 text-[11.5px] font-semibold text-brand-foreground">

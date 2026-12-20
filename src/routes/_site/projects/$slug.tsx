@@ -108,7 +108,7 @@ function ProjectPage() {
       {p.sections.length ? (
         <div className="mt-16 space-y-12 md:mt-24 md:space-y-16">
           {p.sections.map((s, i) => (
-            <section key={i} className="reveal grid gap-4 md:grid-cols-[260px_minmax(0,1fr)] md:gap-10">
+            <section key={i} className="reveal grid grid-cols-1 gap-4 md:grid-cols-[260px_minmax(0,1fr)] md:gap-10">
               {s.title ? (
                 <h2 className="font-display text-[28px] leading-tight font-bold tracking-[-0.02em]">{s.title}</h2>
               ) : (

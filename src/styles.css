@@ -206,6 +206,7 @@
   font-size: 1.125rem;
   line-height: 1.667;
   max-width: none;
+  min-width: 0;
 
   & :where(h2, h3, h4) { position: relative; font-family: var(--font-display); font-weight: 700; scroll-margin-top: 5.5rem; }
   & :where(h2) { font-size: 1.75rem; line-height: 1.15; margin-top: 1.45em; margin-bottom: 0.5em; letter-spacing: -0.02em; }
@@ -325,8 +326,10 @@
     font-size: 0.75rem;
   }
   & .prose-diagram pre { margin: 0.6rem 0 0; font-size: 0.8rem; }
+  & .code-block { max-width: 100%; }
   & pre.shiki {
     margin: 0;
+    overflow-x: auto;
     padding: 1rem 1.1rem;
     border-radius: 0;
     background: transparent !important;
