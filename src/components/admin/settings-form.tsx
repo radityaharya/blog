@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Check, Loader2, Plus, Save, Trash2 } from 'lucide-r
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
+import { Switch } from '#/components/ui/switch'
 import { Textarea } from '#/components/ui/textarea'
 import { useToast } from '#/components/ui/toast'
 import { qk, settingsQuery } from '#/lib/queries'
@@ -61,6 +62,7 @@ function snapshot(values: SiteSettings) {
     values.location,
     values.email,
     values.now,
+    values.blogEnabled,
     values.socials.map((social) => [social.label, social.href]),
   ])
 }
@@ -81,14 +83,14 @@ function FieldRow({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-        <label htmlFor={htmlFor} className="text-xs font-black text-text-2">
+        <label htmlFor={htmlFor} className="text-xs font-semibold text-text-2">
           {label}
         </label>
-        {hint ? <span className="font-mono text-[10px] font-bold text-text-3">{hint}</span> : null}
+        {hint ? <span className="font-mono text-[10px] font-semibold text-text-3">{hint}</span> : null}
       </div>
       {children}
       {error ? (
-        <p id={htmlFor ? `${htmlFor}-error` : undefined} role="alert" className="text-xs font-bold text-danger">
+        <p id={htmlFor ? `${htmlFor}-error` : undefined} role="alert" className="text-xs font-semibold text-danger">
           {error}
         </p>
       ) : null}
@@ -141,6 +143,7 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
       email: value.email.trim(),
       socials: value.socials.map((social) => ({ label: social.label.trim(), href: social.href.trim() })),
       now: value.now,
+      blogEnabled: value.blogEnabled,
     }
     try {
       return await saveMutation.mutateAsync(payload)
@@ -189,10 +192,10 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] lg:items-start">
         <div className="flex min-w-0 flex-col gap-5">
-          <section className="overflow-hidden rounded-lg border-2 border-line bg-surface shadow-pop-2">
-            <header className="border-b-2 border-line bg-surface-2 px-4 py-3">
-              <h2 className="text-base leading-tight font-black">Site identity</h2>
-              <p className="text-xs font-bold text-text-3">Shown in the footer, page titles and feeds.</p>
+          <section className="overflow-hidden rounded-lg border border-border bg-surface ">
+            <header className="border-b border-border bg-surface-2 px-4 py-3">
+              <h2 className="text-base leading-tight font-semibold">Site identity</h2>
+              <p className="text-xs font-semibold text-text-3">Shown in the footer, page titles and feeds.</p>
             </header>
             <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
               <form.Field
@@ -259,10 +262,10 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-lg border-2 border-line bg-surface shadow-pop-2">
-            <header className="border-b-2 border-line bg-surface-2 px-4 py-3">
-              <h2 className="text-base leading-tight font-black">Hero</h2>
-              <p className="text-xs font-bold text-text-3">
+          <section className="overflow-hidden rounded-lg border border-border bg-surface ">
+            <header className="border-b border-border bg-surface-2 px-4 py-3">
+              <h2 className="text-base leading-tight font-semibold">Hero</h2>
+              <p className="text-xs font-semibold text-text-3">
                 The big headline and intro paragraph on the home page.
               </p>
             </header>
@@ -333,10 +336,10 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-lg border-2 border-line bg-surface shadow-pop-2">
-            <header className="border-b-2 border-line bg-surface-2 px-4 py-3">
-              <h2 className="text-base leading-tight font-black">Contact</h2>
-              <p className="text-xs font-bold text-text-3">Where you are and how people can reach you.</p>
+          <section className="overflow-hidden rounded-lg border border-border bg-surface ">
+            <header className="border-b border-border bg-surface-2 px-4 py-3">
+              <h2 className="text-base leading-tight font-semibold">Contact</h2>
+              <p className="text-xs font-semibold text-text-3">Where you are and how people can reach you.</p>
             </header>
             <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
               <form.Field
@@ -396,26 +399,26 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
             {(field) => {
               const rows = field.state.value
               return (
-                <section className="overflow-hidden rounded-lg border-2 border-line bg-surface shadow-pop-2">
-                  <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-line bg-surface-2 px-4 py-3">
+                <section className="overflow-hidden rounded-lg border border-border bg-surface ">
+                  <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-2 px-4 py-3">
                     <div>
-                      <h2 className="text-base leading-tight font-black">Social links</h2>
-                      <p className="text-xs font-bold text-text-3">
+                      <h2 className="text-base leading-tight font-semibold">Social links</h2>
+                      <p className="text-xs font-semibold text-text-3">
                         Buttons in the footer. Both a label and a URL are required.
                       </p>
                     </div>
-                    <span className="font-mono text-[10px] font-bold text-text-3">{rows.length}/12</span>
+                    <span className="font-mono text-[10px] font-semibold text-text-3">{rows.length}/12</span>
                   </header>
                   <div className="flex flex-col gap-2.5 p-4 sm:p-5">
                     {rows.length === 0 ? (
-                      <p className="rounded-md border-2 border-dashed border-line bg-surface-2 px-3 py-4 text-center text-xs font-bold text-text-2">
+                      <p className="rounded-md border border-dashed border-border bg-surface-2 px-3 py-4 text-center text-xs font-semibold text-text-2">
                         No social links yet. Add one to show it in the footer.
                       </p>
                     ) : null}
                     {rows.map((_, index) => (
                       <div
                         key={index}
-                        className="flex flex-col gap-2 rounded-md border-2 border-line bg-surface-2 p-2.5 sm:flex-row sm:items-start"
+                        className="flex flex-col gap-2 rounded-md border border-border bg-surface-2 p-2.5 sm:flex-row sm:items-start"
                       >
                         <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]">
                           <form.Field
@@ -440,7 +443,7 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
                                     aria-describedby={error ? `${id}-error` : undefined}
                                   />
                                   {error ? (
-                                    <p id={`${id}-error`} role="alert" className="text-xs font-bold text-danger">
+                                    <p id={`${id}-error`} role="alert" className="text-xs font-semibold text-danger">
                                       {error}
                                     </p>
                                   ) : null}
@@ -472,7 +475,7 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
                                     aria-describedby={error ? `${id}-error` : undefined}
                                   />
                                   {error ? (
-                                    <p id={`${id}-error`} role="alert" className="text-xs font-bold text-danger">
+                                    <p id={`${id}-error`} role="alert" className="text-xs font-semibold text-danger">
                                       {error}
                                     </p>
                                   ) : null}
@@ -514,7 +517,7 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
                             type="button"
                             variant="default"
                             size="icon"
-                            className="hover:bg-red"
+                            className="hover:bg-destructive-soft"
                             aria-label={`Remove social link ${index + 1}`}
                             title="Remove"
                             onClick={() => {
@@ -548,10 +551,33 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
             }}
           </form.Field>
 
-          <section className="overflow-hidden rounded-lg border-2 border-line bg-surface shadow-pop-2">
-            <header className="border-b-2 border-line bg-surface-2 px-4 py-3">
-              <h2 className="text-base leading-tight font-black">Now</h2>
-              <p className="text-xs font-bold text-text-3">
+          <section className="overflow-hidden rounded-lg border border-border bg-surface">
+            <form.Field name="blogEnabled">
+              {(field) => (
+                <div className="flex items-center justify-between gap-4 p-4 sm:p-5">
+                  <div>
+                    <label htmlFor={`${uid}-blog`} className="text-base leading-tight font-semibold">
+                      Blog
+                    </label>
+                    <p className="mt-1 text-xs text-text-3">
+                      Show Writing in the nav, the home page, search, RSS and the sitemap. Posts are kept while it is
+                      off and the blog URLs return 404.
+                    </p>
+                  </div>
+                  <Switch
+                    id={`${uid}-blog`}
+                    checked={field.state.value}
+                    onCheckedChange={(checked) => field.handleChange(checked)}
+                  />
+                </div>
+              )}
+            </form.Field>
+          </section>
+
+          <section className="overflow-hidden rounded-lg border border-border bg-surface ">
+            <header className="border-b border-border bg-surface-2 px-4 py-3">
+              <h2 className="text-base leading-tight font-semibold">Now</h2>
+              <p className="text-xs font-semibold text-text-3">
                 A short note about what you&rsquo;re focused on right now.
               </p>
             </header>
@@ -597,8 +623,7 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
             {(values) => <HeroPreview values={values} />}
           </form.Subscribe>
           <p className="text-xs leading-relaxed font-medium text-text-3">
-            The preview updates as you type. One word in the hero title gets the tangerine sticker, matching the
-            home page hero.
+            The preview updates as you type. It mirrors the lime hero panel on the home page.
           </p>
         </aside>
       </div>
@@ -609,16 +634,16 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
           const pending = saveMutation.isPending || form.state.isSubmitting
           return (
             <div className="sticky bottom-3 z-20 mt-6">
-              <div className="flex flex-col gap-2.5 rounded-lg border-2 border-line bg-surface px-4 py-3 shadow-pop-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+              <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-surface px-4 py-3  sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                 <div
-                  className="flex min-w-0 flex-1 items-center gap-2 text-xs font-bold"
+                  className="flex min-w-0 flex-1 items-center gap-2 text-xs font-semibold"
                   role="status"
                   aria-live="polite"
                 >
                   {dirty ? (
                     <>
                       <span
-                        className="size-2.5 shrink-0 rounded-full border-2 border-line bg-accent"
+                        className="size-2.5 shrink-0 rounded-full border border-border bg-muted"
                         aria-hidden="true"
                       />
                       <span className="truncate text-text">Unsaved changes</span>
@@ -655,7 +680,7 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
                     {pending ? 'Saving…' : 'Save changes'}
                   </Button>
                 </div>
-                <kbd className="hidden rounded-sm border-2 border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] font-bold text-text-2 sm:inline">
+                <kbd className="hidden rounded-sm border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-text-2 sm:inline">
                   ⌘S
                 </kbd>
               </div>
@@ -668,81 +693,24 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
 }
 
 function HeroPreview({ values }: { values: SiteSettings }) {
-  const socials = values.socials.filter((social) => social.label.trim() || social.href.trim())
   return (
-    <section className="overflow-hidden rounded-lg border-[3px] border-line bg-hero text-ink shadow-[6px_6px_0_var(--shadow)] dark:text-paper">
-      <div className="relative isolate overflow-hidden px-5 py-6">
-        <div
-          className="pointer-events-none absolute inset-y-0 left-0 w-1/2 opacity-80 [--pat-ink:var(--hero-dots)] halftone [mask-image:linear-gradient(to_right,black,transparent)]"
-          aria-hidden="true"
-        />
-        <div className="relative">
-          <p className="font-pixel text-[10px] leading-none text-ink/70 dark:text-paper/70">live preview</p>
-          <h2 className="mt-3 font-display text-[clamp(1.35rem,1.05rem+1.4vw,1.85rem)] leading-[1.15] font-normal tracking-[-0.01em] break-words">
-            <PreviewHeadline text={values.heroTitle.trim()} />
-          </h2>
-          <p className="mt-3 line-clamp-4 text-sm leading-relaxed font-bold text-[color:var(--hero-text-2)]">
-            {values.heroBody.trim() || 'Your hero body shows here.'}
-          </p>
-          <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t-2 border-line/20 pt-3 text-xs font-bold">
-            <span className="font-display text-sm leading-none font-normal">
-              {values.name.trim() || 'Your name'}
-            </span>
-            {values.tagline.trim() ? (
-              <>
-                <span aria-hidden="true" className="opacity-50">
-                  ·
-                </span>
-                <span>{values.tagline.trim()}</span>
-              </>
-            ) : null}
-            {values.location.trim() ? (
-              <>
-                <span aria-hidden="true" className="opacity-50">
-                  ·
-                </span>
-                <span>{values.location.trim()}</span>
-              </>
-            ) : null}
-          </div>
-          {socials.length > 0 ? (
-            <ul className="mt-3 flex flex-wrap gap-1.5">
-              {socials.map((social, index) => (
-                <li
-                  key={`${social.href}-${index}`}
-                  className="max-w-full truncate rounded-full border-2 border-line bg-surface px-2.5 py-0.5 text-[11px] font-black text-text"
-                >
-                  {social.label.trim() || social.href.trim()}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
+    <section className="relative overflow-hidden rounded-3xl bg-brand p-6 text-brand-foreground">
+      <span className="hero-disc -top-10 -right-10 size-40" aria-hidden="true" />
+      <div className="relative">
+        <span className="inline-flex h-[22px] items-center rounded-xs bg-primary px-2 text-[11.5px] font-semibold text-primary-foreground">
+          {values.tagline.trim() || 'Tagline'}
+        </span>
+        <h2 className="mt-3 font-display text-[clamp(1.5rem,1.1rem+1.4vw,2rem)] leading-[1.02] tracking-[-0.03em] break-words">
+          {values.heroTitle.trim() || 'Your hero headline'}
+        </h2>
+        <p className="mt-3 line-clamp-4 text-sm leading-relaxed text-[#2e3a10]">
+          {values.heroBody.trim() || 'Your hero body shows here.'}
+        </p>
+        <p className="mt-4 text-xs font-medium text-[#2e3a10]">
+          {[values.name.trim(), values.location.trim()].filter(Boolean).join(' · ')}
+        </p>
       </div>
     </section>
-  )
-}
-
-function PreviewHeadline({ text }: { text: string }) {
-  const words = text.split(/\s+/).filter(Boolean)
-  if (!words.length) {
-    return <span className="opacity-60">Your hero headline</span>
-  }
-  const picked = words.findIndex((word) => /^boring/i.test(word))
-  const stickerIndex = picked >= 0 ? picked : words.length - 2
-  return (
-    <>
-      {words.map((word, index) => (
-        <span key={index}>
-          {index === stickerIndex ? <em className="sticker mx-[0.06em] text-[0.85em] not-italic">{word}</em> : word}
-          {index < words.length - 1 ? ' ' : ''}
-        </span>
-      ))}
-      <span
-        className="ml-1 inline-block h-[0.8em] w-[0.35em] translate-y-[0.08em] animate-blink bg-accent align-baseline"
-        aria-hidden="true"
-      />
-    </>
   )
 }
 

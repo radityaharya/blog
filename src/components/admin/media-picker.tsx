@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Check, FileImage, FileText, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Sticker } from '#/components/sticker'
 import { Button } from '#/components/ui/button'
 import { DialogContent, Dialog, DialogFooter } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
@@ -74,8 +73,7 @@ export function MediaPickerDialog({
             <p className="py-10 text-center text-sm text-text-2">Loading media…</p>
           ) : filtered.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-8 text-center">
-              <Sticker name="mascot-reading" className="w-28" />
-              <p className="text-sm font-bold text-text-2">
+              <p className="text-sm font-semibold text-text-2">
                 {media.length === 0 ? 'Nothing uploaded yet.' : 'No files match that search.'}
               </p>
             </div>
@@ -91,12 +89,11 @@ export function MediaPickerDialog({
                     onClick={() => setPicked(item.key)}
                     onDoubleClick={() => choose(item)}
                     aria-pressed={active}
-                    className={cn(
-                      'group relative flex cursor-pointer flex-col overflow-hidden rounded-md border-2 border-line bg-surface text-left shadow-pop-1 transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-pop-2',
-                      active && 'bg-accent-soft ring-3 ring-focus',
+                    className={cn( 'group relative flex cursor-pointer flex-col overflow-hidden rounded-md border border-border bg-surface text-left  transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 hover:',
+                      active && 'bg-muted ring-3 ring-focus',
                     )}
                   >
-                    <span className="relative grid aspect-[4/3] w-full place-items-center overflow-hidden border-b-2 border-line bg-sunken">
+                    <span className="relative grid aspect-[4/3] w-full place-items-center overflow-hidden border-b border-border bg-sunken">
                       {isImage ? (
                         <img
                           src={item.url}
@@ -110,12 +107,12 @@ export function MediaPickerDialog({
                         <FileText className="size-8 text-text-2" />
                       )}
                       {active ? (
-                        <span className="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full border-2 border-ink bg-accent text-ink shadow-pop-1">
+                        <span className="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full border border-foreground bg-muted text-ink ">
                           <Check className="size-3.5" />
                         </span>
                       ) : null}
                     </span>
-                    <span className="truncate px-2 py-1.5 font-mono text-[11px] font-bold text-text">
+                    <span className="truncate px-2 py-1.5 font-mono text-[11px] font-semibold text-text">
                       {item.filename}
                     </span>
                   </button>

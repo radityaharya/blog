@@ -19,7 +19,7 @@ import {
   listNavPages,
   listProjects,
 } from '#/server/fns/site'
-import { getActivity, getNowPlaying, listRepos } from '#/server/fns/github'
+import { adminIntegrations, getGithubStats, getNowPlaying, listRepos } from '#/server/fns/github'
 import { getAuthState } from '#/server/auth'
 
 /**
@@ -67,10 +67,10 @@ export const projectsQuery = () =>
   queryOptions({ queryKey: [...qk.content, 'projects'], queryFn: () => listProjects(), staleTime: 10 * MIN })
 
 export const reposQuery = () =>
-  queryOptions({ queryKey: ['github', 'repos'], queryFn: () => listRepos(), staleTime: 30 * MIN })
+  queryOptions({ queryKey: [...qk.admin, 'repos'], queryFn: () => listRepos(), staleTime: 30 * MIN })
 
-export const activityQuery = () =>
-  queryOptions({ queryKey: ['github', 'activity'], queryFn: () => getActivity(), staleTime: 60 * MIN })
+export const githubStatsQuery = () =>
+  queryOptions({ queryKey: ['github', 'stats'], queryFn: () => getGithubStats(), staleTime: 30 * MIN })
 
 export const nowPlayingQuery = () =>
   queryOptions({
@@ -126,3 +126,6 @@ export const adminProjectsQuery = () =>
 
 export const adminMediaQuery = () =>
   queryOptions({ queryKey: [...qk.admin, 'media'], queryFn: () => adminListMedia(), staleTime: 10_000 })
+
+export const adminIntegrationsQuery = () =>
+  queryOptions({ queryKey: [...qk.admin, 'integrations'], queryFn: () => adminIntegrations(), staleTime: 10_000 })

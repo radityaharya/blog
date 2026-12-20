@@ -10,7 +10,6 @@ import {
   X,
 } from 'lucide-react'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { Sticker } from '#/components/sticker'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Dialog, DialogContent } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
@@ -335,13 +334,12 @@ function AdminMedia() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setFilter(chip.key)}
-                className={cn(
-                  'pressable inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border-2 border-line px-3 text-xs font-black shadow-pop-1',
-                  active ? 'bg-accent text-ink' : 'bg-surface text-text-2 hover:bg-surface-2 hover:text-text',
+                className={cn( 'pressable inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold ',
+                  active ? 'bg-muted text-ink' : 'bg-surface text-text-2 hover:bg-surface-2 hover:text-text',
                 )}
               >
                 {chip.label}
-                <span className="font-mono text-[10px] font-bold opacity-70">{chip.count}</span>
+                <span className="font-mono text-[10px] font-semibold opacity-70">{chip.count}</span>
               </button>
             )
           })}
@@ -393,12 +391,10 @@ function AdminMedia() {
       </div>
 
       <div
-        className={cn(
-          'mt-4',
+        className={cn( 'mt-4',
           isDesktop &&
             panelOpen &&
-            selectedItem &&
-            'grid grid-cols-[minmax(0,1fr)_19rem] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]',
+            selectedItem && 'grid grid-cols-[minmax(0,1fr)_19rem] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]',
         )}
       >
         <div className="min-w-0">
@@ -413,18 +409,16 @@ function AdminMedia() {
           {filtered.length === 0 ? (
             items.length === 0 ? (
               pending.length === 0 ? (
-                <section className="rounded-lg border-2 border-line bg-surface px-4 py-12 text-center shadow-pop-2">
-                  <Sticker name="mascot-building" size={140} className="mx-auto w-28" />
-                  <h2 className="mt-3 text-lg font-black">No media yet</h2>
+                <section className="rounded-lg border border-border bg-surface px-4 py-12 text-center ">
+                  <h2 className="mt-3 text-lg font-semibold">No media yet</h2>
                   <p className="mx-auto mt-1 max-w-sm text-sm text-text-2">
                     Drop files in the zone above or paste a screenshot from your clipboard to add your first upload.
                   </p>
                 </section>
               ) : null
             ) : (
-              <section className="rounded-lg border-2 border-line bg-surface px-4 py-10 text-center shadow-pop-2">
-                <Sticker name="mascot-confused" size={140} className="mx-auto w-28" />
-                <h2 className="mt-3 text-base font-black">Nothing matches those filters</h2>
+              <section className="rounded-lg border border-border bg-surface px-4 py-10 text-center ">
+                <h2 className="mt-3 text-base font-semibold">Nothing matches those filters</h2>
                 <p className="mt-1 text-sm text-text-2">Try a different search or file type.</p>
                 <Button
                   variant="default"
@@ -442,12 +436,12 @@ function AdminMedia() {
           ) : null}
 
           {filtered.length > 0 && filtered.length !== items.length ? (
-            <p className="mt-3 font-mono text-[11px] font-bold text-text-3">
+            <p className="mt-3 font-mono text-[11px] font-semibold text-text-3">
               Showing {filtered.length} of {items.length} files
             </p>
           ) : null}
           {items.length > 0 ? (
-            <p className="mt-3 hidden font-mono text-[11px] font-bold text-text-3 sm:block">
+            <p className="mt-3 hidden font-mono text-[11px] font-semibold text-text-3 sm:block">
               Arrows move selection · Enter opens · Delete removes · Esc closes the panel
             </p>
           ) : null}
@@ -456,13 +450,13 @@ function AdminMedia() {
         {isDesktop && panelOpen && selectedItem ? (
           <aside aria-label="File details" className="sticky top-20">
             <div className="panel overflow-hidden">
-              <div className="flex items-center justify-between gap-2 border-b-2 border-line bg-surface-2 px-3 py-2.5">
-                <h2 className="truncate text-sm font-black">Details</h2>
+              <div className="flex items-center justify-between gap-2 border-b border-border bg-surface-2 px-3 py-2.5">
+                <h2 className="truncate text-sm font-semibold">Details</h2>
                 <button
                   type="button"
                   onClick={() => setPanelOpen(false)}
                   aria-label="Close details"
-                  className="pressable grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border-2 border-line bg-surface text-text shadow-pop-1 hover:bg-yellow"
+                  className="pressable grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border border-border bg-surface text-text  hover:bg-muted"
                 >
                   <X className="size-4" />
                 </button>
@@ -577,7 +571,7 @@ function MediaDetails({
 
   return (
     <div className="flex flex-col gap-3.5 p-3.5 sm:p-4">
-      <div className="overflow-hidden rounded-md border-2 border-line bg-sunken">
+      <div className="overflow-hidden rounded-md border border-border bg-sunken">
         {image ? (
           <img
             src={item.url}
@@ -591,38 +585,38 @@ function MediaDetails({
       </div>
 
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-xs">
-        <dt className="font-bold text-text-3">Name</dt>
-        <dd className="font-mono font-bold break-all text-text">{item.filename}</dd>
-        <dt className="font-bold text-text-3">Size</dt>
-        <dd className="font-mono font-bold text-text">{formatBytes(item.size)}</dd>
+        <dt className="font-semibold text-text-3">Name</dt>
+        <dd className="font-mono font-semibold break-all text-text">{item.filename}</dd>
+        <dt className="font-semibold text-text-3">Size</dt>
+        <dd className="font-mono font-semibold text-text">{formatBytes(item.size)}</dd>
         {item.width && item.height ? (
           <>
-            <dt className="font-bold text-text-3">Dimensions</dt>
-            <dd className="font-mono font-bold text-text">
+            <dt className="font-semibold text-text-3">Dimensions</dt>
+            <dd className="font-mono font-semibold text-text">
               {item.width} × {item.height}
             </dd>
           </>
         ) : null}
-        <dt className="font-bold text-text-3">Type</dt>
-        <dd className="font-mono font-bold break-all text-text">{item.contentType}</dd>
-        <dt className="font-bold text-text-3">Added</dt>
-        <dd className="font-mono font-bold text-text" title={new Date(item.createdAt).toLocaleString()}>
+        <dt className="font-semibold text-text-3">Type</dt>
+        <dd className="font-mono font-semibold break-all text-text">{item.contentType}</dd>
+        <dt className="font-semibold text-text-3">Added</dt>
+        <dd className="font-mono font-semibold text-text" title={new Date(item.createdAt).toLocaleString()}>
           {formatDate(item.createdAt)}
         </dd>
       </dl>
 
       <div className="flex flex-col gap-1.5">
         <div className="flex items-baseline justify-between gap-2">
-          <label htmlFor={altId} className="text-xs font-black text-text-2">
+          <label htmlFor={altId} className="text-xs font-semibold text-text-2">
             Alt text
           </label>
           {savingAlt ? (
-            <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-text-3">
+            <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-text-3">
               <Loader2 className="size-3 animate-spin" aria-hidden="true" />
               saving…
             </span>
           ) : (
-            <span className="font-mono text-[10px] font-bold text-text-3">saves on blur</span>
+            <span className="font-mono text-[10px] font-semibold text-text-3">saves on blur</span>
           )}
         </div>
         <Input

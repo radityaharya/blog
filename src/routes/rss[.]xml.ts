@@ -9,6 +9,8 @@ export const Route = createFileRoute('/rss.xml')({
     handlers: {
       GET: async () => {
         const site = env.SITE_URL
+        const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'site'").first<string>('value')
+        if (!row || !JSON.parse(row).blogEnabled) return new Response('Not found', { status: 404 })
         const { results } = await env.DB.prepare(
           "SELECT slug, title, excerpt, body, published_at FROM posts WHERE status = 'published' ORDER BY published_at DESC LIMIT 30",
         ).all<{ slug: string; title: string; excerpt: string | null; body: string; published_at: number }>()

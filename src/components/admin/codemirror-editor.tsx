@@ -19,43 +19,31 @@ export interface CodeMirrorEditorProps {
 }
 
 const adminHighlight = HighlightStyle.define([
-  { tag: [t.heading1, t.heading2, t.heading3, t.heading4], fontWeight: '900', color: 'var(--text)' },
-  { tag: t.heading1, fontSize: '1.35em' },
-  { tag: t.heading2, fontSize: '1.18em' },
-  { tag: t.strong, fontWeight: '900', color: 'var(--text)' },
+  { tag: [t.heading1, t.heading2, t.heading3, t.heading4], fontWeight: '700', color: 'var(--foreground)' },
+  { tag: t.heading1, fontSize: '1.3em' },
+  { tag: t.heading2, fontSize: '1.15em' },
+  { tag: t.strong, fontWeight: '700', color: 'var(--foreground)' },
   { tag: t.emphasis, fontStyle: 'italic' },
-  { tag: [t.link, t.url], color: 'var(--accent-text)', textDecoration: 'underline' },
-  { tag: [t.monospace, t.meta], color: 'var(--accent-text)' },
-  { tag: t.quote, color: 'var(--text-2)', fontStyle: 'italic' },
-  { tag: t.contentSeparator, color: 'var(--text-3)' },
-  { tag: [t.processingInstruction, t.labelName], color: 'var(--text-3)' },
+  { tag: [t.link, t.url], color: 'var(--brand-text)', textDecoration: 'underline' },
+  { tag: [t.monospace, t.meta], color: 'var(--brand-text)' },
+  { tag: t.quote, color: 'var(--muted-foreground)', fontStyle: 'italic' },
+  { tag: t.contentSeparator, color: 'var(--muted-foreground)' },
+  { tag: [t.processingInstruction, t.labelName], color: 'var(--muted-foreground)' },
 ])
 
 const editorTheme = EditorView.theme({
-  '&': {
-    backgroundColor: 'var(--surface)',
-    color: 'var(--text)',
-    fontFamily: 'var(--font-mono)',
-    fontSize: '14px',
-  },
+  '&': { backgroundColor: 'var(--card)', color: 'var(--foreground)', fontFamily: 'var(--font-mono)', fontSize: '14px' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.75' },
-  '.cm-content': { padding: '16px 0', caretColor: 'var(--accent)' },
+  '.cm-content': { padding: '16px 0', caretColor: 'var(--foreground)' },
   '.cm-line': { padding: '0 16px' },
-  '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--accent)', borderLeftWidth: '2px' },
-  '.cm-selectionBackground, .cm-content ::selection, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground':
-    {
-      backgroundColor: 'color-mix(in oklab, var(--accent) 38%, transparent) !important',
-    },
-  '.cm-activeLine': {
-    backgroundColor: 'color-mix(in oklab, var(--accent) 9%, transparent)',
+  '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--foreground)', borderLeftWidth: '2px' },
+  '.cm-selectionBackground, .cm-content ::selection, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': {
+    backgroundColor: 'color-mix(in oklab, var(--brand) 55%, transparent) !important',
   },
-  '.cm-placeholder': { color: 'var(--text-3)', fontStyle: 'normal' },
-  '.cm-tooltip': {
-    border: '2px solid var(--line)',
-    backgroundColor: 'var(--surface)',
-    boxShadow: '4px 4px 0 var(--shadow)',
-  },
+  '.cm-activeLine': { backgroundColor: 'color-mix(in oklab, var(--muted) 45%, transparent)' },
+  '.cm-placeholder': { color: 'var(--muted-foreground)', fontStyle: 'normal' },
+  '.cm-tooltip': { border: '1px solid var(--border)', borderRadius: '12px', backgroundColor: 'var(--card)', boxShadow: 'var(--shadow-float)' },
 })
 
 const basicSetup = {

@@ -13,7 +13,6 @@ import {
   Settings,
   Sparkles,
 } from 'lucide-react'
-import { Sticker } from '#/components/sticker'
 import { Badge } from '#/components/ui/badge'
 import { buttonVariants } from '#/components/ui/button'
 import { adminDashboardQuery, adminPostsQuery } from '#/lib/queries'
@@ -58,7 +57,7 @@ function AdminDashboard() {
       label: 'Drafts',
       value: stats.posts.draft,
       note: 'waiting to ship',
-      bg: 'bg-yellow',
+      bg: 'bg-brand',
       icon: PencilLine,
     },
     {
@@ -90,14 +89,13 @@ function AdminDashboard() {
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="font-mono text-xs font-bold text-accent-text">Hello again</p>
+          <p className="font-mono text-xs font-semibold text-accent-text">Hello again</p>
           <h1 className="mt-1 font-display text-3xl leading-none sm:text-4xl">Dashboard</h1>
           <p className="mt-3 max-w-md text-sm text-text-2">
             Everything on your site at a glance. Jump back into writing or tidy things up.
           </p>
         </div>
-        <Sticker name="mascot-reading" tilt={5} className="hidden w-28 shrink-0 sm:block" />
-      </div>
+        </div>
 
       <section aria-label="Site stats" className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {tiles.map((tile) => {
@@ -105,26 +103,26 @@ function AdminDashboard() {
           return (
             <div key={tile.label} title={tile.title} className={`tile ${tile.bg} flex flex-col gap-2 rounded-lg p-4`}>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-black text-ink/80">{tile.label}</span>
+                <span className="text-sm font-semibold text-ink/80">{tile.label}</span>
                 <Icon className="size-4 shrink-0 text-ink/70" aria-hidden="true" />
               </div>
-              <span className="font-mono text-3xl leading-none font-bold">{tile.value}</span>
-              <span className="text-xs font-bold text-ink/70">{tile.note}</span>
+              <span className="font-mono text-3xl leading-none font-semibold">{tile.value}</span>
+              <span className="text-xs font-semibold text-ink/70">{tile.note}</span>
             </div>
           )
         })}
       </section>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-        <section className="overflow-hidden rounded-lg border-2 border-line bg-surface shadow-pop-2">
-          <div className="flex items-center justify-between gap-3 border-b-2 border-line bg-surface-2 px-4 py-3">
+        <section className="overflow-hidden rounded-lg border border-border bg-surface ">
+          <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-2 px-4 py-3">
             <div>
-              <h2 className="text-base font-black leading-tight">Top posts</h2>
-              <p className="text-xs font-bold text-text-3">Ranked by views</p>
+              <h2 className="text-base font-semibold leading-tight">Top posts</h2>
+              <p className="text-xs font-semibold text-text-3">Ranked by views</p>
             </div>
             <Link
               to="/admin/posts"
-              className="inline-flex items-center gap-1 text-xs font-black text-text-2 no-underline hover:text-text hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-text-2 no-underline hover:text-text hover:underline"
             >
               All posts
               <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -132,8 +130,7 @@ function AdminDashboard() {
           </div>
           {stats.topPosts.length === 0 ? (
             <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-              <Sticker name="mascot-writing" className="w-28" />
-              <p className="text-sm font-bold text-text-2">No published posts yet.</p>
+              <p className="text-sm font-semibold text-text-2">No published posts yet.</p>
               <Link to="/admin/posts/new" className={buttonVariants({ variant: 'primary', size: 'sm' })}>
                 <FilePlus2 />
                 Start a post
@@ -143,15 +140,15 @@ function AdminDashboard() {
             <div className="overflow-x-auto">
               <table className="w-full table-fixed border-collapse text-sm">
                 <thead>
-                  <tr className="border-b-2 border-border bg-surface text-left font-mono text-[11px] font-bold text-text-3">
-                    <th scope="col" className="w-10 px-4 py-2 font-bold">#</th>
-                    <th scope="col" className="px-2 py-2 font-bold">Post</th>
-                    <th scope="col" className="w-20 px-2 py-2 text-right font-bold">
+                  <tr className="border-b border-border bg-surface text-left font-mono text-[11px] font-semibold text-text-3">
+                    <th scope="col" className="w-10 px-4 py-2 font-semibold">#</th>
+                    <th scope="col" className="px-2 py-2 font-semibold">Post</th>
+                    <th scope="col" className="w-20 px-2 py-2 text-right font-semibold">
                       <span className="inline-flex items-center gap-1">
                         <Eye className="size-3" aria-hidden="true" /> Views
                       </span>
                     </th>
-                    <th scope="col" className="w-20 px-4 py-2 text-right font-bold">
+                    <th scope="col" className="w-20 px-4 py-2 text-right font-semibold">
                       <span className="inline-flex items-center gap-1">
                         <Heart className="size-3" aria-hidden="true" /> Likes
                       </span>
@@ -162,28 +159,28 @@ function AdminDashboard() {
                   {stats.topPosts.map((row, i) => {
                     const post = postBySlug.get(row.slug)
                     return (
-                      <tr key={row.slug} className="border-b-2 border-border last:border-b-0 hover:bg-surface-2">
-                        <td className="px-4 py-3 font-mono text-xs font-bold text-text-3">{i + 1}</td>
+                      <tr key={row.slug} className="border-b border-border last:border-b-0 hover:bg-surface-2">
+                        <td className="px-4 py-3 font-mono text-xs font-semibold text-text-3">{i + 1}</td>
                         <td className="px-2 py-3">
                           {post ? (
                             <Link
                               to="/admin/posts/$id"
                               params={{ id: post.id }}
-                              className="block truncate font-black text-text no-underline hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-2"
+                              className="block truncate font-semibold text-text no-underline hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-2"
                               title={row.title}
                             >
                               {row.title}
                             </Link>
                           ) : (
-                            <span className="block truncate font-black" title={row.title}>
+                            <span className="block truncate font-semibold" title={row.title}>
                               {row.title}
                             </span>
                           )}
                         </td>
-                        <td className="px-2 py-3 text-right font-mono text-xs font-bold">
+                        <td className="px-2 py-3 text-right font-mono text-xs font-semibold">
                           {row.views.toLocaleString('en')}
                         </td>
-                        <td className="px-4 py-3 text-right font-mono text-xs font-bold">
+                        <td className="px-4 py-3 text-right font-mono text-xs font-semibold">
                           {row.likes.toLocaleString('en')}
                         </td>
                       </tr>
@@ -196,16 +193,15 @@ function AdminDashboard() {
         </section>
 
         <div className="flex flex-col gap-6">
-          <section className="overflow-hidden rounded-lg border-2 border-line bg-surface shadow-pop-2">
-            <div className="flex items-center justify-between gap-3 border-b-2 border-line bg-surface-2 px-4 py-3">
-              <h2 className="text-base font-black leading-tight">Recent drafts</h2>
+          <section className="overflow-hidden rounded-lg border border-border bg-surface ">
+            <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-2 px-4 py-3">
+              <h2 className="text-base font-semibold leading-tight">Recent drafts</h2>
               <Badge tone="yellow">{stats.posts.draft}</Badge>
             </div>
             {drafts.length === 0 ? (
               <div className="flex items-center gap-3 px-4 py-5">
-                <Sticker name="mascot-sleeping" className="w-16 shrink-0" />
                 <div>
-                  <p className="text-sm font-black">Nothing in the drawer</p>
+                  <p className="text-sm font-semibold">Nothing in the drawer</p>
                   <p className="text-xs text-text-2">All caught up — start a draft when inspiration hits.</p>
                 </div>
               </div>
@@ -219,8 +215,8 @@ function AdminDashboard() {
                       className="flex items-center justify-between gap-3 px-4 py-3 no-underline transition-colors hover:bg-surface-2"
                     >
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-black text-text">{post.title}</span>
-                        <span className="mt-0.5 block font-mono text-[11px] font-bold text-text-3">
+                        <span className="block truncate text-sm font-semibold text-text">{post.title}</span>
+                        <span className="mt-0.5 block font-mono text-[11px] font-semibold text-text-3">
                           Edited {timeAgo(post.updatedAt)}
                         </span>
                       </span>
@@ -232,8 +228,8 @@ function AdminDashboard() {
             )}
           </section>
 
-          <section className="rounded-lg border-2 border-line bg-surface p-4 shadow-pop-2">
-            <h2 className="flex items-center gap-1.5 text-base font-black leading-tight">
+          <section className="rounded-lg border border-border bg-surface p-4 ">
+            <h2 className="flex items-center gap-1.5 text-base font-semibold leading-tight">
               <Sparkles className="size-4 text-accent-text" aria-hidden="true" />
               Quick links
             </h2>
@@ -244,7 +240,7 @@ function AdminDashboard() {
                   <a
                     key={l.to}
                     href={l.to}
-                    className="pressable flex items-center gap-2 rounded-md border-2 border-line bg-surface px-3 py-2.5 text-sm font-black text-text no-underline shadow-pop-1 hover:bg-accent-soft"
+                    className="pressable flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2.5 text-sm font-semibold text-text no-underline  hover:bg-muted"
                   >
                     <Icon className="size-4 shrink-0" aria-hidden="true" />
                     <span className="truncate">{l.label}</span>
@@ -255,13 +251,13 @@ function AdminDashboard() {
                 href="/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="pressable flex items-center gap-2 rounded-md border-2 border-line bg-surface px-3 py-2.5 text-sm font-black text-text no-underline shadow-pop-1 hover:bg-accent-soft"
+                className="pressable flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2.5 text-sm font-semibold text-text no-underline  hover:bg-muted"
               >
                 <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">View site</span>
               </a>
             </div>
-            <p className="mt-4 border-t-2 border-border pt-3 font-mono text-[11px] font-bold text-text-3">
+            <p className="mt-4 border-t border-border pt-3 font-mono text-[11px] font-semibold text-text-3">
               Shortcuts: <span className="text-text-2">g d</span> dashboard ·{' '}
               <span className="text-text-2">g p</span> posts · <span className="text-text-2">g m</span> media ·{' '}
               <span className="text-text-2">n</span> new post · <span className="text-text-2">⌘K</span> jump

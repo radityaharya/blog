@@ -1,16 +1,17 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
+import { requireBlog } from '#/lib/blog-gate'
 import { createFileRoute } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
 import { z } from 'zod'
 import { postsQuery, tagsQuery } from '#/lib/queries'
 import { cn } from '#/lib/utils'
 import { Button } from '#/components/ui/button'
+import { fieldClass } from '#/components/ui/input'
 import { EmptyState } from '#/components/site/empty-state'
-import { PageHeader, StickerTitle } from '#/components/site/page-header'
+import { PageHeader } from '#/components/site/page-header'
 import { PostList } from '#/components/site/post-list'
-import { toneFor } from '#/components/site/pastel'
-import { BlogPending } from '#/components/site/skeletons'
+import { BlogPending } from '#/components/site/pending'
 
 const searchSchema = z.object({
   q: z.string().max(120).optional(),
@@ -27,6 +28,7 @@ function validateSearch(search: Record<string, unknown>): BlogSearch {
 }
 
 export const Route = createFileRoute('/_site/blog/')({
+  beforeLoad: requireBlog,
   validateSearch,
   loader: ({ context: { queryClient } }) =>
     Promise.all([queryClient.ensureQueryData(postsQuery()), queryClient.ensureQueryData(tagsQuery())]),
@@ -115,14 +117,13 @@ function BlogIndex() {
   return (
     <>
       <PageHeader
-        title={<StickerTitle text="Things I've written down" word="down" tone="pink" />}
-        description="Long-form notes on web development, self-hosting, Cloudflare and whatever I've been tinkering with lately."
-        sticker="mascot-reading"
+        title="Writing"
+        description="Notes on web development, self-hosting, Cloudflare and whatever I have been tinkering with lately."
       >
         <div className="mt-8">
           <div className="relative">
             <Search
-              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-text-3"
+              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
             />
             <input
@@ -137,85 +138,47 @@ function BlogIndex() {
                   updateSearch({ q: undefined })
                 }
               }}
-              placeholder="Search posts by title, excerpt or tag…"
+              placeholder="Search posts"
               aria-label="Search posts"
               autoComplete="off"
               spellCheck={false}
-              className="h-14 w-full rounded-lg border-[3px] border-line bg-surface pr-14 pl-12 text-base font-bold text-text shadow-pop-2 placeholder:font-medium placeholder:text-text-3 focus:shadow-pop-3"
+              className={cn(fieldClass, 'h-11 pr-10 pl-10')}
             />
             <kbd
-              className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 items-center rounded-md border-2 border-line bg-surface-2 px-2 py-1 font-mono text-xs font-bold text-text-2 shadow-pop-1 sm:inline-flex"
+              className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 items-center rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground sm:inline-flex"
               aria-hidden
             >
               /
             </kbd>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-2.5" aria-label="Filter by tag">
-            <button
-              type="button"
-              aria-pressed={!activeTag}
-              onClick={() => updateSearch({ tag: undefined })}
-              className={cn(
-                'tile-sm pressable inline-flex cursor-pointer items-center rounded-full px-3.5 py-1.5 text-sm font-black',
-                !activeTag ? '-rotate-2 bg-accent' : 'bg-paper',
-              )}
-            >
+          <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Filter by tag">
+            <TagChip active={!activeTag} onClick={() => updateSearch({ tag: undefined })}>
               All
-            </button>
+            </TagChip>
             {visibleTags.map((tag) => {
               const active = activeTag === tag.slug
               return (
-                <button
-                  key={tag.slug}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => updateSearch({ tag: active ? undefined : tag.slug })}
-                  className={cn(
-                    'tile-sm pressable inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-black',
-                    active ? '-rotate-2 bg-accent' : toneFor(tag.slug),
-                  )}
-                >
+                <TagChip key={tag.slug} active={active} onClick={() => updateSearch({ tag: active ? undefined : tag.slug })}>
                   {tag.name}
-                  {typeof tag.count === 'number' ? (
-                    <span className="font-mono text-[10px] font-bold opacity-70">{tag.count}</span>
-                  ) : null}
-                </button>
+                  {typeof tag.count === 'number' ? <span className="font-mono text-[11px] opacity-60">{tag.count}</span> : null}
+                </TagChip>
               )
             })}
             {tags.length > TAG_PREVIEW_COUNT ? (
-              <button
-                type="button"
-                aria-expanded={showAllTags}
-                onClick={() => setShowAllTags((current) => !current)}
-                className="tile-sm pressable inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-paper px-3.5 py-1.5 font-mono text-xs font-bold"
-              >
-                {showAllTags ? 'Fewer tags' : 'More tags'}
-                {!showAllTags ? (
-                  <span className="font-mono text-[10px] opacity-70">+{tags.length - TAG_PREVIEW_COUNT}</span>
-                ) : null}
-              </button>
+              <TagChip active={false} onClick={() => setShowAllTags((current) => !current)} aria-expanded={showAllTags}>
+                {showAllTags ? 'Fewer' : `+${tags.length - TAG_PREVIEW_COUNT} more`}
+              </TagChip>
             ) : null}
           </div>
         </div>
       </PageHeader>
 
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-text-2" aria-live="polite">
-          <span className="tile-sm inline-block rotate-[-3deg] rounded-md bg-yellow px-2 py-0.5 font-mono text-sm font-bold">
-            {filtered.length}
-          </span>
-          {filtered.length === 1 ? 'post' : 'posts'}
-          {activeTagName ? (
-            <>
-              tagged <span className="font-black text-text">{activeTagName}</span>
-            </>
-          ) : null}
-          {q.trim() ? (
-            <>
-              matching <span className="font-black text-text">“{q.trim()}”</span>
-            </>
-          ) : null}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {filtered.length} {filtered.length === 1 ? 'post' : 'posts'}
+          {activeTagName ? <> tagged <span className="font-semibold text-foreground">{activeTagName}</span></> : null}
+          {q.trim() ? <> matching <span className="font-semibold text-foreground">“{q.trim()}”</span></> : null}
         </p>
         {q || activeTag ? (
           <button type="button" onClick={clearFilters} className="ink-link cursor-pointer text-sm">
@@ -236,7 +199,7 @@ function BlogIndex() {
               filters.
             </p>
             <div className="mt-5 flex justify-center">
-              <Button type="button" variant="primary" onClick={clearFilters}>
+              <Button type="button" variant="ink" onClick={clearFilters}>
                 Clear filters
               </Button>
             </div>
@@ -244,5 +207,24 @@ function BlogIndex() {
         )}
       </div>
     </>
+  )
+}
+
+function TagChip({
+  active,
+  className,
+  ...props
+}: React.ComponentProps<'button'> & { active: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      className={cn(
+        'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm px-3 text-[13px] font-medium transition-colors',
+        active ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground',
+        className,
+      )}
+      {...props}
+    />
   )
 }

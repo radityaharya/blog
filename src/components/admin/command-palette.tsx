@@ -234,10 +234,10 @@ export function CommandPalette({
     <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
       <BaseDialog.Portal>
         <BaseDialog.Backdrop className="fixed inset-0 z-[110] bg-ink/50 transition-opacity duration-150 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 dark:bg-black/70" />
-        <BaseDialog.Popup className="fixed top-[10dvh] left-1/2 z-[115] flex max-h-[76dvh] w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 flex-col overflow-hidden rounded-lg border-2 border-line bg-surface text-text shadow-pop-3 outline-hidden transition-[opacity,scale] duration-150 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
+        <BaseDialog.Popup className="fixed top-[10dvh] left-1/2 z-[115] flex max-h-[76dvh] w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 flex-col overflow-hidden rounded-lg border border-border bg-surface text-text  outline-hidden transition-[opacity,scale] duration-150 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
           <BaseDialog.Title className="sr-only">Command palette</BaseDialog.Title>
           <BaseDialog.Close className="sr-only">Close command palette</BaseDialog.Close>
-          <div className="flex items-center gap-2 border-b-2 border-line bg-surface-2 px-3 py-2.5">
+          <div className="flex items-center gap-2 border-b border-border bg-surface-2 px-3 py-2.5">
             <Search className="size-4 shrink-0 text-text-2" aria-hidden="true" />
             <input
               ref={inputRef}
@@ -249,16 +249,16 @@ export function CommandPalette({
               onKeyDown={handleKeyDown}
               placeholder="Jump to a post, page or action…"
               aria-label="Search commands"
-              className="h-8 min-w-0 flex-1 bg-transparent text-sm font-bold text-text outline-none placeholder:font-medium placeholder:text-text-3"
+              className="h-8 min-w-0 flex-1 bg-transparent text-sm font-semibold text-text outline-none placeholder:font-medium placeholder:text-text-3"
               autoFocus
             />
-            <kbd className="hidden rounded-sm border-2 border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] font-bold text-text-3 sm:inline">
+            <kbd className="hidden rounded-sm border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold text-text-3 sm:inline">
               Esc
             </kbd>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-1.5" role="listbox" aria-label="Commands">
             {flat.length === 0 ? (
-              <p className="px-3 py-8 text-center text-sm font-bold text-text-2">
+              <p className="px-3 py-8 text-center text-sm font-semibold text-text-2">
                 No matches for “{query.trim()}”
               </p>
             ) : (
@@ -270,7 +270,7 @@ export function CommandPalette({
                 return (
                   <div key={item.id}>
                     {showGroup ? (
-                      <p className="px-2.5 pt-2.5 pb-1 text-xs font-black text-text-3">{item.group}</p>
+                      <p className="px-2.5 pt-2.5 pb-1 text-xs font-semibold text-text-3">{item.group}</p>
                     ) : null}
                     <button
                       id={`palette-item-${index}`}
@@ -279,10 +279,9 @@ export function CommandPalette({
                       aria-selected={isActive}
                       onMouseEnter={() => setActive(index)}
                       onClick={() => item.run()}
-                      className={cn(
-                        'flex w-full cursor-pointer items-center gap-2.5 rounded-md border-2 px-2.5 py-2 text-left text-sm font-bold',
+                      className={cn( 'flex w-full cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-2 text-left text-sm font-semibold',
                         isActive
-                          ? 'border-line bg-accent-soft text-text shadow-pop-1'
+                          ? 'border-border bg-muted text-text '
                           : 'border-transparent text-text hover:bg-surface-2',
                       )}
                     >
@@ -299,7 +298,7 @@ export function CommandPalette({
               })
             )}
           </div>
-          <div className="flex items-center gap-4 border-t-2 border-line bg-surface-2 px-3 py-2 font-mono text-[11px] font-bold text-text-3">
+          <div className="flex items-center gap-4 border-t border-border bg-surface-2 px-3 py-2 font-mono text-[11px] font-semibold text-text-3">
             <span className="inline-flex items-center gap-1">
               <ArrowUp className="size-3" />
               <ArrowDown className="size-3" /> move

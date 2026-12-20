@@ -33,6 +33,10 @@ import { Route as AdminPagesNewRouteImport } from './routes/admin/pages/new'
 import { Route as AdminPostsIndexRouteImport } from './routes/admin/posts/index'
 import { Route as AdminPostsIdRouteImport } from './routes/admin/posts/$id'
 import { Route as AdminPostsNewRouteImport } from './routes/admin/posts/new'
+import { Route as ApiAuthGithubCallbackRouteImport } from './routes/api.auth.github.callback'
+import { Route as ApiAuthGithubStartRouteImport } from './routes/api.auth.github.start'
+import { Route as ApiAuthSpotifyCallbackRouteImport } from './routes/api.auth.spotify.callback'
+import { Route as ApiAuthSpotifyStartRouteImport } from './routes/api.auth.spotify.start'
 
 const SiteRoute = SiteRouteImport.update({
   id: '/_site',
@@ -153,6 +157,26 @@ const AdminPostsNewRoute = AdminPostsNewRouteImport.update({
   path: '/posts/new',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const ApiAuthGithubCallbackRoute = ApiAuthGithubCallbackRouteImport.update({
+  id: '/api/auth/github/callback',
+  path: '/api/auth/github/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthGithubStartRoute = ApiAuthGithubStartRouteImport.update({
+  id: '/api/auth/github/start',
+  path: '/api/auth/github/start',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthSpotifyCallbackRoute = ApiAuthSpotifyCallbackRouteImport.update({
+  id: '/api/auth/spotify/callback',
+  path: '/api/auth/spotify/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthSpotifyStartRoute = ApiAuthSpotifyStartRouteImport.update({
+  id: '/api/auth/spotify/start',
+  path: '/api/auth/spotify/start',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteRouteWithChildren
@@ -178,6 +202,10 @@ export interface FileRoutesByFullPath {
   '/blog/': typeof SiteBlogIndexRoute
   '/admin/pages/': typeof AdminPagesIndexRoute
   '/admin/posts/': typeof AdminPostsIndexRoute
+  '/api/auth/github/callback': typeof ApiAuthGithubCallbackRoute
+  '/api/auth/github/start': typeof ApiAuthGithubStartRoute
+  '/api/auth/spotify/callback': typeof ApiAuthSpotifyCallbackRoute
+  '/api/auth/spotify/start': typeof ApiAuthSpotifyStartRoute
 }
 export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
@@ -202,6 +230,10 @@ export interface FileRoutesByTo {
   '/blog': typeof SiteBlogIndexRoute
   '/admin/pages': typeof AdminPagesIndexRoute
   '/admin/posts': typeof AdminPostsIndexRoute
+  '/api/auth/github/callback': typeof ApiAuthGithubCallbackRoute
+  '/api/auth/github/start': typeof ApiAuthGithubStartRoute
+  '/api/auth/spotify/callback': typeof ApiAuthSpotifyCallbackRoute
+  '/api/auth/spotify/start': typeof ApiAuthSpotifyStartRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -229,6 +261,10 @@ export interface FileRoutesById {
   '/_site/blog/': typeof SiteBlogIndexRoute
   '/admin/pages/': typeof AdminPagesIndexRoute
   '/admin/posts/': typeof AdminPostsIndexRoute
+  '/api/auth/github/callback': typeof ApiAuthGithubCallbackRoute
+  '/api/auth/github/start': typeof ApiAuthGithubStartRoute
+  '/api/auth/spotify/callback': typeof ApiAuthSpotifyCallbackRoute
+  '/api/auth/spotify/start': typeof ApiAuthSpotifyStartRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -256,6 +292,10 @@ export interface FileRouteTypes {
     | '/blog/'
     | '/admin/pages/'
     | '/admin/posts/'
+    | '/api/auth/github/callback'
+    | '/api/auth/github/start'
+    | '/api/auth/spotify/callback'
+    | '/api/auth/spotify/start'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/robots.txt'
@@ -280,6 +320,10 @@ export interface FileRouteTypes {
     | '/blog'
     | '/admin/pages'
     | '/admin/posts'
+    | '/api/auth/github/callback'
+    | '/api/auth/github/start'
+    | '/api/auth/spotify/callback'
+    | '/api/auth/spotify/start'
   id:
     | '__root__'
     | '/admin'
@@ -306,6 +350,10 @@ export interface FileRouteTypes {
     | '/_site/blog/'
     | '/admin/pages/'
     | '/admin/posts/'
+    | '/api/auth/github/callback'
+    | '/api/auth/github/start'
+    | '/api/auth/spotify/callback'
+    | '/api/auth/spotify/start'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -316,6 +364,10 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   MediaSplatRoute: typeof MediaSplatRoute
   OgSplatRoute: typeof OgSplatRoute
+  ApiAuthGithubCallbackRoute: typeof ApiAuthGithubCallbackRoute
+  ApiAuthGithubStartRoute: typeof ApiAuthGithubStartRoute
+  ApiAuthSpotifyCallbackRoute: typeof ApiAuthSpotifyCallbackRoute
+  ApiAuthSpotifyStartRoute: typeof ApiAuthSpotifyStartRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -488,6 +540,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPostsNewRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/api/auth/github/callback': {
+      id: '/api/auth/github/callback'
+      path: '/api/auth/github/callback'
+      fullPath: '/api/auth/github/callback'
+      preLoaderRoute: typeof ApiAuthGithubCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/github/start': {
+      id: '/api/auth/github/start'
+      path: '/api/auth/github/start'
+      fullPath: '/api/auth/github/start'
+      preLoaderRoute: typeof ApiAuthGithubStartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/spotify/callback': {
+      id: '/api/auth/spotify/callback'
+      path: '/api/auth/spotify/callback'
+      fullPath: '/api/auth/spotify/callback'
+      preLoaderRoute: typeof ApiAuthSpotifyCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/spotify/start': {
+      id: '/api/auth/spotify/start'
+      path: '/api/auth/spotify/start'
+      fullPath: '/api/auth/spotify/start'
+      preLoaderRoute: typeof ApiAuthSpotifyStartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -551,6 +631,10 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   MediaSplatRoute: MediaSplatRoute,
   OgSplatRoute: OgSplatRoute,
+  ApiAuthGithubCallbackRoute: ApiAuthGithubCallbackRoute,
+  ApiAuthGithubStartRoute: ApiAuthGithubStartRoute,
+  ApiAuthSpotifyCallbackRoute: ApiAuthSpotifyCallbackRoute,
+  ApiAuthSpotifyStartRoute: ApiAuthSpotifyStartRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

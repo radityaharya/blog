@@ -1,24 +1,22 @@
 /**
- * Dynamic OG card renderer — "sticker press" style.
+ * Dynamic OG card renderer, in the Raditya Harya design system: paper ground,
+ * one lime panel (radius-3xl), Bricolage display title in ink, monogram + domain.
  *
- * 1200×630 PNG rendered with satori + resvg-wasm (via workers-og), running on
- * Cloudflare Workers. Fonts and the mascot PNG are pulled once from the static
- * assets binding and cached in isolate memory; finished PNGs are cached in R2
- * under `og/<slug>-<updatedAt>.png` so repeat requests never re-render.
+ * 1200×630 PNG rendered with satori + resvg-wasm (via workers-og) on Cloudflare
+ * Workers. Fonts and the monogram are pulled once from the static assets binding
+ * and cached in isolate memory; finished PNGs are cached in R2 under
+ * `og/<slug>-<updatedAt>.png` so repeat requests never re-render.
  */
 import type { ReactNode } from 'react'
 import { ImageResponse } from 'workers-og'
 import { env } from './env'
 
 // ───────────────────────────── design tokens ─────────────────────────────
-const INK = '#23182f'
-const PAPER = '#fffdf7'
-const CREAM = '#fff8ee'
-const BUTTER = '#ffe48a'
-const TANGERINE = '#ffa458'
-const PLUM = '#62577a'
-const PINK = '#ffadd0'
-const CYAN = '#a8dcff'
+const INK = '#16140f'
+const PAPER = '#f5f3ee'
+const LIME = '#c9f25d'
+const OLIVE = '#2e3a10'
+const MUTED = '#6b6759'
 
 const WIDTH = 1200
 const HEIGHT = 630
@@ -91,10 +89,10 @@ interface FontDef {
 }
 
 const FONT_DEFS: FontDef[] = [
-  { name: 'Dela Gothic One', weight: 400, path: '/fonts/dela-gothic-one-400.woff' },
-  { name: 'Zen Kaku Gothic New', weight: 700, path: '/fonts/zen-kaku-gothic-new-700.woff' },
-  { name: 'Zen Kaku Gothic New', weight: 900, path: '/fonts/zen-kaku-gothic-new-900.woff' },
-  { name: 'M PLUS 1 Code', weight: 500, path: '/fonts/m-plus-1-code-500.woff' }
+  { name: 'Bricolage Grotesque', weight: 700, path: '/og-assets/bricolage-grotesque-700.woff' },
+  { name: 'Instrument Sans', weight: 400, path: '/og-assets/instrument-sans-400.woff' },
+  { name: 'Instrument Sans', weight: 600, path: '/og-assets/instrument-sans-600.woff' },
+  { name: 'JetBrains Mono', weight: 500, path: '/og-assets/jetbrains-mono-500.woff' }
 ]
 
 async function loadFonts() {
@@ -126,10 +124,10 @@ function truncateTitle(title: string): string {
 
 function titleSize(title: string): number {
   const n = title.length
-  if (n <= 28) return 78
-  if (n <= 48) return 66
-  if (n <= 78) return 54
-  return 45
+  if (n <= 28) return 92
+  if (n <= 48) return 78
+  if (n <= 78) return 62
+  return 50
 }
 
 // ───────────────────────────── card data ─────────────────────────────
@@ -138,11 +136,10 @@ export interface OgCard {
   kind: 'post' | 'page' | 'home'
   title: string
   description: string | null
-  sticker: string
+  badge: string
   date: string | null
   tag: string | null
   updatedAt: number
-  mascot: 'mascot-reading' | 'mascot'
 }
 
 async function loadCard(slug: string): Promise<OgCard | null> {
@@ -163,12 +160,11 @@ async function loadCard(slug: string): Promise<OgCard | null> {
       slug,
       kind: 'home',
       title: heroTitle,
-      description: 'Writing on the web, self-hosting and automation.',
-      sticker: tagline,
+      description: null,
+      badge: tagline,
       date: null,
       tag: null,
-      updatedAt: 0,
-      mascot: 'mascot'
+      updatedAt: 0
     }
   }
 
@@ -197,11 +193,10 @@ async function loadCard(slug: string): Promise<OgCard | null> {
       kind: 'post',
       title: post.title,
       description: post.excerpt ?? post.seo_description,
-      sticker: `${Math.max(1, post.reading_minutes)} min read`,
+      badge: `${Math.max(1, post.reading_minutes)} min read`,
       date: formatDate(post.published_at ?? post.updated_at),
       tag: tagRow ?? null,
-      updatedAt: post.updated_at,
-      mascot: 'mascot-reading'
+      updatedAt: post.updated_at
     }
   }
 
@@ -214,35 +209,27 @@ async function loadCard(slug: string): Promise<OgCard | null> {
       kind: 'page',
       title: page.title,
       description: page.seo_description,
-      sticker: formatDate(page.updated_at) ?? 'Page',
+      badge: formatDate(page.updated_at) ?? 'Page',
       date: null,
       tag: null,
-      updatedAt: page.updated_at,
-      mascot: 'mascot'
+      updatedAt: page.updated_at
     }
   }
   return null
 }
 
 // ───────────────────────────── card tree ─────────────────────────────
-// Satori's radial-gradient doesn't tile predictably with backgroundSize, so use
-// a tiny SVG tile as the repeating halftone pattern.
-function halftone(color: string, gap: number, radius: number): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${gap}" height="${gap}"><circle cx="${gap / 2}" cy="${gap / 2}" r="${radius}" fill="${color}"/></svg>`
-  return `url("data:image/svg+xml;base64,${btoa(svg)}")`
-}
-
-const DOT_BG = halftone('#ffcf5c', 22, 2.6)
-const CARD_DOTS = halftone('#ffd45e', 20, 2.4)
-
 async function buildCard(card: OgCard): Promise<{ element: ReactNode; fonts: Awaited<ReturnType<typeof loadFonts>> }> {
-  const [fonts, mascotBuf] = await Promise.all([loadFonts(), loadAsset(`/og-assets/${card.mascot}.png`)])
-  const mascotSrc = `data:image/png;base64,${toBase64(mascotBuf)}`
+  const [fonts, markBuf] = await Promise.all([loadFonts(), loadAsset('/brand/mark-lime.svg')])
+  const markSrc = `data:image/svg+xml;base64,${toBase64(markBuf)}`
   const title = truncateTitle(card.title)
   const size = titleSize(title)
-  const mascotW = 292
-  const mascotH = card.mascot === 'mascot-reading' ? 268 : 246
-  const kindLabel = card.kind === 'post' ? 'Writing' : card.kind === 'page' ? 'Page' : 'Home'
+  const meta = [card.badge, card.date, card.tag ? `#${card.tag}` : null].filter(Boolean).join('  ·  ')
+  const sub = card.description
+    ? card.description.length > 110
+      ? `${card.description.slice(0, 107).trimEnd()}…`
+      : card.description
+    : null
 
   const element = h(
     'div',
@@ -251,274 +238,113 @@ async function buildCard(card: OgCard): Promise<{ element: ReactNode; fonts: Awa
         width: WIDTH,
         height: HEIGHT,
         display: 'flex',
-        position: 'relative',
-        backgroundColor: CREAM,
-        backgroundImage: DOT_BG,
-        backgroundSize: '22px 22px',
-        backgroundRepeat: 'repeat',
-        fontFamily: 'Zen Kaku Gothic New',
+        flexDirection: 'column',
+        padding: 36,
+        backgroundColor: PAPER,
+        fontFamily: 'Instrument Sans',
         color: INK
       }
     },
+    // lime panel
     h(
       'div',
       {
         style: {
-          position: 'absolute',
-          top: 32,
-          left: 40,
-          width: 1100,
-          height: 548,
+          position: 'relative',
           display: 'flex',
           flexDirection: 'column',
-          justifyContent: 'space-between',
-          padding: '34px 46px 30px',
-          backgroundColor: BUTTER,
-          backgroundImage: CARD_DOTS,
-          backgroundSize: '20px 20px',
-          backgroundRepeat: 'repeat',
-          border: `8px solid ${INK}`,
-          borderRadius: 26,
-          boxShadow: `14px 14px 0 ${INK}`
+          justifyContent: 'center',
+          flex: 1,
+          padding: '0 64px',
+          backgroundColor: LIME,
+          borderRadius: 28,
+          overflow: 'hidden'
         }
       },
-      // header
+      h('div', {
+        style: {
+          position: 'absolute',
+          top: -170,
+          right: -150,
+          width: 460,
+          height: 460,
+          borderRadius: 460,
+          backgroundColor: INK,
+          opacity: 0.14
+        }
+      }),
       h(
         'div',
-        {
-          style: {
-            display: 'flex',
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between'
-          }
-        },
-        h(
-          'div',
-          { style: { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12 } },
-          h('div', {
-            style: {
-              width: 20,
-              height: 20,
-              borderRadius: 20,
-              backgroundColor: TANGERINE,
-              border: `4px solid ${INK}`
-            }
-          }),
-          h(
-            'div',
-            {
-              style: {
-                display: 'flex',
-                fontFamily: 'Zen Kaku Gothic New',
-                fontWeight: 900,
-                fontSize: 27,
-                lineHeight: 1,
-                color: INK
-              }
-            },
-            'Raditya Harya'
-          )
-        ),
+        { style: { display: 'flex', flexDirection: 'column', gap: 26 } },
         h(
           'div',
           {
             style: {
               display: 'flex',
-              flexDirection: 'row',
-              alignItems: 'center',
-              padding: '5px 18px',
-              backgroundColor: PAPER,
-              border: `3px solid ${INK}`,
-              borderRadius: 999,
-              boxShadow: `3px 3px 0 ${INK}`,
-              fontFamily: 'M PLUS 1 Code',
-              fontWeight: 500,
-              fontSize: 20,
-              lineHeight: 1.2,
-              color: INK
-            }
-          },
-          kindLabel
-        )
-      ),
-      // main
-      h(
-        'div',
-        {
-          style: {
-            display: 'flex',
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flex: 1,
-            gap: 18,
-            paddingTop: 10,
-            paddingBottom: 8
-          }
-        },
-        h(
-          'div',
-          {
-            style: {
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'center',
-              flex: 1,
-              gap: 22,
-              minWidth: 0
-            }
-          },
-          h(
-            'div',
-            {
-              style: {
-                display: 'flex',
-                fontFamily: 'Dela Gothic One',
-                fontWeight: 400,
-                fontSize: size,
-                lineHeight: 1.14,
-                letterSpacing: '-0.015em',
-                color: INK
-              }
-            },
-            title
-          ),
-          h(
-            'div',
-            { style: { display: 'flex', flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 16 } },
-            h(
-              'div',
-              {
-                style: {
-                  display: 'flex',
-                  alignItems: 'center',
-                  padding: '7px 18px',
-                  backgroundColor: TANGERINE,
-                  border: `4px solid ${INK}`,
-                  borderRadius: 10,
-                  boxShadow: `5px 5px 0 ${INK}`,
-                  transform: 'rotate(-2deg)',
-                  fontFamily: 'M PLUS 1 Code',
-                  fontWeight: 500,
-                  fontSize: 23,
-                  lineHeight: 1.2,
-                  color: INK
-                }
-              },
-              card.sticker
-            ),
-            card.date
-              ? h(
-                  'div',
-                  {
-                    style: {
-                      display: 'flex',
-                      fontFamily: 'M PLUS 1 Code',
-                      fontWeight: 500,
-                      fontSize: 21,
-                      lineHeight: 1.2,
-                      color: PLUM
-                    }
-                  },
-                  card.date
-                )
-              : null,
-            card.tag
-              ? h(
-                  'div',
-                  {
-                    style: {
-                      display: 'flex',
-                      alignItems: 'center',
-                      padding: '4px 14px',
-                      backgroundColor: card.kind === 'post' ? PINK : CYAN,
-                      border: `3px solid ${INK}`,
-                      borderRadius: 999,
-                      fontFamily: 'Zen Kaku Gothic New',
-                      fontWeight: 900,
-                      fontSize: 19,
-                      lineHeight: 1.2,
-                      color: INK
-                    }
-                  },
-                  `#${card.tag}`
-                )
-              : null
-          )
-        ),
-        h(
-          'div',
-          {
-            style: {
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: mascotW + 10,
-              height: mascotH + 8,
-              transform: 'rotate(4deg)',
-              flexShrink: 0
-            }
-          },
-          h('img', {
-            src: mascotSrc,
-            width: mascotW,
-            height: mascotH,
-            style: { objectFit: 'contain' }
-          })
-        )
-      ),
-      // footer
-      h(
-        'div',
-        {
-          style: {
-            display: 'flex',
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between'
-          }
-        },
-        h(
-          'div',
-          {
-            style: {
-              display: 'flex',
-              alignItems: 'center',
-              padding: '5px 14px',
-              backgroundColor: PAPER,
-              border: `3px solid ${INK}`,
+              alignSelf: 'flex-start',
+              padding: '7px 14px',
+              backgroundColor: INK,
+              color: PAPER,
               borderRadius: 8,
-              boxShadow: `4px 4px 0 ${INK}`,
-              fontFamily: 'M PLUS 1 Code',
-              fontWeight: 500,
-              fontSize: 21,
-              lineHeight: 1.2,
-              color: INK
+              fontFamily: 'Instrument Sans',
+              fontWeight: 600,
+              fontSize: 22,
+              lineHeight: 1
             }
           },
-          'radityaharya.com'
+          card.kind === 'post' ? 'Writing' : card.kind === 'page' ? 'Page' : 'Raditya Harya'
         ),
         h(
           'div',
           {
             style: {
               display: 'flex',
-              fontFamily: 'Zen Kaku Gothic New',
+              fontFamily: 'Bricolage Grotesque',
               fontWeight: 700,
-              fontSize: 19,
-              lineHeight: 1.2,
-              color: PLUM
+              fontSize: size,
+              lineHeight: 1.02,
+              letterSpacing: '-0.035em',
+              color: INK
             }
           },
-          card.kind === 'home'
-            ? 'Software engineer · Indonesia'
-            : card.description
-              ? card.description.length > 62
-                ? `${card.description.slice(0, 59).trimEnd()}…`
-                : card.description
-              : 'Writing on the web, self-hosting and automation.'
+          title
+        ),
+        sub
+          ? h(
+              'div',
+              { style: { display: 'flex', fontSize: 28, lineHeight: 1.3, color: OLIVE, maxWidth: 860 } },
+              sub
+            )
+          : null
+      )
+    ),
+    // footer
+    h(
+      'div',
+      {
+        style: {
+          display: 'flex',
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          height: 84,
+          padding: '0 12px 0 14px'
+        }
+      },
+      h(
+        'div',
+        { style: { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 14 } },
+        h('img', { src: markSrc, width: 44, height: 44 }),
+        h(
+          'div',
+          { style: { display: 'flex', fontFamily: 'Bricolage Grotesque', fontWeight: 700, fontSize: 28, color: INK } },
+          'Raditya Harya'
         )
+      ),
+      h(
+        'div',
+        { style: { display: 'flex', fontFamily: 'JetBrains Mono', fontWeight: 500, fontSize: 22, color: MUTED } },
+        meta || 'radityaharya.com'
       )
     )
   )
@@ -550,7 +376,7 @@ export async function renderOgImage(rawSlug: string, origin = 'http://localhost'
   const card = await loadCard(slug)
   if (!card) return null
 
-  const key = card.kind === 'home' ? `og/${slug}-v1.png` : `og/${slug}-${card.updatedAt}.png`
+  const key = card.kind === 'home' ? `og/${slug}-v2.png` : `og/${slug}-v2-${card.updatedAt}.png`
   const existing = await env.MEDIA.get(key)
   if (existing) {
     const png = await existing.arrayBuffer()

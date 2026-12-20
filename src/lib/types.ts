@@ -95,6 +95,7 @@ export interface Project {
 
 export interface GithubRepo {
   name: string
+  fullName: string
   description: string | null
   url: string
   homepage: string | null
@@ -111,10 +112,35 @@ export interface ActivityDay {
   count: number
 }
 
-export interface GithubActivity {
-  total: number
+/** Aggregated across every connected GitHub account. */
+export interface GithubStats {
+  accounts: { login: string; avatarUrl: string | null }[]
+  totals: {
+    contributions: number
+    commits: number
+    pullRequests: number
+    issues: number
+    reviews: number
+    repos: number
+    stars: number
+    followers: number
+  }
   days: ActivityDay[]
-  languages: { name: string; color: string | null; size: number }[]
+  languages: { name: string; color: string | null; size: number; share: number }[]
+}
+
+export interface IntegrationAccount {
+  id: string
+  provider: 'github' | 'spotify'
+  login: string
+  name: string | null
+  avatarUrl: string | null
+  connectedAt: number
+}
+
+export interface IntegrationsState {
+  github: { configured: boolean; accounts: IntegrationAccount[]; usingEnvToken: boolean }
+  spotify: { configured: boolean; account: IntegrationAccount | null }
 }
 
 export interface MediaItem {
@@ -143,6 +169,8 @@ export interface SiteSettings {
   email: string
   socials: SocialLink[]
   now: string
+  /** Show the blog (list, posts, tags, RSS) on the public site. */
+  blogEnabled: boolean
 }
 
 export interface NowPlaying {

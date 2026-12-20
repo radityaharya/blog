@@ -1,0 +1,21 @@
+<!-- @dsCard height=300 -->
+<div style="position:relative;width:960px;height:300px;background:var(--background);overflow:hidden">
+  <svg viewBox="0 0 480 300" width="480" height="300" aria-hidden="true" style="position:absolute;left:480px;top:0">
+    <!-- blocks: brand 200x232 (bleeds off top), peach 216x64 pill, foreground 216x148, muted 200x56 pill; radii radius-3xl (28) and radius-full (half short side) -->
+    <!-- arrangement: tall lime slab with satellites, staggered on a 16px gutter (space-4), 24px from the box edge (space-5) -->
+    <!-- pattern: discs (radius-full), chosen because the system is "rounded, not bubbly" and its controls are pills and switches; 8 lime discs on the ink block at a 48px pitch (space-7) -->
+    <!-- steps and radii: space-4 16, space-5 24, space-7 48; radius-3xl 28, radius-full -->
+    <style>.lime{fill:var(--brand)}.ink{fill:var(--foreground)}.peach{fill:var(--peach)}.mute{fill:var(--muted)}.dot{fill:var(--brand)}.hole{fill:var(--background)}</style>
+    <rect class="lime" x="24" y="-28" width="200" height="232" rx="28"/>
+    <circle class="ink" cx="76" cy="152" r="24"/><circle class="ink" cx="128" cy="152" r="24"/>
+    <rect class="peach" x="240" y="40" width="216" height="64" rx="32"/>
+    <rect class="ink" x="240" y="120" width="216" height="156" rx="28"/>
+    <circle class="dot" cx="276" cy="168" r="12"/><circle class="dot" cx="324" cy="168" r="12"/><circle class="dot" cx="372" cy="168" r="12"/><circle class="dot" cx="420" cy="168" r="12"/>
+    <circle class="dot" cx="276" cy="228" r="12"/><circle class="dot" cx="324" cy="228" r="12"/><circle class="dot" cx="372" cy="228" r="12"/><circle class="dot" cx="420" cy="228" r="12"/>
+    <rect class="mute" x="24" y="220" width="200" height="56" rx="28"/>
+  </svg>
+  <div style="position:absolute;left:40px;bottom:40px;max-width:440px">
+    <div style="font-family:var(--font-display);font-weight:700;font-size:96px;line-height:.95;letter-spacing:-.03em;color:var(--foreground)">Raditya<br>Harya</div>
+    <div style="margin-top:12px;font-size:14px;color:var(--muted-foreground)">Plain tools, built with care.</div>
+  </div>
+</div>

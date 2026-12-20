@@ -1,13 +1,15 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
+import { requireBlog } from '#/lib/blog-gate'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { postsQuery, tagsQuery } from '#/lib/queries'
 import { buttonVariants } from '#/components/ui/button'
 import { EmptyState } from '#/components/site/empty-state'
-import { PageHeader, StickerWord } from '#/components/site/page-header'
+import { PageHeader } from '#/components/site/page-header'
 import { PostList } from '#/components/site/post-list'
-import { BlogPending } from '#/components/site/skeletons'
+import { BlogPending } from '#/components/site/pending'
 
 export const Route = createFileRoute('/_site/tags/$tag')({
+  beforeLoad: requireBlog,
   loader: async ({ params, context: { queryClient } }) => {
     const [, tags] = await Promise.all([
       queryClient.ensureQueryData(postsQuery()),
@@ -41,25 +43,12 @@ function TagPage() {
   return (
     <>
       <PageHeader
-        title={
-          <>
-            Posts tagged <StickerWord tone="pink" wrap>{tagName}</StickerWord>
-          </>
-        }
-        description="Every post filed under this tag, newest first."
-        sticker="mascot-reading"
+        title={`Tagged ${tagName}`}
+        description={`${filtered.length} ${filtered.length === 1 ? 'post' : 'posts'}, newest first.`}
       >
-        <div className="mt-6 flex flex-wrap items-center gap-4">
-          <p className="flex items-center gap-2 text-sm font-bold text-text-2">
-            <span className="tile-sm inline-block rotate-[-3deg] rounded-md bg-yellow px-2 py-0.5 font-mono text-sm font-bold">
-              {filtered.length}
-            </span>
-            {filtered.length === 1 ? 'post' : 'posts'}
-          </p>
-          <Link to="/blog" className="ink-link text-sm">
-            All posts
-          </Link>
-        </div>
+        <Link to="/blog" className="ink-link mt-4 inline-block text-sm">
+          All posts
+        </Link>
       </PageHeader>
 
       {filtered.length ? (
@@ -68,7 +57,7 @@ function TagPage() {
         <EmptyState title="Nothing filed here yet">
           <p>No posts are tagged “{tagName}” right now. Browse everything instead?</p>
           <div className="mt-5 flex justify-center">
-            <Link to="/blog" className={buttonVariants({ variant: 'primary' })}>
+            <Link to="/blog" className={buttonVariants({ variant: 'ink' })}>
               All posts
             </Link>
           </div>

@@ -1,139 +1,84 @@
 import { createServerFn } from '@tanstack/react-start'
+import { z } from 'zod'
+import { adminOnly } from '../auth'
+import { CACHE_KEYS } from '../cache'
 import { env } from '../env'
-import type { GithubActivity, GithubRepo, NowPlaying } from '#/lib/types'
+import { fetchGithubStats, fetchRepos, githubAccounts } from '../github'
+import { fetchNowPlaying } from '../spotify'
+import type { GithubRepo, GithubStats, IntegrationAccount, IntegrationsState, NowPlaying } from '#/lib/types'
 
-/** KV-cached fetch with stale fallback: never blocks a page on GitHub being slow/down. */
-async function cached<T>(key: string, ttlSec: number, fetcher: () => Promise<T>): Promise<T> {
-  const hit = await env.BLOG_KV.get<{ at: number; data: T }>(key, 'json')
-  if (hit && Date.now() - hit.at < ttlSec * 1000) return hit.data
+export const getGithubStats = createServerFn({ method: 'GET' }).handler(async (): Promise<GithubStats | null> => {
   try {
-    const data = await fetcher()
-    await env.BLOG_KV.put(key, JSON.stringify({ at: Date.now(), data }), { expirationTtl: 60 * 60 * 24 * 7 })
-    return data
-  } catch (err) {
-    if (hit) return hit.data
-    throw err
-  }
-}
-
-async function gql<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
-  const token = env.GITHUB_ACCESS_TOKEN
-  if (!token) throw new Error('GITHUB_ACCESS_TOKEN not set')
-  const res = await fetch('https://api.github.com/graphql', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'User-Agent': 'radityaharya.com' },
-    body: JSON.stringify({ query, variables }),
-  })
-  if (!res.ok) throw new Error(`GitHub ${res.status}`)
-  const json = (await res.json()) as { data: T; errors?: unknown }
-  if (json.errors) throw new Error(JSON.stringify(json.errors))
-  return json.data
-}
-
-export async function fetchRepos(): Promise<GithubRepo[]> {
-  return cached('v4:gh:repos:2', 60 * 60, async () => {
-    const data = await gql<{
-      user: {
-        repositories: {
-          nodes: {
-            name: string
-            description: string | null
-            url: string
-            homepageUrl: string | null
-            stargazerCount: number
-            pushedAt: string
-            isFork: boolean
-            isArchived: boolean
-            primaryLanguage: { name: string } | null
-            repositoryTopics: { nodes: { topic: { name: string } }[] }
-          }[]
-        }
-      }
-    }>(
-      `query($login: String!) { user(login: $login) { repositories(first: 100, ownerAffiliations: OWNER, orderBy: {field: PUSHED_AT, direction: DESC}) {
-        nodes { name description url homepageUrl stargazerCount pushedAt isFork isArchived primaryLanguage { name }
-          repositoryTopics(first: 8) { nodes { topic { name } } } } } } }`,
-      { login: env.GITHUB_USERNAME },
-    )
-    return data.user.repositories.nodes.map((r) => ({
-      name: r.name,
-      description: r.description,
-      url: r.url,
-      homepage: r.homepageUrl || null,
-      stars: r.stargazerCount,
-      language: r.primaryLanguage?.name ?? null,
-      topics: r.repositoryTopics.nodes.map((n) => n.topic.name),
-      pushedAt: r.pushedAt,
-      isFork: r.isFork,
-      isArchived: r.isArchived,
-    }))
-  })
-}
-
-export const listRepos = createServerFn({ method: 'GET' }).handler(async () =>
-  (await fetchRepos().catch(() => [] as GithubRepo[])).filter((r) => !r.isFork),
-)
-
-export const getActivity = createServerFn({ method: 'GET' }).handler(async (): Promise<GithubActivity | null> => {
-  try {
-    return await cached('v4:gh:activity', 60 * 60 * 3, async () => {
-      const data = await gql<{
-        user: {
-          contributionsCollection: {
-            contributionCalendar: {
-              totalContributions: number
-              weeks: { contributionDays: { date: string; contributionCount: number }[] }[]
-            }
-          }
-          repositories: {
-            nodes: { languages: { edges: { size: number; node: { name: string; color: string | null } }[] } }[]
-          }
-        }
-      }>(
-        `query($login: String!) { user(login: $login) {
-          contributionsCollection { contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } } }
-          repositories(first: 40, ownerAffiliations: OWNER, isFork: false, orderBy: {field: PUSHED_AT, direction: DESC}) {
-            nodes { languages(first: 6, orderBy: {field: SIZE, direction: DESC}) { edges { size node { name color } } } } } } }`,
-        { login: env.GITHUB_USERNAME },
-      )
-      const cal = data.user.contributionsCollection.contributionCalendar
-      const langs = new Map<string, { name: string; color: string | null; size: number }>()
-      for (const repo of data.user.repositories.nodes)
-        for (const e of repo.languages.edges) {
-          const cur = langs.get(e.node.name) ?? { name: e.node.name, color: e.node.color, size: 0 }
-          cur.size += e.size
-          langs.set(e.node.name, cur)
-        }
-      return {
-        total: cal.totalContributions,
-        days: cal.weeks.flatMap((w) => w.contributionDays.map((d) => ({ date: d.date, count: d.contributionCount }))),
-        languages: [...langs.values()].sort((a, b) => b.size - a.size).slice(0, 8),
-      }
-    })
+    return await fetchGithubStats()
   } catch {
     return null
   }
 })
+
+/** Public non-fork repos across connected accounts. Feeds the admin project picker. */
+export const listRepos = createServerFn({ method: 'GET' })
+  .middleware([adminOnly])
+  .handler(async () => (await fetchRepos().catch(() => [] as GithubRepo[])).filter((r) => !r.isFork))
 
 export const getNowPlaying = createServerFn({ method: 'GET' }).handler(async (): Promise<NowPlaying | null> => {
   try {
-    const res = await fetch('https://nowplaying.radityaharya.workers.dev/now-playing', {
-      cf: { cacheTtl: 30 },
-    } as RequestInit)
-    if (!res.ok) return null
-    const d = (await res.json()) as {
-      is_playing: boolean
-      item?: { name: string; artists: { name: string }[]; album: { images: { url: string }[] }; external_urls: { spotify: string } }
-    }
-    if (!d?.item) return null
-    return {
-      isPlaying: d.is_playing,
-      title: d.item.name,
-      artist: d.item.artists.map((a) => a.name).join(', '),
-      url: d.item.external_urls.spotify,
-      image: d.item.album.images.at(-1)?.url ?? null,
-    }
+    return await fetchNowPlaying()
   } catch {
     return null
   }
 })
+
+interface IntegrationRow {
+  id: string
+  provider: 'github' | 'spotify'
+  login: string
+  name: string | null
+  avatar_url: string | null
+  created_at: number
+}
+
+const toAccount = (r: IntegrationRow): IntegrationAccount => ({
+  id: r.id,
+  provider: r.provider,
+  login: r.login,
+  name: r.name,
+  avatarUrl: r.avatar_url,
+  connectedAt: r.created_at,
+})
+
+export const adminIntegrations = createServerFn({ method: 'GET' })
+  .middleware([adminOnly])
+  .handler(async (): Promise<IntegrationsState> => {
+    const { results } = await env.DB.prepare(
+      'SELECT id, provider, login, name, avatar_url, created_at FROM integrations ORDER BY created_at',
+    ).all<IntegrationRow>()
+    const accounts = results.map(toAccount)
+    const github = accounts.filter((a) => a.provider === 'github')
+    return {
+      github: {
+        configured: !!(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
+        accounts: github,
+        usingEnvToken: !github.length && (await githubAccounts()).length > 0,
+      },
+      spotify: {
+        configured: !!(env.SPOTIFY_CLIENT_ID && env.SPOTIFY_CLIENT_SECRET),
+        account: accounts.find((a) => a.provider === 'spotify') ?? null,
+      },
+    }
+  })
+
+export const adminDisconnectIntegration = createServerFn({ method: 'POST' })
+  .middleware([adminOnly])
+  .validator(z.object({ id: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    await env.DB.prepare('DELETE FROM integrations WHERE id = ?').bind(data.id).run()
+    await Promise.all(Object.values(CACHE_KEYS).map((k) => env.BLOG_KV.delete(k)))
+    return { ok: true }
+  })
+
+export const adminRefreshIntegrations = createServerFn({ method: 'POST' })
+  .middleware([adminOnly])
+  .handler(async () => {
+    await Promise.all(Object.values(CACHE_KEYS).map((k) => env.BLOG_KV.delete(k)))
+    return { ok: true }
+  })

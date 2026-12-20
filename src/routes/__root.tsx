@@ -1,8 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from '@tanstack/react-router'
 import appCss from '../styles.css?url'
-import delaWoff2 from '@fontsource/dela-gothic-one/files/dela-gothic-one-latin-400-normal.woff2?url'
-import zenWoff2 from '@fontsource/zen-kaku-gothic-new/files/zen-kaku-gothic-new-latin-500-normal.woff2?url'
 import {
   DEFAULT_OG_IMAGE,
   OG_IMAGE_HEIGHT,
@@ -29,8 +27,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
         { title },
         { name: 'description', content: SITE_DESCRIPTION },
-        { name: 'theme-color', content: '#fff8ee', media: '(prefers-color-scheme: light)' },
-        { name: 'theme-color', content: '#1d1729', media: '(prefers-color-scheme: dark)' },
+        { name: 'theme-color', content: '#F5F3EE', media: '(prefers-color-scheme: light)' },
+        { name: 'theme-color', content: '#12110E', media: '(prefers-color-scheme: dark)' },
         // Site-wide defaults: route-level `seo()` entries override these by name/property.
         { property: 'og:type', content: 'website' },
         { property: 'og:site_name', content: SITE_NAME },
@@ -48,13 +46,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       ],
       links: [
         { rel: 'stylesheet', href: appCss },
+        { rel: 'icon', href: '/brand/mark-lime.svg', type: 'image/svg+xml' },
         { rel: 'icon', href: '/favicon-32.png', sizes: '32x32', type: 'image/png' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
         { rel: 'manifest', href: '/site.webmanifest' },
-        { rel: 'alternate', type: 'application/rss+xml', title: SITE_NAME, href: '/rss.xml' },
-        { rel: 'preload', href: '/stickers/mascot.webp', as: 'image', type: 'image/webp' },
-        { rel: 'preload', href: delaWoff2, as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
-        { rel: 'preload', href: zenWoff2, as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' }
+        { rel: 'preload', href: '/fonts/bricolage-grotesque.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
+        { rel: 'preload', href: '/fonts/instrument-sans-400.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' }
       ],
       scripts: [
         // Resolve the stored theme before first paint (no flash of wrong theme).

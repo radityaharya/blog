@@ -1,0 +1,236 @@
+/* Raditya Harya — generated from tokens.json */
+:root, [data-theme="light"] {
+  --background: #f5f3ee; /* Page background. Warm paper in light, near-black in dark. */
+  --foreground: #16140f; /* Body text and icons on background (16.6:1 / 16.7:1). */
+  --card: #ffffff; /* Raised surfaces: cards, inputs, menus, dialogs. */
+  --panel: #fbfaf7; /* Secondary surfaces: sidebars, detail panes, code blocks. */
+  --muted: #e9e6de; /* Quiet fills: segmented tracks, neutral tags, skeletons. */
+  --muted-foreground: #5e5a51; /* Secondary text: captions, meta, labels (6.2:1 / 7.1:1). */
+  --border: #e2ded4; /* Decorative dividers and card outlines only. Too faint for control edges. */
+  --input: #8f897b; /* Borders of inputs, outline buttons, unselected chips (3.1:1 / 3.0:1, WCAG 1.4.11). */
+  --primary: #16140f; /* Ink: primary buttons, active chips, switch tracks. The action colour. */
+  --primary-foreground: #f5f3ee; /* Text on primary. */
+  --brand: #c9f25d; /* Signal lime. Fills only in light mode: hero blocks, the one key action, highlights. Never text on paper (1.16:1). */
+  --brand-foreground: #16140f; /* Text and icons on brand, both themes (14.3:1). */
+  --brand-text: #486100; /* Lime-flavoured text and links: olive on paper (6.3:1), lime on night (14.7:1). */
+  --brand-on-primary: #c9f25d; /* Small lime details inside primary buttons (icons, counts). */
+  --ring: #16140f; /* Focus ring, 2px, offset 2px. Fields add a lime halo. */
+  --peach: #ffb38a; /* Secondary accent fill (tags, illustrations, chart series 2). Ink text on it. */
+  --lilac: #c7b8ff; /* Secondary accent fill (tags, illustrations, chart series 3). Ink text on it. */
+  --aqua: #9fe3e8; /* Secondary accent fill (tags, illustrations, chart series 4). Ink text on it. */
+  --destructive: #c2410c; /* Destructive fills with white text (5.2:1): delete buttons, error badges. */
+  --destructive-text: #b23a0c; /* Error text and icons (5.4:1 / 8.1:1). */
+  --destructive-soft: #fde4d6; /* Error tints behind destructive-text. */
+  --success: #2f7a45; /* Success text and icons (4.75:1 / 9.2:1). */
+  --warning: #8a5a00; /* Warning text and icons. */
+  --warning-soft: #fbebc5; /* Warning tints behind warning text. */
+  --shadow-float: 0 18px 40px -12px rgba(22,20,15,0.28), 0 2px 6px rgba(22,20,15,0.08); /* Menus, toasts, popovers, dialogs. Cards use a border, not a shadow. */
+  --shadow-press: 0 1px 2px rgba(22,20,15,0.10); /* Selected segmented item, toggles. */
+}
+[data-theme="dark"] {
+  --background: #12110e;
+  --foreground: #f3f1ea;
+  --card: #1c1a16;
+  --panel: #171613;
+  --muted: #2a2822;
+  --muted-foreground: #a39e91;
+  --border: #2e2b25;
+  --input: #6b665a;
+  --primary: #f3f1ea;
+  --primary-foreground: #12110e;
+  --brand: #c9f25d;
+  --brand-foreground: #16140f;
+  --brand-text: #c9f25d;
+  --brand-on-primary: #486100;
+  --ring: #c9f25d;
+  --peach: #ffb38a;
+  --lilac: #c7b8ff;
+  --aqua: #9fe3e8;
+  --destructive: #c2410c;
+  --destructive-text: #ff8a5c;
+  --destructive-soft: #3a1e12;
+  --success: #6fd08f;
+  --warning: #f5c460;
+  --warning-soft: #3a2e10;
+  --shadow-float: 0 18px 40px -12px rgba(0,0,0,0.7), 0 0 0 1px #2e2b25;
+  --shadow-press: 0 1px 2px rgba(0,0,0,0.5);
+}
+:root {
+  --space-1: 4px; /* Icon to label, tight stacks. */
+  --space-2: 8px; /* Between related controls, chip gaps. */
+  --space-3: 12px; /* Inside small cards, list row padding. */
+  --space-4: 16px; /* Card padding, form field gaps. */
+  --space-5: 24px; /* Card padding on marketing pages, between groups. */
+  --space-6: 32px; /* Between sections inside a page block. */
+  --space-7: 48px; /* Page gutters on desktop, between blocks. */
+  --space-8: 64px; /* Between page sections on mobile. */
+  --space-9: 96px; /* Between page sections on desktop. */
+  --space-10: 128px; /* Hero top and bottom padding. */
+  --radius-xs: 6px; /* Tags, kbd, tooltips. */
+  --radius-sm: 9px; /* Icon buttons, small buttons, segmented items. */
+  --radius-md: 10px; /* Buttons, avatars-square, tiles. */
+  --radius-lg: 12px; /* Inputs, list rows, segmented tracks. */
+  --radius-xl: 16px; /* Cards, menus, popovers. */
+  --radius-2xl: 20px; /* Dialogs, sheets, feature cards. */
+  --radius-3xl: 28px; /* Hero blocks and big marketing panels. */
+  --radius-full: 9999px; /* Chips, switches, avatars, pills. */
+  --bp-sm: 640px; /* Large phones: two-column forms. */
+  --bp-md: 768px; /* Tablets: nav expands, grids go 2-up. */
+  --bp-lg: 1024px; /* Laptops: sidebars appear, grids go 3-up. */
+  --bp-xl: 1280px; /* Desktops: max content width reached. */
+  --container-prose: 68ch; /* Max width for reading text. */
+  --container-content: 1120px; /* Default page content width. */
+  --container-wide: 1280px; /* Dashboards and full-bleed grids. */
+  --duration-fast: 120ms; /* Hovers, colour changes. */
+  --duration-base: 180ms; /* Menus, popovers, ease-out. */
+  --duration-slow: 320ms; /* Page-level transitions. Off under reduced motion. */
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --text-display-xl: 700 96px/0.95 var(--font-display); /* Hero headlines on landing pages. One per page. */
+  --text-display-l: 700 72px/1 var(--font-display); /* Section openers on marketing pages. */
+  --text-display-m: 700 48px/1.05 var(--font-display); /* Page titles, big numbers. */
+  --text-title-l: 700 32px/1.15 var(--font-display); /* H1 in apps and articles. */
+  --text-title-m: 700 24px/1.2 var(--font-display); /* H2, card titles on marketing pages. */
+  --text-title-s: 700 18px/1.3 var(--font-display); /* H3, dialog titles, card titles in apps. */
+  --text-body-l: 400 18px/28px var(--font-sans); /* Lead paragraphs, article body on wide screens. */
+  --text-body: 400 16px/26px var(--font-sans); /* Default web body text. */
+  --text-body-s: 400 14px/22px var(--font-sans); /* Dense UI, tables, sidebars. */
+  --text-label: 500 13px/18px var(--font-sans); /* Form labels, buttons, nav items. */
+  --text-caption: 400 12px/16px var(--font-sans); /* Meta, timestamps, helper text. Smallest size allowed. */
+  --text-code: 500 14px/22px var(--font-mono); /* Inline code, code blocks, secrets, numbers that must align. */
+  --text-code-s: 500 12px/18px var(--font-mono); /* Keys, tags, token names, kbd. */
+}
+.display-xl {
+  font-family: var(--font-display);
+  font-size: 96px;
+  line-height: 0.95;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.display-l {
+  font-family: var(--font-display);
+  font-size: 72px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.display-m {
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.title-l {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.title-m {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.title-s {
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.body-l {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 26px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-s {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.code {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.code-s {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("fonts/bricolage-grotesque.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("fonts/instrument-sans-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("fonts/instrument-sans-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("fonts/instrument-sans-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/jetbrains-mono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/jetbrains-mono-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}

@@ -21,7 +21,7 @@ import { navPagesQuery, postsQuery, projectsQuery, settingsQuery } from '#/lib/q
 import type { Project } from '#/lib/types'
 import { cn } from '#/lib/utils'
 import { Dialog, DialogContent } from '#/components/ui/dialog'
-import { repoHref } from './project-wall'
+import { repoHref } from './project-card'
 
 const OPEN_EVENT = 'rh:open-command-palette'
 
@@ -74,13 +74,13 @@ export function CommandPaletteTrigger({ className }: { className?: string }) {
       aria-keyshortcuts="Meta+K Control+K"
       title="Command palette (⌘K)"
       className={cn(
-        'pressable hidden h-9 shrink-0 cursor-pointer items-center gap-2 rounded-md border-2 border-line bg-surface px-2.5 text-xs font-black text-text-2 shadow-pop-1 hover:bg-surface-2 sm:inline-flex',
+        'pressable hidden h-8 shrink-0 cursor-pointer items-center gap-2 rounded-sm px-2.5 text-[12.5px] font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--input)] hover:bg-muted hover:text-foreground sm:inline-flex',
         className,
       )}
     >
       <Search className="size-3.5" aria-hidden />
-      <span className="hidden lg:inline">Jump to…</span>
-      <kbd className="inline-flex h-5 items-center rounded-[5px] border-2 border-line bg-surface-2 px-1.5 font-mono text-[10px] leading-none font-bold text-text-2">
+      <span className="hidden lg:inline">Search</span>
+      <kbd className="inline-flex h-5 items-center rounded-xs bg-muted px-1.5 font-mono text-[10px] leading-none font-medium text-muted-foreground">
         ⌘K
       </kbd>
     </button>
@@ -197,7 +197,7 @@ function HighlightedLabel({ label, query }: { label: string; query: string }) {
     <>
       {runs.map((run, index) =>
         run.match ? (
-          <mark key={index} className="rounded-[3px] bg-highlight px-0 text-text">
+          <mark key={index} className="rounded-[3px] bg-brand px-0 text-brand-foreground">
             {run.text}
           </mark>
         ) : (
@@ -225,13 +225,14 @@ export function CommandPalette() {
 
   const { data: settings } = useQuery(settingsQuery())
   const navPagesResult = useQuery(navPagesQuery())
-  const postsResult = useQuery({ ...postsQuery(), enabled: open })
+  const blogEnabled = settings?.blogEnabled ?? false
+  const postsResult = useQuery({ ...postsQuery(), enabled: open && blogEnabled })
   const projectsResult = useQuery({ ...projectsQuery(), enabled: open })
   const navPages = navPagesResult.data ?? EMPTY_LIST
-  const posts = postsResult.data ?? EMPTY_LIST
+  const posts = blogEnabled ? (postsResult.data ?? EMPTY_LIST) : EMPTY_LIST
   const projects = projectsResult.data ?? EMPTY_LIST
   const loading =
-    open && ((postsResult.isFetching && !postsResult.data) || (projectsResult.isFetching && !projectsResult.data))
+    open && ((blogEnabled && postsResult.isFetching && !postsResult.data) || (projectsResult.isFetching && !projectsResult.data))
 
   // Global shortcut + programmatic open event from the header button.
   useEffect(() => {
@@ -281,22 +282,26 @@ export function CommandPalette() {
         run: () => navigate({ to: '/' }),
         preload: () => router.preloadRoute({ to: '/' }),
       },
-      {
-        id: 'page-writing',
-        group: 'Pages',
-        label: 'Writing',
-        hint: '/blog',
-        keywords: 'blog posts articles archive',
-        icon: BookOpen,
-        run: () => navigate({ to: '/blog' }),
-        preload: () => router.preloadRoute({ to: '/blog' }),
-      },
+      ...(blogEnabled
+        ? [
+            {
+              id: 'page-writing',
+              group: 'Pages' as const,
+              label: 'Writing',
+              hint: '/blog',
+              keywords: 'blog posts articles archive',
+              icon: BookOpen,
+              run: () => navigate({ to: '/blog' }),
+              preload: () => router.preloadRoute({ to: '/blog' }),
+            },
+          ]
+        : []),
       {
         id: 'page-projects',
         group: 'Pages',
         label: 'Projects',
         hint: '/projects',
-        keywords: 'work side projects portfolio github wall',
+        keywords: 'work side projects portfolio github',
         icon: FolderGit2,
         run: () => navigate({ to: '/projects' }),
         preload: () => router.preloadRoute({ to: '/projects' }),
@@ -352,15 +357,19 @@ export function CommandPalette() {
         icon: SunMoon,
         run: toggleTheme,
       },
-      {
-        id: 'action-rss',
-        group: 'Actions',
-        label: 'RSS feed',
-        hint: '/rss.xml',
-        keywords: 'subscribe xml atom feed',
-        icon: Rss,
-        run: () => window.open('/rss.xml', '_blank', 'noopener,noreferrer'),
-      },
+      ...(blogEnabled
+        ? [
+            {
+              id: 'action-rss',
+              group: 'Actions' as const,
+              label: 'RSS feed',
+              hint: '/rss.xml',
+              keywords: 'subscribe xml atom feed',
+              icon: Rss,
+              run: () => window.open('/rss.xml', '_blank', 'noopener,noreferrer'),
+            },
+          ]
+        : []),
       {
         id: 'action-email',
         group: 'Actions',
@@ -375,7 +384,7 @@ export function CommandPalette() {
     ]
 
     return [...pages, ...postItems, ...projectItems, ...actions]
-  }, [settings, navPages, posts, projects, navigate, router])
+  }, [settings, blogEnabled, navPages, posts, projects, navigate, router])
 
   const groups = useMemo<ResultGroup[]>(() => {
     const trimmed = query.trim()
@@ -485,16 +494,16 @@ export function CommandPalette() {
         showClose={false}
         ariaLabel="Command palette"
         className={cn(
-          'panel animate-pop-in',
+          'animate-pop-in',
           'top-[10dvh]! right-0! left-0! mx-auto! max-h-[min(38rem,78dvh)]! w-[calc(100vw-1.5rem)]!',
-          'translate-x-0! translate-y-0! rounded-[20px]! border-[3px]! shadow-pop-3!',
+          'translate-x-0! translate-y-0! rounded-2xl!',
           'p-0 sm:max-w-xl',
         )}
       >
         <BaseDialog.Title className="sr-only">Command palette</BaseDialog.Title>
 
-        <div className="flex h-14 shrink-0 items-center gap-3 border-b-[3px] border-line px-4 focus-within:shadow-[inset_0_-3px_0_var(--accent)] sm:px-5">
-          <Search className="size-5 shrink-0 text-accent-text" aria-hidden />
+        <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4 sm:px-5">
+          <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           <input
             ref={inputRef}
             type="text"
@@ -514,12 +523,12 @@ export function CommandPalette() {
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            className="h-full min-w-0 flex-1 bg-transparent text-base font-bold text-text outline-none placeholder:font-medium placeholder:text-text-3 sm:text-lg"
+            className="h-full min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
           />
           {loading ? (
-            <Loader2 className="size-4 shrink-0 animate-spin text-text-3" aria-hidden />
+            <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden />
           ) : null}
-          <kbd className="hidden shrink-0 items-center rounded-md border-2 border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold text-text-3 shadow-pop-1 sm:inline-flex">
+          <kbd className="hidden shrink-0 items-center rounded-xs bg-muted px-1.5 py-0.5 font-mono text-[10px] leading-none font-medium text-muted-foreground sm:inline-flex">
             Esc
           </kbd>
         </div>
@@ -532,19 +541,19 @@ export function CommandPalette() {
         >
           {flat.length === 0 ? (
             <div className="flex flex-col items-center gap-1 px-4 py-10 text-center">
-              <p className="text-lg font-black">
+              <p className="text-base font-semibold">
                 {loading ? 'Searching…' : `No matches for “${trimmedQuery}”`}
               </p>
               {!loading ? (
-                <p className="text-sm font-bold text-text-2">Try a page name, a post title, or “theme”.</p>
+                <p className="text-sm text-muted-foreground">Try a page name, a post title, or “theme”.</p>
               ) : null}
             </div>
           ) : (
             groups.map((group) => (
               <div key={group.group} role="group" aria-label={group.group} className="mb-1 last:mb-0">
                 <div className="flex items-center gap-2 px-2.5 pt-2 pb-1">
-                  <span className="font-mono text-[11px] leading-none font-bold text-text-3">{group.group}</span>
-                  <span className="font-mono text-[10px] leading-none font-bold text-text-3/70">
+                  <span className="text-xs leading-none font-medium text-muted-foreground">{group.group}</span>
+                  <span className="font-mono text-[10px] leading-none text-muted-foreground/70">
                     {group.items.length < group.total
                       ? `${group.items.length} of ${group.total}`
                       : group.total}
@@ -570,33 +579,29 @@ export function CommandPalette() {
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => runItem(item)}
                         className={cn(
-                          'group flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg border-2 px-2.5 py-2 text-left text-sm font-bold transition-colors',
-                          isActive
-                            ? 'border-line bg-accent-soft shadow-pop-1'
-                            : 'border-transparent text-text hover:bg-surface-2',
+                          'group flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-[10px] px-2.5 py-2 text-left text-[13px] transition-colors',
+                          isActive ? 'bg-muted' : 'hover:bg-panel',
                         )}
                       >
                         <span
                           className={cn(
-                            'grid size-8 shrink-0 place-items-center rounded-md border-2 transition-colors',
-                            isActive
-                              ? 'border-ink bg-accent text-ink'
-                              : 'border-line bg-surface-2 text-text-2',
+                            'grid size-7 shrink-0 place-items-center rounded-sm transition-colors',
+                            isActive ? 'bg-brand text-brand-foreground' : 'bg-muted text-muted-foreground',
                           )}
                         >
                           <Icon className="size-4" aria-hidden />
                         </span>
-                        <span className="min-w-0 flex-1 truncate font-black">
+                        <span className="min-w-0 flex-1 truncate font-medium">
                           <HighlightedLabel label={item.label} query={query} />
                         </span>
                         {item.hint ? (
-                          <span className="hidden max-w-44 truncate font-mono text-[11px] leading-none font-medium text-text-3 sm:inline">
+                          <span className="hidden max-w-44 truncate font-mono text-[11px] leading-none text-muted-foreground sm:inline">
                             {item.hint}
                           </span>
                         ) : null}
                         <kbd
                           className={cn(
-                            'hidden shrink-0 items-center rounded-[5px] border-2 border-line bg-surface px-1 py-1 font-mono text-[10px] leading-none font-bold text-text-2 shadow-[1px_1px_0_var(--ink)] transition-opacity sm:inline-flex',
+                            'hidden shrink-0 items-center rounded-xs bg-card px-1 py-1 font-mono text-[10px] leading-none text-muted-foreground transition-opacity sm:inline-flex',
                             isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
                           )}
                           aria-hidden
@@ -612,7 +617,7 @@ export function CommandPalette() {
           )}
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t-2 border-line bg-surface-2 px-4 py-2 text-[11px] font-bold text-text-3 sm:px-5">
+        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-border bg-panel px-4 py-2 text-[11px] text-muted-foreground sm:px-5">
           <span className="inline-flex items-center gap-1.5">
             <Kbd>
               <ArrowUp className="size-3" aria-hidden />
@@ -640,7 +645,7 @@ export function CommandPalette() {
 
 function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] border-2 border-line bg-surface px-1 font-mono text-[10px] leading-none font-bold text-text-2 shadow-[1px_1px_0_var(--ink)]">
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-xs bg-muted px-1 font-mono text-[10px] leading-none text-muted-foreground">
       {children}
     </kbd>
   )

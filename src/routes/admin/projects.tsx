@@ -11,7 +11,6 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Sticker } from '#/components/sticker'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Switch } from '#/components/ui/switch'
@@ -303,9 +302,8 @@ function AdminProjects() {
       </div>
 
       {projects.length === 0 ? (
-        <section className="mt-6 rounded-lg border-2 border-line bg-surface px-4 py-14 text-center shadow-pop-2">
-          <Sticker name="mascot-building" size={160} className="mx-auto w-32" />
-          <h2 className="mt-3 text-lg font-black">No projects yet</h2>
+        <section className="mt-6 rounded-lg border border-border bg-surface px-4 py-14 text-center ">
+          <h2 className="mt-3 text-lg font-semibold">No projects yet</h2>
           <p className="mx-auto mt-1 max-w-sm text-sm text-text-2">
             Add something you&rsquo;ve built — link a GitHub repo to pull in stars, language and a description
             automatically.
@@ -321,7 +319,7 @@ function AdminProjects() {
             Drag the handle or use the arrow buttons to reorder. Featured projects appear first on the site; toggles
             save instantly.
           </p>
-          <section className="mt-3 overflow-hidden rounded-lg border-2 border-line bg-surface shadow-pop-2">
+          <section className="mt-3 overflow-hidden rounded-lg border border-border bg-surface ">
             <ul className="divide-y-2 divide-border" aria-label="Projects">
               {projects.map((project, index) => {
                 const dragging = draggingId === project.id
@@ -333,10 +331,9 @@ function AdminProjects() {
                       else rowRefs.current.delete(project.id)
                     }}
                     data-project-row={project.id}
-                    className={cn(
-                      'flex flex-col gap-3 px-3 py-3 transition-colors sm:flex-row sm:items-center sm:gap-4 sm:px-4',
+                    className={cn( 'flex flex-col gap-3 px-3 py-3 transition-colors sm:flex-row sm:items-center sm:gap-4 sm:px-4',
                       project.hidden ? 'bg-surface-2' : 'hover:bg-surface-2/60',
-                      dragging && 'relative z-10 bg-accent-soft',
+                      dragging && 'relative z-10 bg-muted',
                     )}
                   >
                     <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
@@ -355,16 +352,15 @@ function AdminProjects() {
                             moveProject(project, 1)
                           }
                         }}
-                        className={cn(
-                          'pressable grid size-9 shrink-0 cursor-grab touch-none place-items-center rounded-md border-2 border-line bg-surface text-text-2 shadow-pop-1 hover:bg-yellow hover:text-text active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50',
-                          dragging && 'cursor-grabbing bg-yellow text-text',
+                        className={cn( 'pressable grid size-9 shrink-0 cursor-grab touch-none place-items-center rounded-md border border-border bg-surface text-text-2  hover:bg-muted hover:text-text active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50',
+                          dragging && 'cursor-grabbing bg-brand text-text',
                         )}
                       >
                         <GripVertical className="size-4" aria-hidden="true" />
                       </button>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <h2 className="min-w-0 truncate text-sm leading-tight font-black text-text sm:text-[0.95rem]">
+                          <h2 className="min-w-0 truncate text-sm leading-tight font-semibold text-text sm:text-[0.95rem]">
                             {project.name}
                           </h2>
                           {project.hidden ? <Badge tone="neutral">Hidden</Badge> : null}
@@ -375,7 +371,7 @@ function AdminProjects() {
                             </Badge>
                           ) : null}
                         </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[11px] font-bold text-text-3">
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[11px] font-semibold text-text-3">
                           {project.repo ? (
                             <span className="inline-flex items-center gap-1">
                               <FolderGit2 className="size-3" aria-hidden="true" />
@@ -393,7 +389,7 @@ function AdminProjects() {
                           ) : null}
                           {project.language ? (
                             <span className="inline-flex items-center gap-1">
-                              <span className="size-2 rounded-full border-2 border-line bg-accent" aria-hidden="true" />
+                              <span className="size-2 rounded-full border border-border bg-muted" aria-hidden="true" />
                               {project.language}
                             </span>
                           ) : null}
@@ -415,7 +411,7 @@ function AdminProjects() {
                           }
                           aria-label={`Featured: ${project.name}`}
                         />
-                        <span className="text-xs font-black text-text-2">Featured</span>
+                        <span className="text-xs font-semibold text-text-2">Featured</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <Switch
@@ -425,7 +421,7 @@ function AdminProjects() {
                           }
                           aria-label={`Hidden: ${project.name}`}
                         />
-                        <span className="text-xs font-black text-text-2">Hidden</span>
+                        <span className="text-xs font-semibold text-text-2">Hidden</span>
                       </div>
                       <div className="ml-auto flex items-center gap-1.5 sm:ml-0">
                         <Button
@@ -468,7 +464,7 @@ function AdminProjects() {
                           type="button"
                           variant="default"
                           size="icon"
-                          className="hover:bg-red"
+                          className="hover:bg-destructive-soft"
                           aria-label={`Delete ${project.name}`}
                           title="Delete"
                           onClick={() => setDeleteTarget(project)}

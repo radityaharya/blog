@@ -234,8 +234,7 @@ export function PageEditor({ initial }: { initial: Page }) {
             </Badge>
             <span
               aria-live="polite"
-              className={cn(
-                'inline-flex items-center gap-1.5 font-mono text-xs font-bold',
+              className={cn( 'inline-flex items-center gap-1.5 font-mono text-xs font-semibold',
                 saveState === 'error'
                   ? 'text-danger'
                   : dirty
@@ -302,13 +301,12 @@ export function PageEditor({ initial }: { initial: Page }) {
           onChange={(e) => setField('title', e.target.value)}
           placeholder="Page title"
           aria-invalid={titleError || undefined}
-          className={cn(
-            'w-full rounded-md border-2 bg-surface px-3 py-2.5 font-display text-2xl leading-tight text-text shadow-pop-1 outline-none transition-shadow placeholder:text-text-3 focus:shadow-pop-2 sm:text-3xl',
-            titleError ? 'border-danger' : 'border-line',
+          className={cn( 'w-full rounded-md border bg-surface px-3 py-2.5 font-display text-2xl leading-tight text-text  outline-none transition-shadow placeholder:text-text-3 focus: sm:text-3xl',
+            titleError ? 'border-danger' : 'border-border',
           )}
         />
         {titleError ? (
-          <p role="alert" className="mt-1.5 text-xs font-black text-danger">
+          <p role="alert" className="mt-1.5 text-xs font-semibold text-danger">
             A title is required.
           </p>
         ) : null}
@@ -329,18 +327,18 @@ export function PageEditor({ initial }: { initial: Page }) {
           aria-label="Page settings"
           className="min-w-0 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:self-start xl:overflow-y-auto"
         >
-          <div className="overflow-hidden rounded-lg border-2 border-line bg-surface shadow-pop-2">
-            <div className="flex items-center gap-2 border-b-2 border-line bg-surface-2 px-4 py-3">
+          <div className="overflow-hidden rounded-lg border border-border bg-surface ">
+            <div className="flex items-center gap-2 border-b border-border bg-surface-2 px-4 py-3">
               <SlidersHorizontal className="size-4 text-text-2" aria-hidden="true" />
-              <h2 className="text-sm font-black">Page settings</h2>
+              <h2 className="text-sm font-semibold">Page settings</h2>
             </div>
             <div className="flex flex-col gap-4 p-4">
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="page-slug" className="text-xs font-black text-text-2">
+                <label htmlFor="page-slug" className="text-xs font-semibold text-text-2">
                   Slug
                 </label>
-                <div className="flex overflow-hidden rounded-md border-2 border-line bg-surface shadow-pop-1 focus-within:shadow-pop-2">
-                  <span className="flex shrink-0 items-center border-r-2 border-line bg-surface-2 px-2 font-mono text-[11px] font-bold text-text-3">
+                <div className="flex overflow-hidden rounded-md border border-border bg-surface  focus-within:">
+                  <span className="flex shrink-0 items-center border-r border-border bg-surface-2 px-2 font-mono text-[11px] font-semibold text-text-3">
                     /
                   </span>
                   <input
@@ -348,7 +346,7 @@ export function PageEditor({ initial }: { initial: Page }) {
                     value={form.slug}
                     onChange={(e) => setField('slug', e.target.value)}
                     placeholder="page-slug"
-                    className="h-9 min-w-0 flex-1 bg-transparent px-2 font-mono text-xs font-bold text-text outline-none placeholder:font-medium placeholder:text-text-3"
+                    className="h-9 min-w-0 flex-1 bg-transparent px-2 font-mono text-xs font-semibold text-text outline-none placeholder:font-medium placeholder:text-text-3"
                   />
                 </div>
                 <p className="font-mono text-[11px] font-medium text-text-3">radityaharya.com/{previewSlug}</p>
@@ -359,12 +357,11 @@ export function PageEditor({ initial }: { initial: Page }) {
 
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="page-seo-desc" className="text-xs font-black text-text-2">
+                  <label htmlFor="page-seo-desc" className="text-xs font-semibold text-text-2">
                     SEO description
                   </label>
                   <span
-                    className={cn(
-                      'font-mono text-[11px] font-bold',
+                    className={cn( 'font-mono text-[11px] font-semibold',
                       form.seoDescription.length > 160 ? 'text-danger' : 'text-text-3',
                     )}
                   >
@@ -382,21 +379,21 @@ export function PageEditor({ initial }: { initial: Page }) {
                 />
               </div>
 
-              <div className="rounded-md border-2 border-border bg-surface-2 p-3" aria-label="Search result preview">
+              <div className="rounded-md border border-border bg-surface-2 p-3" aria-label="Search result preview">
                 <div className="flex items-center gap-2">
                   <img
                     src="/favicon-32.png"
                     alt=""
                     width={16}
                     height={16}
-                    className="size-4 rounded-full border border-line"
+                    className="size-4 rounded-full border border-border"
                   />
-                  <span className="text-xs font-bold text-text">Raditya Harya</span>
+                  <span className="text-xs font-semibold text-text">Raditya Harya</span>
                   <span className="truncate font-mono text-[10px] font-medium text-text-3">
                     radityaharya.com › {previewSlug}
                   </span>
                 </div>
-                <p className="mt-1.5 line-clamp-2 text-[15px] leading-snug font-bold text-accent-text">
+                <p className="mt-1.5 line-clamp-2 text-[15px] leading-snug font-semibold text-accent-text">
                   {seoTitleValue}
                 </p>
                 <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-text-2">{seoDescValue}</p>
@@ -406,7 +403,7 @@ export function PageEditor({ initial }: { initial: Page }) {
 
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-black text-text">Show in nav</p>
+                  <p className="text-sm font-semibold text-text">Show in nav</p>
                   <p className="text-[11px] font-medium text-text-3">Add this page to the header navigation.</p>
                 </div>
                 <Switch
@@ -417,7 +414,7 @@ export function PageEditor({ initial }: { initial: Page }) {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="page-nav-order" className="text-xs font-black text-text-2">
+                <label htmlFor="page-nav-order" className="text-xs font-semibold text-text-2">
                   Nav order
                 </label>
                 <Input

@@ -97,15 +97,13 @@ export function UploadZone({
         disabled={disabled}
         onClick={() => inputRef.current?.click()}
         aria-label="Upload files. Click to browse, drop files here, or paste from clipboard."
-        className={cn(
-          'pressable flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-[3px] border-dashed border-line bg-surface px-4 py-6 text-center text-text shadow-pop-2 sm:flex-row sm:gap-4 sm:py-5 sm:text-left',
-          dragging && '-translate-x-0.5 -translate-y-0.5 border-solid bg-accent-soft shadow-pop-3',
+        className={cn( 'pressable flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-surface px-4 py-6 text-center text-text  sm:flex-row sm:gap-4 sm:py-5 sm:text-left',
+          dragging && '-translate-x-0.5 -translate-y-0.5 border-solid bg-muted ',
           disabled && 'cursor-not-allowed opacity-60',
         )}
       >
         <span
-          className={cn(
-            'tile-sm grid size-11 shrink-0 place-items-center rounded-lg bg-accent transition-transform duration-150 ease-pop',
+          className={cn( 'grid size-11 shrink-0 place-items-center rounded-lg bg-muted transition-transform duration-150 ease-out',
             dragging && '-rotate-6 scale-105',
           )}
           aria-hidden="true"
@@ -113,12 +111,12 @@ export function UploadZone({
           {dragging ? <Upload className="size-5" /> : <ImagePlus className="size-5" />}
         </span>
         <span className="min-w-0">
-          <span className="block text-sm leading-snug font-black sm:text-base">
+          <span className="block text-sm leading-snug font-semibold sm:text-base">
             {dragging ? 'Drop to upload' : 'Drop files here, click to browse, or paste'}
           </span>
-          <span className="mt-1 block text-xs font-bold text-text-2">
+          <span className="mt-1 block text-xs font-semibold text-text-2">
             Images and other files up to 25 MB ·{' '}
-            <kbd className="rounded-sm border-2 border-line bg-surface-2 px-1 font-mono text-[10px]">⌘V</kbd>{' '}
+            <kbd className="rounded-sm border border-border bg-surface-2 px-1 font-mono text-[10px]">⌘V</kbd>{' '}
             pastes from clipboard
           </span>
         </span>

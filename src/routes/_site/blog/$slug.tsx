@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import { requireBlog } from '#/lib/blog-gate'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight, Clock, Eye } from 'lucide-react'
 import { z } from 'zod'
@@ -7,10 +8,8 @@ import { postQuery } from '#/lib/queries'
 import type { PostDetail } from '#/lib/types'
 import { cn, compact, formatDate } from '#/lib/utils'
 import { recordView } from '#/server/fns/posts'
-import { Sticker } from '#/components/sticker'
 import { LikeButton } from '#/components/site/like-button'
-import { toneFor } from '#/components/site/pastel'
-import { PostPending } from '#/components/site/skeletons'
+import { PostPending } from '#/components/site/pending'
 
 const SITE_ORIGIN = 'https://radityaharya.com'
 
@@ -28,6 +27,7 @@ function validateSearch(search: Record<string, unknown>): PostSearch {
 }
 
 export const Route = createFileRoute('/_site/blog/$slug')({
+  beforeLoad: requireBlog,
   validateSearch,
   loaderDeps: ({ search }) => ({ preview: Boolean(search.preview) }),
   loader: ({ params, deps, context: { queryClient } }) =>
@@ -205,73 +205,53 @@ function BlogPost() {
     <>
       <div
         aria-hidden
-        className="pointer-events-none fixed inset-x-0 top-15 z-40 h-1.5"
+        className="pointer-events-none fixed inset-x-0 top-16 z-40 h-0.5"
       >
         <div
           ref={progressRef}
-          className="h-full origin-left bg-accent"
+          className="h-full origin-left bg-brand"
           style={{ transform: 'scaleX(0)' }}
         />
       </div>
 
       <article>
-        <header className="relative mt-8 mb-10">
-          <div className="flex flex-col-reverse gap-4 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-8">
-            <div className="min-w-0">
-              <div className="mb-4 flex flex-wrap items-center gap-2">
-                {post.status === 'draft' ? (
-                  <span className="tile-sm inline-block -rotate-3 rounded-md bg-yellow px-2.5 py-1 font-pixel text-[11px] font-bold">
-                    draft preview
-                  </span>
-                ) : null}
-                {post.tags.map((tag) => (
-                  <Link
-                    key={tag.slug}
-                    to="/tags/$tag"
-                    params={{ tag: tag.slug }}
-                    className={cn(
-                      'tile-sm inline-block rounded-full px-3 py-1 text-xs font-black no-underline transition-transform hover:-rotate-3',
-                      toneFor(tag.slug),
-                    )}
-                  >
-                    {tag.name}
-                  </Link>
-                ))}
-              </div>
-              <h1 className="font-display text-[clamp(2.15rem,1rem+4.6vw,3.8rem)] leading-[1.06] font-normal tracking-[-0.02em] text-balance">
-                {post.title}
-              </h1>
-              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-sm font-bold text-text-2">
-                <time dateTime={post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined}>
-                  {post.publishedAt ? formatDate(post.publishedAt) : 'Draft'}
-                </time>
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock className="size-4" aria-hidden />
-                  {post.readingMinutes} min read
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Eye className="size-4" aria-hidden />
-                  {compact(post.views)} {post.views === 1 ? 'view' : 'views'}
-                </span>
-              </div>
-            </div>
-            <Sticker
-              name="mascot-reading"
-              size={220}
-              priority
-              aria-hidden
-              className="w-24 shrink-0 rotate-[5deg] self-end sm:w-32 lg:w-40 sm:self-start"
-            />
+        <header className="mt-12 mb-10 sm:mt-16">
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            {post.status === 'draft' ? (
+              <span className="inline-flex h-[22px] items-center rounded-xs bg-warning-soft px-2 text-[11.5px] font-semibold text-warning">
+                Draft preview
+              </span>
+            ) : null}
+            {post.tags.map((tag) => (
+              <Link
+                key={tag.slug}
+                to="/tags/$tag"
+                params={{ tag: tag.slug }}
+                className="inline-flex h-[22px] items-center rounded-xs bg-muted px-2 text-[11.5px] font-semibold text-muted-foreground no-underline hover:text-foreground"
+              >
+                {tag.name}
+              </Link>
+            ))}
           </div>
-          {post.excerpt ? (
-            <p className="mt-6 max-w-[44rem] text-lg leading-relaxed font-bold text-text-2">{post.excerpt}</p>
-          ) : null}
+          <h1 className="max-w-[22ch] font-display text-[clamp(2.25rem,1.2rem+4vw,3rem)] leading-[1.05] font-bold tracking-[-0.03em] text-balance">
+            {post.title}
+          </h1>
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-muted-foreground">
+            <time dateTime={post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined}>
+              {post.publishedAt ? formatDate(post.publishedAt) : 'Draft'}
+            </time>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="size-3.5" aria-hidden />
+              {post.readingMinutes} min read
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Eye className="size-3.5" aria-hidden />
+              {compact(post.views)} {post.views === 1 ? 'view' : 'views'}
+            </span>
+          </div>
+          {post.excerpt ? <p className="mt-6 max-w-[44rem] text-lg leading-7 text-muted-foreground">{post.excerpt}</p> : null}
           {post.coverUrl ? (
-            <img
-              src={post.coverUrl}
-              alt=""
-              className="mt-8 aspect-[16/8] w-full rounded-[18px] border-[3px] border-line object-cover shadow-[5px_5px_0_var(--shadow)]"
-            />
+            <img src={post.coverUrl} alt="" className="mt-8 aspect-[16/8] w-full rounded-2xl border border-border object-cover" />
           ) : null}
         </header>
 
@@ -285,36 +265,35 @@ function BlogPost() {
             <div
               ref={articleRef}
               onClick={handleArticleClick}
-              className="prose prose-rh rounded-[18px] border-[3px] border-line bg-surface p-5 shadow-[5px_5px_0_var(--shadow)] sm:p-8 lg:p-10"
+              className="prose prose-rh"
               dangerouslySetInnerHTML={{ __html: post.html }}
             />
 
-            <div className="mt-10 flex flex-wrap items-center gap-4">
-              <p className="max-w-[15rem] text-sm leading-snug font-bold text-text-2">
-                Did this help? Leave a clap or two.
-              </p>
+            <div className="mt-12 flex flex-wrap items-center gap-4 border-t border-border pt-8">
+              <p className="text-sm text-muted-foreground">Did this help? Leave a clap or two.</p>
               <LikeButton slug={post.slug} likes={post.likes} preview={preview} />
             </div>
           </div>
 
           {hasToc ? (
             <aside className="hidden self-stretch lg:block">
-              <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-[14px] border-[3px] border-line bg-surface p-4 shadow-[4px_4px_0_var(--shadow)]">
-                <p className="px-2 pb-2 font-pixel text-[11px] font-bold text-text-3">contents</p>
+              <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto">
+                <p className="pb-2 text-[13px] font-medium">Contents</p>
                 <nav aria-label="Table of contents">
-                  <ul className="space-y-1">
+                  <ul className="space-y-0.5 border-l border-border">
                     {post.toc.map((item) => {
                       const active = activeId === item.id
                       return (
-                        <li key={item.id} className={cn(item.depth === 3 && 'pl-3')}>
+                        <li key={item.id}>
                           <a
                             href={`#${item.id}`}
                             aria-current={active ? 'location' : undefined}
                             className={cn(
-                              'block rounded-md border-2 px-2.5 py-1.5 text-sm leading-snug no-underline transition-colors',
+                              '-ml-px block border-l py-1 text-[13px] leading-snug no-underline transition-colors',
+                              item.depth === 3 ? 'pl-6' : 'pl-3',
                               active
-                                ? 'border-line bg-accent font-black text-ink shadow-[2px_2px_0_var(--shadow)]'
-                                : 'border-transparent font-bold text-text-2 hover:border-line hover:bg-surface-2 hover:text-text',
+                                ? 'border-foreground font-medium text-foreground'
+                                : 'border-transparent text-muted-foreground hover:text-foreground',
                             )}
                           >
                             {item.text}
@@ -337,39 +316,30 @@ function BlogPost() {
 
 function PostNav({ prev, next }: { prev: PostDetail['prev']; next: PostDetail['next'] }) {
   if (!prev && !next) return null
+  const card =
+    'group flex flex-col gap-1.5 rounded-xl border border-border bg-card p-4 no-underline transition-colors hover:border-input'
   return (
-    <nav aria-label="More posts" className="mt-16 grid gap-5 sm:grid-cols-2">
+    <nav aria-label="More posts" className="mt-16 grid gap-3 sm:grid-cols-2">
       {prev ? (
-        <Link
-          to="/blog/$slug"
-          params={{ slug: prev.slug }}
-          className="pressable group flex flex-col gap-2 rounded-[14px] border-[3px] border-line bg-surface p-5 no-underline shadow-[4px_4px_0_var(--shadow)] hover:bg-accent-soft"
-        >
-          <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-text-3">
+        <Link to="/blog/$slug" params={{ slug: prev.slug }} className={card}>
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <ArrowLeft className="size-3.5" aria-hidden />
-            Previous post
+            Previous
           </span>
-          <span className="text-lg leading-snug font-black group-hover:underline group-hover:decoration-accent group-hover:decoration-[3px] group-hover:underline-offset-4">
-            {prev.title}
-          </span>
+          <span className="font-display text-lg leading-snug font-bold tracking-[-0.01em]">{prev.title}</span>
         </Link>
       ) : null}
       {next ? (
         <Link
           to="/blog/$slug"
           params={{ slug: next.slug }}
-          className={cn(
-            'pressable group flex flex-col items-end gap-2 rounded-[14px] border-[3px] border-line bg-surface p-5 text-right no-underline shadow-[4px_4px_0_var(--shadow)] hover:bg-accent-soft',
-            !prev && 'sm:col-start-2',
-          )}
+          className={cn(card, 'items-end text-right', !prev && 'sm:col-start-2')}
         >
-          <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-text-3">
-            Next post
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            Next
             <ArrowRight className="size-3.5" aria-hidden />
           </span>
-          <span className="text-lg leading-snug font-black group-hover:underline group-hover:decoration-accent group-hover:decoration-[3px] group-hover:underline-offset-4">
-            {next.title}
-          </span>
+          <span className="font-display text-lg leading-snug font-bold tracking-[-0.01em]">{next.title}</span>
         </Link>
       ) : null}
     </nav>

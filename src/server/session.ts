@@ -29,11 +29,22 @@ export async function safeEqual(a: string, b: string) {
   return r === 0
 }
 
-export async function readSession(): Promise<boolean> {
-  const raw = getCookie(SESSION_COOKIE)
+async function verifySessionCookie(raw: string | undefined): Promise<boolean> {
   if (!raw) return false
   const [id, sig] = raw.split('.')
   if (!id || !sig || (await hmac(id)) !== sig) return false
   const row = await env.DB.prepare('SELECT expires_at FROM sessions WHERE id = ?').bind(id).first<{ expires_at: number }>()
   return !!row && row.expires_at > Date.now()
+}
+
+export const readSession = () => verifySessionCookie(getCookie(SESSION_COOKIE))
+
+/** For raw request handlers (OAuth callbacks) that don't go through server fn context. */
+export function readSessionFromRequest(request: Request): Promise<boolean> {
+  const cookie = request.headers.get('cookie') ?? ''
+  const raw = cookie
+    .split(/;\s*/)
+    .find((c) => c.startsWith(`${SESSION_COOKIE}=`))
+    ?.slice(SESSION_COOKIE.length + 1)
+  return verifySessionCookie(raw)
 }

@@ -7,13 +7,12 @@ export function Switch({
 }: Omit<React.ComponentProps<typeof BaseSwitch.Root>, 'className'> & { className?: string }) {
   return (
     <BaseSwitch.Root
-      className={cn(
-        'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-line bg-sunken shadow-pop-1 transition-colors data-[checked]:bg-accent disabled:cursor-not-allowed disabled:opacity-50',
+      className={cn( 'relative inline-flex h-[22px] w-9 shrink-0 cursor-pointer items-center rounded-full bg-muted shadow-[inset_0_0_0_1px_var(--input)] transition-colors data-[checked]:bg-primary data-[checked]:shadow-none disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       {...props}
     >
-      <BaseSwitch.Thumb className="block size-4 translate-x-0.5 rounded-full border-2 border-line bg-surface transition-transform duration-150 data-[checked]:translate-x-5" />
+      <BaseSwitch.Thumb className="block size-4 translate-x-[3px] rounded-full bg-card shadow-[0_0_0_1px_var(--input)] transition-transform duration-[120ms] data-[checked]:translate-x-[17px] data-[checked]:bg-brand data-[checked]:shadow-none" />
     </BaseSwitch.Root>
   )
 }

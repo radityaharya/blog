@@ -12,7 +12,6 @@ import {
 import { useState } from 'react'
 import { ConfirmDialog } from '#/components/admin/confirm-dialog'
 import { errorMessage } from '#/components/admin/utils'
-import { Sticker } from '#/components/sticker'
 import { buttonVariants } from '#/components/ui/button'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '#/components/ui/menu'
 import { Switch } from '#/components/ui/switch'
@@ -211,11 +210,10 @@ function AdminPages() {
         </Link>
       </div>
 
-      <section className="mt-6 overflow-hidden rounded-lg border-2 border-line bg-surface shadow-pop-2">
+      <section className="mt-6 overflow-hidden rounded-lg border border-border bg-surface ">
         {pages.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
-            <Sticker name="mascot-reading" className="w-36" />
-            <h2 className="text-lg font-black">No pages yet</h2>
+            <h2 className="text-lg font-semibold">No pages yet</h2>
             <p className="max-w-sm text-sm text-text-2">
               Make a page for your about, contact or anything else that doesn&rsquo;t belong in a blog post.
             </p>
@@ -228,12 +226,12 @@ function AdminPages() {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="border-b-2 border-line bg-surface-2 text-left font-mono text-[11px] font-bold text-text-3">
-                  <th scope="col" className="w-full px-2 py-2.5 font-bold sm:px-3">Title</th>
-                  <th scope="col" className="w-20 px-3 py-2.5 font-bold">In nav</th>
-                  <th scope="col" className="w-28 px-3 py-2.5 font-bold">Nav order</th>
-                  <th scope="col" className="hidden w-32 px-3 py-2.5 font-bold lg:table-cell">Updated</th>
-                  <th scope="col" className="w-14 px-3 py-2.5 text-right font-bold">
+                <tr className="border-b border-border bg-surface-2 text-left font-mono text-[11px] font-semibold text-text-3">
+                  <th scope="col" className="w-full px-2 py-2.5 font-semibold sm:px-3">Title</th>
+                  <th scope="col" className="w-20 px-3 py-2.5 font-semibold">In nav</th>
+                  <th scope="col" className="w-28 px-3 py-2.5 font-semibold">Nav order</th>
+                  <th scope="col" className="hidden w-32 px-3 py-2.5 font-semibold lg:table-cell">Updated</th>
+                  <th scope="col" className="w-14 px-3 py-2.5 text-right font-semibold">
                     <span className="sr-only">Actions</span>
                   </th>
                 </tr>
@@ -247,14 +245,14 @@ function AdminPages() {
                     <tr
                       key={page.slug}
                       onMouseEnter={() => void queryClient.prefetchQuery(adminPageQuery(page.slug))}
-                      className="border-b-2 border-border transition-colors last:border-b-0 hover:bg-surface-2"
+                      className="border-b border-border transition-colors last:border-b-0 hover:bg-surface-2"
                     >
                       <td className="max-w-0 px-2 py-2.5 sm:px-3">
                         <Link
                           to="/admin/pages/$slug"
                           params={{ slug: page.slug }}
                           onFocus={() => void queryClient.prefetchQuery(adminPageQuery(page.slug))}
-                          className="block truncate font-black text-text no-underline hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-2"
+                          className="block truncate font-semibold text-text no-underline hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-2"
                           title={page.title}
                         >
                           {page.title}
@@ -286,7 +284,7 @@ function AdminPages() {
                               title="Move up"
                               disabled={index === 0 || reordering}
                               onClick={() => movePage(index, -1)}
-                              className="pressable grid h-6 w-7 cursor-pointer place-items-center rounded-sm border-2 border-line bg-surface text-text shadow-pop-1 hover:bg-highlight disabled:pointer-events-none disabled:opacity-35"
+                              className="pressable grid h-6 w-7 cursor-pointer place-items-center rounded-sm border border-border bg-surface text-text  hover:bg-highlight disabled:pointer-events-none disabled:opacity-35"
                             >
                               <ChevronUp className="size-3.5" aria-hidden="true" />
                             </button>
@@ -296,12 +294,12 @@ function AdminPages() {
                               title="Move down"
                               disabled={index === pages.length - 1 || reordering}
                               onClick={() => movePage(index, 1)}
-                              className="pressable grid h-6 w-7 cursor-pointer place-items-center rounded-sm border-2 border-line bg-surface text-text shadow-pop-1 hover:bg-highlight disabled:pointer-events-none disabled:opacity-35"
+                              className="pressable grid h-6 w-7 cursor-pointer place-items-center rounded-sm border border-border bg-surface text-text  hover:bg-highlight disabled:pointer-events-none disabled:opacity-35"
                             >
                               <ChevronDown className="size-3.5" aria-hidden="true" />
                             </button>
                           </div>
-                          <span className="font-mono text-xs font-bold text-text-2" aria-hidden="true">
+                          <span className="font-mono text-xs font-semibold text-text-2" aria-hidden="true">
                             {page.navOrder}
                           </span>
                         </div>
@@ -333,7 +331,7 @@ function AdminPages() {
                             <MenuItem
                               disabled={deletePending}
                               onClick={() => setDeleteTarget(page)}
-                              className="text-danger data-[highlighted]:bg-red data-[highlighted]:text-ink"
+                              className="text-danger data-[highlighted]:bg-destructive-soft data-[highlighted]:text-ink"
                             >
                               <Trash2 />
                               Delete

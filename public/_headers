@@ -3,9 +3,6 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
-/stickers/*
-  Cache-Control: public, max-age=31536000, immutable
-
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 

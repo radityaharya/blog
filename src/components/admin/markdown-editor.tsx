@@ -71,7 +71,7 @@ function ToolButton({
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-2 border-transparent text-text-2 transition-colors hover:border-line hover:bg-surface hover:text-text hover:shadow-pop-1 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4"
+      className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent text-text-2 transition-colors hover:border-border hover:bg-surface hover:text-text hover: active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4"
     >
       {children}
     </button>
@@ -94,10 +94,9 @@ function ModeButton({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={cn(
-        'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm border-2 px-2 text-xs font-black transition-colors [&_svg]:size-3.5',
+      className={cn( 'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm border px-2 text-xs font-semibold transition-colors [&_svg]:size-3.5',
         active
-          ? 'border-line bg-accent text-ink shadow-pop-1'
+          ? 'border-border bg-muted text-ink '
           : 'border-transparent text-text-2 hover:bg-surface hover:text-text',
       )}
     >
@@ -302,12 +301,11 @@ export function MarkdownEditor({
 
   return (
     <div
-      className={cn(
-        'flex flex-col overflow-hidden rounded-lg border-2 border-line bg-surface shadow-pop-2',
+      className={cn( 'flex flex-col overflow-hidden rounded-lg border border-border bg-surface ',
         className,
       )}
     >
-      <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5 border-b-2 border-line bg-surface-2 px-2 py-1.5">
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5 border-b border-border bg-surface-2 px-2 py-1.5">
         <div className="flex flex-wrap items-center gap-0.5" role="toolbar" aria-label="Formatting">
           <ToolButton label="Bold (⌘B)" disabled={formatDisabled} onClick={() => viewRef.current && wrapSelection(viewRef.current, '**', '**', 'bold text')}>
             <Bold />
@@ -359,7 +357,7 @@ export function MarkdownEditor({
           />
         </div>
         <div
-          className="ml-auto inline-flex items-center gap-0.5 rounded-md border-2 border-line bg-surface p-0.5 shadow-pop-1"
+          className="ml-auto inline-flex items-center gap-0.5 rounded-md border border-border bg-surface p-0.5 "
           role="group"
           aria-label="Editor layout"
         >
@@ -378,10 +376,8 @@ export function MarkdownEditor({
       <div className={cn('flex min-w-0 flex-col', mode === 'split' && 'lg:flex-row')}>
         {editing ? (
           <div
-            className={cn(
-              'min-w-0 flex-1 bg-surface focus-within:outline-3 focus-within:-outline-offset-2 focus-within:outline-ring',
-              mode === 'split' &&
-                'max-h-[60dvh] overflow-y-auto border-b-2 border-line lg:max-h-[72dvh] lg:overflow-y-auto lg:border-b-0',
+            className={cn( 'min-w-0 flex-1 bg-surface focus-within:outline-3 focus-within:-outline-offset-2 focus-within:outline-ring',
+              mode === 'split' && 'max-h-[60dvh] overflow-y-auto border-b border-border lg:max-h-[72dvh] lg:overflow-y-auto lg:border-b-0',
             )}
           >
             {mounted && Editor ? (
@@ -402,7 +398,7 @@ export function MarkdownEditor({
                 className="flex flex-col items-center justify-center gap-3 px-4 py-8 text-center"
                 style={{ minHeight }}
               >
-                <p className="text-sm font-black text-text">The rich editor didn&rsquo;t load</p>
+                <p className="text-sm font-semibold text-text">The rich editor didn&rsquo;t load</p>
                 <p className="max-w-xs text-xs text-text-2">
                   You can keep writing in the plain markdown box, or try loading the editor again.
                 </p>
@@ -418,8 +414,7 @@ export function MarkdownEditor({
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder}
                 style={{ minHeight }}
-                className={cn(
-                  'w-full resize-y bg-transparent p-4 font-mono text-sm text-text outline-none placeholder:text-text-3',
+                className={cn( 'w-full resize-y bg-transparent p-4 font-mono text-sm text-text outline-none placeholder:text-text-3',
                   mounted && editorError && 'hidden',
                 )}
               />
@@ -429,14 +424,13 @@ export function MarkdownEditor({
 
         {mode !== 'write' ? (
           <div
-            className={cn(
-              'relative min-w-0 flex-1 overflow-y-auto bg-bg',
-              editing && 'max-h-[60dvh] border-t-2 border-line lg:max-h-[72dvh] lg:border-t-0 lg:border-l-2',
+            className={cn( 'relative min-w-0 flex-1 overflow-y-auto bg-bg',
+              editing && 'max-h-[60dvh] border-t border-border lg:max-h-[72dvh] lg:border-t-0 lg:border-l',
               !editing && 'max-h-[72dvh]',
             )}
           >
             {rendering ? (
-              <span className="pointer-events-none absolute top-3 right-3 z-10 rounded-full border-2 border-line bg-surface px-2 py-0.5 font-mono text-[10px] font-bold text-text-2 shadow-pop-1">
+              <span className="pointer-events-none absolute top-3 right-3 z-10 rounded-full border border-border bg-surface px-2 py-0.5 font-mono text-[10px] font-semibold text-text-2 ">
                 Rendering…
               </span>
             ) : null}
@@ -448,7 +442,7 @@ export function MarkdownEditor({
               />
             ) : (
               <div className="flex h-full min-h-48 flex-col items-center justify-center gap-1 px-6 py-10 text-center">
-                <p className="font-black text-text-2">Nothing to preview yet</p>
+                <p className="font-semibold text-text-2">Nothing to preview yet</p>
                 <p className="text-sm text-text-3">Start writing and the rendered article shows up here.</p>
               </div>
             )}
@@ -456,7 +450,7 @@ export function MarkdownEditor({
         ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t-2 border-line bg-surface-2 px-3 py-2 font-mono text-[11px] font-bold text-text-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border bg-surface-2 px-3 py-2 font-mono text-[11px] font-semibold text-text-2">
         <span>
           {words} {words === 1 ? 'word' : 'words'} · {minutes} min read
         </span>
@@ -467,7 +461,7 @@ export function MarkdownEditor({
         <DialogContent size="sm" title="Insert link" description="Add a link to the selected text.">
           <form onSubmit={submitLink}>
             <div className="flex flex-col gap-3 p-4 sm:p-5">
-              <label className="flex flex-col gap-1.5 text-xs font-black text-text-2">
+              <label className="flex flex-col gap-1.5 text-xs font-semibold text-text-2">
                 URL
                 <Input
                   value={linkUrl}
@@ -477,7 +471,7 @@ export function MarkdownEditor({
                   required
                 />
               </label>
-              <label className="flex flex-col gap-1.5 text-xs font-black text-text-2">
+              <label className="flex flex-col gap-1.5 text-xs font-semibold text-text-2">
                 Text
                 <Input
                   value={linkText}

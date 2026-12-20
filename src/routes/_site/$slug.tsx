@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { pageQuery } from '#/lib/queries'
 import { formatDate } from '#/lib/utils'
-import { PagePending } from '#/components/site/skeletons'
+import { PagePending } from '#/components/site/pending'
 
 const SITE_ORIGIN = 'https://radityaharya.com'
 
@@ -38,17 +38,14 @@ function CmsPage() {
   const { data: page } = useSuspenseQuery(pageQuery(slug))
 
   return (
-    <article className="mt-8 mb-10 sm:mt-10">
-      <header className="mb-8 sm:mb-10">
-        <h1 className="font-display text-[clamp(2.3rem,1.05rem+5vw,4rem)] leading-[1.02] font-normal tracking-[-0.025em] text-balance">
+    <article className="mt-12 mb-10 sm:mt-16">
+      <header className="mb-10">
+        <h1 className="font-display text-[clamp(2.25rem,1.4rem+3.6vw,3rem)] leading-[1.05] font-bold tracking-[-0.03em] text-balance">
           {page.title}
         </h1>
-        <div className="mt-4 flex items-center gap-3">
-          <span className="h-1.5 w-12 rotate-[-1deg] rounded-full border-2 border-line bg-accent" aria-hidden />
-          <p className="font-mono text-xs font-bold text-text-3">
-            Updated <time dateTime={new Date(page.updatedAt).toISOString()}>{formatDate(page.updatedAt)}</time>
-          </p>
-        </div>
+        <p className="mt-3 text-[13px] text-muted-foreground">
+          Updated <time dateTime={new Date(page.updatedAt).toISOString()}>{formatDate(page.updatedAt)}</time>
+        </p>
       </header>
       <div
         className="prose prose-rh"

@@ -6,7 +6,7 @@ import { adminOnly } from '../auth'
 import { renderMarkdown, slugify } from '../markdown'
 import { mediaUrl } from '../media-url'
 import type { DashboardStats, MediaItem, Page, Project, SiteSettings } from '#/lib/types'
-import { fetchRepos } from './github'
+import { fetchRepos } from '../github'
 
 // ───────────────────────────── settings ─────────────────────────────
 
@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     { label: 'Bluesky', href: 'https://bsky.app/profile/radityaharya.com' },
   ],
   now: '',
+  blogEnabled: false,
 }
 
 async function readSettings(): Promise<SiteSettings> {
@@ -42,6 +43,7 @@ const settingsInput = z.object({
   email: z.string().max(200),
   socials: z.array(z.object({ label: z.string().max(40), href: z.string().max(300) })).max(12),
   now: z.string().max(5000),
+  blogEnabled: z.boolean().default(false),
 })
 
 export const adminSaveSettings = createServerFn({ method: 'POST' })

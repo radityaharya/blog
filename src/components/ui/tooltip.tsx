@@ -19,7 +19,7 @@ export function Tooltip({
       <BaseTooltip.Trigger render={<span className="inline-flex" />}>{children}</BaseTooltip.Trigger>
       <BaseTooltip.Portal>
         <BaseTooltip.Positioner side={side} sideOffset={8} className="z-[100]">
-          <BaseTooltip.Popup className="rounded-md border-2 border-line bg-ink px-2 py-1 text-xs font-bold text-paper shadow-pop-1">
+          <BaseTooltip.Popup className="rounded-xs bg-primary px-2 py-1 text-xs font-medium text-primary-foreground">
             {label}
           </BaseTooltip.Popup>
         </BaseTooltip.Positioner>

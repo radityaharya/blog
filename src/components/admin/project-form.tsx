@@ -243,7 +243,7 @@ function ProjectForm({
                       const id = `${uid}-name`
                       return (
                         <div className="flex flex-col gap-1.5">
-                          <label htmlFor={id} className="text-xs font-black text-text-2">
+                          <label htmlFor={id} className="text-xs font-semibold text-text-2">
                             Name
                           </label>
                           <Input
@@ -259,7 +259,7 @@ function ProjectForm({
                             aria-describedby={error ? `${id}-error` : undefined}
                           />
                           {error ? (
-                            <p id={`${id}-error`} role="alert" className="text-xs font-bold text-danger">
+                            <p id={`${id}-error`} role="alert" className="text-xs font-semibold text-danger">
                               {error}
                             </p>
                           ) : null}
@@ -272,10 +272,10 @@ function ProjectForm({
                     {(field) => (
                       <div className="flex flex-col gap-1.5">
                         <div className="flex items-baseline justify-between gap-2">
-                          <label htmlFor={`${uid}-repo`} className="text-xs font-black text-text-2">
+                          <label htmlFor={`${uid}-repo`} className="text-xs font-semibold text-text-2">
                             GitHub repo
                           </label>
-                          <span className="font-mono text-[10px] font-bold text-text-3">optional</span>
+                          <span className="font-mono text-[10px] font-semibold text-text-3">optional</span>
                         </div>
                         <RepoCombobox
                           id={`${uid}-repo`}
@@ -313,10 +313,10 @@ function ProjectForm({
                       return (
                         <div className="flex flex-col gap-1.5">
                           <div className="flex items-baseline justify-between gap-2">
-                            <label htmlFor={id} className="text-xs font-black text-text-2">
+                            <label htmlFor={id} className="text-xs font-semibold text-text-2">
                               Live URL
                             </label>
-                            <span className="font-mono text-[10px] font-bold text-text-3">optional</span>
+                            <span className="font-mono text-[10px] font-semibold text-text-3">optional</span>
                           </div>
                           <Input
                             id={id}
@@ -331,7 +331,7 @@ function ProjectForm({
                             aria-describedby={error ? `${id}-error` : undefined}
                           />
                           {error ? (
-                            <p id={`${id}-error`} role="alert" className="text-xs font-bold text-danger">
+                            <p id={`${id}-error`} role="alert" className="text-xs font-semibold text-danger">
                               {error}
                             </p>
                           ) : null}
@@ -350,10 +350,10 @@ function ProjectForm({
                       return (
                         <div className="flex flex-col gap-1.5">
                           <div className="flex items-baseline justify-between gap-2">
-                            <label htmlFor={id} className="text-xs font-black text-text-2">
+                            <label htmlFor={id} className="text-xs font-semibold text-text-2">
                               Description
                             </label>
-                            <span className="font-mono text-[10px] font-bold text-text-3">
+                            <span className="font-mono text-[10px] font-semibold text-text-3">
                               {field.state.value.length}/1000
                             </span>
                           </div>
@@ -365,14 +365,13 @@ function ProjectForm({
                             onBlur={field.handleBlur}
                             maxLength={1000}
                             placeholder={
-                              selectedRepo?.description ||
-                              'What is it? Leave blank to use the GitHub description.'
+                              selectedRepo?.description || 'What is it? Leave blank to use the GitHub description.'
                             }
                             aria-invalid={error ? true : undefined}
                             aria-describedby={error ? `${id}-error` : undefined}
                           />
                           {error ? (
-                            <p id={`${id}-error`} role="alert" className="text-xs font-bold text-danger">
+                            <p id={`${id}-error`} role="alert" className="text-xs font-semibold text-danger">
                               {error}
                             </p>
                           ) : null}
@@ -388,13 +387,13 @@ function ProjectForm({
                       return (
                         <div className="flex flex-col gap-2">
                           <div className="flex items-baseline justify-between gap-2">
-                            <span className="text-xs font-black text-text-2">Cover image</span>
-                            <span className="font-mono text-[10px] font-bold text-text-3">optional · 16:9 looks best</span>
+                            <span className="text-xs font-semibold text-text-2">Cover image</span>
+                            <span className="font-mono text-[10px] font-semibold text-text-3">optional · 16:9 looks best</span>
                           </div>
                           {preview ? (
                             <div
                               key={field.state.value}
-                              className="relative overflow-hidden rounded-md border-2 border-line bg-sunken"
+                              className="relative overflow-hidden rounded-md border border-border bg-sunken"
                             >
                               <img
                                 src={preview}
@@ -411,14 +410,14 @@ function ProjectForm({
                                   field.handleChange('')
                                 }}
                                 aria-label="Remove cover image"
-                                className="pressable absolute top-2 right-2 grid size-8 cursor-pointer place-items-center rounded-md border-2 border-line bg-surface text-text shadow-pop-1 hover:bg-red"
+                                className="pressable absolute top-2 right-2 grid size-8 cursor-pointer place-items-center rounded-md border border-border bg-surface text-text  hover:bg-destructive-soft"
                               >
                                 <X className="size-4" />
                               </button>
                             </div>
                           ) : (
-                            <div className="grid h-24 w-full place-items-center rounded-md border-2 border-dashed border-line bg-surface-2 text-text-3">
-                              <span className="flex items-center gap-2 text-xs font-bold">
+                            <div className="grid h-24 w-full place-items-center rounded-md border border-dashed border-border bg-surface-2 text-text-3">
+                              <span className="flex items-center gap-2 text-xs font-semibold">
                                 <ImageIcon className="size-4" aria-hidden="true" />
                                 No cover image
                               </span>
@@ -451,7 +450,7 @@ function ProjectForm({
                             </Button>
                           </div>
                           {picked ? (
-                            <p className="truncate font-mono text-[10px] font-bold text-text-3">
+                            <p className="truncate font-mono text-[10px] font-semibold text-text-3">
                               Using media library file · {field.state.value.split('/').pop()}
                             </p>
                           ) : null}
@@ -467,9 +466,9 @@ function ProjectForm({
           <div className="grid gap-3 sm:grid-cols-2">
             <form.Field name="featured">
               {(field) => (
-                <div className="flex items-center justify-between gap-3 rounded-md border-2 border-line bg-surface p-3 shadow-pop-1">
+                <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface p-3 ">
                   <div className="min-w-0">
-                    <label htmlFor={`${uid}-featured`} className="block cursor-pointer text-sm font-black text-text">
+                    <label htmlFor={`${uid}-featured`} className="block cursor-pointer text-sm font-semibold text-text">
                       Featured
                     </label>
                     <p className="mt-0.5 text-xs font-medium text-text-2">
@@ -487,9 +486,9 @@ function ProjectForm({
             </form.Field>
             <form.Field name="hidden">
               {(field) => (
-                <div className="flex items-center justify-between gap-3 rounded-md border-2 border-line bg-surface p-3 shadow-pop-1">
+                <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface p-3 ">
                   <div className="min-w-0">
-                    <label htmlFor={`${uid}-hidden`} className="block cursor-pointer text-sm font-black text-text">
+                    <label htmlFor={`${uid}-hidden`} className="block cursor-pointer text-sm font-semibold text-text">
                       Hidden
                     </label>
                     <p className="mt-0.5 text-xs font-medium text-text-2">
@@ -558,8 +557,7 @@ function RepoCombobox({
     const q = value.trim().toLowerCase()
     const list = q
       ? repos.filter((repo) => {
-          const hay =
-            `${repo.name} ${repo.description ?? ''} ${repo.language ?? ''} ${repo.topics.join(' ')}`.toLowerCase()
+          const hay = `${repo.name} ${repo.description ?? ''} ${repo.language ?? ''} ${repo.topics.join(' ')}`.toLowerCase()
           return hay.includes(q)
         })
       : repos
@@ -660,10 +658,10 @@ function RepoCombobox({
           id={listboxId}
           role="listbox"
           aria-label="GitHub repositories"
-          className="absolute inset-x-0 top-full z-40 mt-1 max-h-60 overflow-y-auto rounded-md border-2 border-line bg-surface p-1 shadow-pop-2"
+          className="absolute inset-x-0 top-full z-40 mt-1 max-h-60 overflow-y-auto rounded-md border border-border bg-surface p-1 "
         >
           {filtered.length === 0 ? (
-            <li className="px-2 py-2 text-xs font-bold text-text-2">
+            <li className="px-2 py-2 text-xs font-semibold text-text-2">
               {loading
                 ? 'Loading repos…'
                 : value.trim()
@@ -680,14 +678,13 @@ function RepoCombobox({
                 onMouseDown={(e) => e.preventDefault()}
                 onMouseEnter={() => setActiveIndex(index)}
                 onClick={() => choose(repo)}
-                className={cn(
-                  'flex cursor-pointer flex-col gap-0.5 rounded-sm px-2 py-1.5 text-left',
-                  index === activeIndex ? 'bg-accent-soft' : 'hover:bg-surface-2',
+                className={cn( 'flex cursor-pointer flex-col gap-0.5 rounded-sm px-2 py-1.5 text-left',
+                  index === activeIndex ? 'bg-muted' : 'hover:bg-surface-2',
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className="truncate font-mono text-xs font-black text-text">{repo.name}</span>
-                  <span className="flex shrink-0 items-center gap-2 font-mono text-[11px] font-bold text-text-2">
+                  <span className="truncate font-mono text-xs font-semibold text-text">{repo.name}</span>
+                  <span className="flex shrink-0 items-center gap-2 font-mono text-[11px] font-semibold text-text-2">
                     <span className="inline-flex items-center gap-0.5">
                       <Star className="size-3" aria-hidden="true" />
                       {repo.stars.toLocaleString('en')}

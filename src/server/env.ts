@@ -3,7 +3,12 @@ import { env as cfEnv } from 'cloudflare:workers'
 export type AppEnv = Cloudflare.Env & {
   ADMIN_PASSWORD?: string
   SESSION_SECRET?: string
+  /** Optional personal access token: used for stats only until a GitHub account is connected. */
   GITHUB_ACCESS_TOKEN?: string
+  GITHUB_CLIENT_ID?: string
+  GITHUB_CLIENT_SECRET?: string
+  SPOTIFY_CLIENT_ID?: string
+  SPOTIFY_CLIENT_SECRET?: string
 }
 
 /** Cloudflare bindings + secrets. Server-only. */

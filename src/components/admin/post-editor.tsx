@@ -418,8 +418,7 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
   const seoTitleValue = form.seoTitle.trim() || form.title.trim() || 'Post title'
   const seoDescValue =
     form.seoDescription.trim() ||
-    form.excerpt.trim() ||
-    'Write a short description so readers know what this post is about.'
+    form.excerpt.trim() || 'Write a short description so readers know what this post is about.'
   const saving = saveState === 'saving'
 
   return (
@@ -432,8 +431,7 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
             </Badge>
             <span
               aria-live="polite"
-              className={cn(
-                'inline-flex items-center gap-1.5 font-mono text-xs font-bold',
+              className={cn( 'inline-flex items-center gap-1.5 font-mono text-xs font-semibold',
                 saveState === 'error'
                   ? 'text-danger'
                   : dirty
@@ -512,20 +510,19 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
           }}
           placeholder="Post title"
           aria-invalid={titleError || undefined}
-          className={cn(
-            'block min-h-10 w-full resize-none overflow-hidden rounded-md border-2 bg-surface px-3 py-2.5 font-display text-2xl leading-tight text-text shadow-pop-1 transition-shadow placeholder:text-text-3 focus:shadow-pop-2 sm:text-3xl',
-            titleError ? 'border-danger' : 'border-line',
+          className={cn( 'block min-h-10 w-full resize-none overflow-hidden rounded-md border bg-surface px-3 py-2.5 font-display text-2xl leading-tight text-text  transition-shadow placeholder:text-text-3 focus: sm:text-3xl',
+            titleError ? 'border-danger' : 'border-border',
           )}
         />
         {titleError ? (
-          <p role="alert" className="mt-1.5 text-xs font-black text-danger">
+          <p role="alert" className="mt-1.5 text-xs font-semibold text-danger">
             A title is required.
           </p>
         ) : null}
       </div>
 
       {backupAvailable ? (
-        <div className="tile-sm mt-4 flex flex-wrap items-center gap-3 rounded-md bg-yellow px-3 py-2.5 text-sm font-bold">
+        <div className="tile-sm mt-4 flex flex-wrap items-center gap-3 rounded-md bg-brand px-3 py-2.5 text-sm font-semibold">
           <RotateCcw className="size-4 shrink-0" aria-hidden="true" />
           <span className="min-w-0 flex-1">
             Found a local backup from {timeAgo(backupAvailable.savedAt)} that&rsquo;s newer than the saved
@@ -563,18 +560,18 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
         </div>
 
         <aside aria-label="Post settings" className="min-w-0 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:self-start xl:overflow-y-auto">
-          <div className="overflow-hidden rounded-lg border-2 border-line bg-surface shadow-pop-2">
-            <div className="flex items-center gap-2 border-b-2 border-line bg-surface-2 px-4 py-3">
+          <div className="overflow-hidden rounded-lg border border-border bg-surface ">
+            <div className="flex items-center gap-2 border-b border-border bg-surface-2 px-4 py-3">
               <SlidersHorizontal className="size-4 text-text-2" aria-hidden="true" />
-              <h2 className="text-sm font-black">Post settings</h2>
+              <h2 className="text-sm font-semibold">Post settings</h2>
             </div>
             <div className="flex flex-col gap-4 p-4">
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="post-slug" className="text-xs font-black text-text-2">
+                <label htmlFor="post-slug" className="text-xs font-semibold text-text-2">
                   Slug
                 </label>
-                <div className="flex overflow-hidden rounded-md border-2 border-line bg-surface shadow-pop-1 focus-within:shadow-pop-2 focus-within:outline-3 focus-within:-outline-offset-2 focus-within:outline-ring">
-                  <span className="flex shrink-0 items-center border-r-2 border-line bg-surface-2 px-2 font-mono text-[11px] font-bold text-text-3">
+                <div className="flex overflow-hidden rounded-md border border-border bg-surface  focus-within: focus-within:outline-3 focus-within:-outline-offset-2 focus-within:outline-ring">
+                  <span className="flex shrink-0 items-center border-r border-border bg-surface-2 px-2 font-mono text-[11px] font-semibold text-text-3">
                     /blog/
                   </span>
                   <input
@@ -586,7 +583,7 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
                       setForm((prev) => ({ ...prev, slug: e.target.value }))
                     }}
                     placeholder="auto-from-title"
-                    className="h-9 min-w-0 flex-1 bg-transparent px-2 font-mono text-xs font-bold text-text outline-none placeholder:font-medium placeholder:text-text-3"
+                    className="h-9 min-w-0 flex-1 bg-transparent px-2 font-mono text-xs font-semibold text-text outline-none placeholder:font-medium placeholder:text-text-3"
                   />
                 </div>
                 <p className="font-mono text-[11px] font-medium text-text-3">
@@ -596,12 +593,11 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
 
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="post-excerpt" className="text-xs font-black text-text-2">
+                  <label htmlFor="post-excerpt" className="text-xs font-semibold text-text-2">
                     Excerpt
                   </label>
                   <span
-                    className={cn(
-                      'font-mono text-[11px] font-bold',
+                    className={cn( 'font-mono text-[11px] font-semibold',
                       form.excerpt.length > 500 ? 'text-danger' : 'text-text-3',
                     )}
                   >
@@ -620,7 +616,7 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="post-tags" className="text-xs font-black text-text-2">
+                <label htmlFor="post-tags" className="text-xs font-semibold text-text-2">
                   Tags
                 </label>
                 <div id="post-tags">
@@ -630,13 +626,13 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-black text-text-2">Cover image</span>
+                <span className="text-xs font-semibold text-text-2">Cover image</span>
                 {coverUrl ? (
                   <div className="flex flex-col gap-2">
                     <img
                       src={coverUrl}
                       alt="Cover preview"
-                      className="aspect-video w-full rounded-md border-2 border-line object-cover shadow-pop-1"
+                      className="aspect-video w-full rounded-md border border-border object-cover "
                     />
                     <div className="flex gap-2">
                       <Button variant="default" size="sm" onClick={() => setCoverPickerOpen(true)}>
@@ -652,7 +648,7 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
                   <button
                     type="button"
                     onClick={() => setCoverPickerOpen(true)}
-                    className="pressable flex cursor-pointer flex-col items-center gap-1 rounded-md border-2 border-dashed border-line bg-surface-2 px-3 py-5 text-sm font-black text-text shadow-pop-1 hover:bg-accent-soft"
+                    className="pressable flex cursor-pointer flex-col items-center gap-1 rounded-md border border-dashed border-border bg-surface-2 px-3 py-5 text-sm font-semibold text-text  hover:bg-muted"
                   >
                     <ImagePlus className="size-5 text-text-2" aria-hidden="true" />
                     Choose cover
@@ -664,7 +660,7 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
 
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-black text-text">Featured</p>
+                  <p className="text-sm font-semibold text-text">Featured</p>
                   <p className="text-[11px] font-medium text-text-3">Pin near the top of the blog.</p>
                 </div>
                 <Switch
@@ -675,7 +671,7 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="post-status" className="text-xs font-black text-text-2">
+                <label htmlFor="post-status" className="text-xs font-semibold text-text-2">
                   Status
                 </label>
                 <SelectRoot
@@ -701,7 +697,7 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="post-published-at" className="text-xs font-black text-text-2">
+                <label htmlFor="post-published-at" className="text-xs font-semibold text-text-2">
                   Publish date
                 </label>
                 <Input
@@ -719,7 +715,7 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
               <div className="h-0.5 bg-border" aria-hidden="true" />
 
               <div>
-                <h3 className="text-sm font-black">Search appearance</h3>
+                <h3 className="text-sm font-semibold">Search appearance</h3>
                 <p className="mt-0.5 text-[11px] font-medium text-text-3">
                   Optional overrides for Google and social cards.
                 </p>
@@ -727,12 +723,11 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
 
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="post-seo-title" className="text-xs font-black text-text-2">
+                  <label htmlFor="post-seo-title" className="text-xs font-semibold text-text-2">
                     SEO title
                   </label>
                   <span
-                    className={cn(
-                      'font-mono text-[11px] font-bold',
+                    className={cn( 'font-mono text-[11px] font-semibold',
                       form.seoTitle.length > 60 ? 'text-danger' : 'text-text-3',
                     )}
                   >
@@ -751,12 +746,11 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
 
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="post-seo-desc" className="text-xs font-black text-text-2">
+                  <label htmlFor="post-seo-desc" className="text-xs font-semibold text-text-2">
                     SEO description
                   </label>
                   <span
-                    className={cn(
-                      'font-mono text-[11px] font-bold',
+                    className={cn( 'font-mono text-[11px] font-semibold',
                       form.seoDescription.length > 160 ? 'text-danger' : 'text-text-3',
                     )}
                   >
@@ -774,21 +768,21 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
                 />
               </div>
 
-              <div className="rounded-md border-2 border-border bg-surface-2 p-3" aria-label="Search result preview">
+              <div className="rounded-md border border-border bg-surface-2 p-3" aria-label="Search result preview">
                 <div className="flex items-center gap-2">
                   <img
                     src="/favicon-32.png"
                     alt=""
                     width={16}
                     height={16}
-                    className="size-4 rounded-full border border-line"
+                    className="size-4 rounded-full border border-border"
                   />
-                  <span className="text-xs font-bold text-text">Raditya Harya</span>
+                  <span className="text-xs font-semibold text-text">Raditya Harya</span>
                   <span className="truncate font-mono text-[10px] font-medium text-text-3">
                     radityaharya.com › blog › {previewSlug}
                   </span>
                 </div>
-                <p className="mt-1.5 line-clamp-2 text-[15px] leading-snug font-bold text-accent-text">
+                <p className="mt-1.5 line-clamp-2 text-[15px] leading-snug font-semibold text-accent-text">
                   {seoTitleValue}
                 </p>
                 <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-text-2">{seoDescValue}</p>
@@ -812,7 +806,7 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
           description="Snapshots saved before each edit. Restoring replaces the editor content."
         >
           <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
-            <div className="max-h-44 shrink-0 overflow-y-auto border-b-2 border-line bg-surface-2 p-2 sm:max-h-none sm:w-56 sm:border-r-2 sm:border-b-0">
+            <div className="max-h-44 shrink-0 overflow-y-auto border-b border-border bg-surface-2 p-2 sm:max-h-none sm:w-56 sm:border-r sm:border-b-0">
               {revisionsLoading ? (
                 <p className="p-2 text-sm text-text-2">Loading revisions…</p>
               ) : revisions.length === 0 ? (
@@ -827,15 +821,14 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
                         type="button"
                         onClick={() => setSelectedRevId(r.id)}
                         aria-current={selectedRevId === r.id ? 'true' : undefined}
-                        className={cn(
-                          'w-full cursor-pointer rounded-md border-2 px-2.5 py-2 text-left transition-colors',
+                        className={cn( 'w-full cursor-pointer rounded-md border px-2.5 py-2 text-left transition-colors',
                           selectedRevId === r.id
-                            ? 'border-line bg-accent-soft shadow-pop-1'
-                            : 'border-transparent hover:border-line hover:bg-surface',
+                            ? 'border-border bg-muted '
+                            : 'border-transparent hover:border-border hover:bg-surface',
                         )}
                       >
-                        <span className="block truncate text-sm font-black text-text">{r.title}</span>
-                        <span className="mt-0.5 block font-mono text-[10px] font-bold text-text-3">
+                        <span className="block truncate text-sm font-semibold text-text">{r.title}</span>
+                        <span className="mt-0.5 block font-mono text-[10px] font-semibold text-text-3">
                           {formatDate(r.createdAt)} · {timeAgo(r.createdAt)}
                         </span>
                         <span className="mt-1 line-clamp-2 block text-[11px] leading-snug text-text-2">
@@ -856,8 +849,8 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
                 <div className="flex flex-col gap-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className="text-base font-black text-text">{revision.title}</h3>
-                      <p className="font-mono text-[11px] font-bold text-text-3">Captured {timeAgo(
+                      <h3 className="text-base font-semibold text-text">{revision.title}</h3>
+                      <p className="font-mono text-[11px] font-semibold text-text-3">Captured {timeAgo(
                         revisions.find((r) => r.id === selectedRevId)?.createdAt ?? Date.now(),
                       )}</p>
                     </div>
@@ -866,7 +859,7 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
                       Restore this version
                     </Button>
                   </div>
-                  <pre className="rounded-md border-2 border-line bg-bg p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-text">
+                  <pre className="rounded-md border border-border bg-bg p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-text">
                     {revision.body}
                   </pre>
                 </div>

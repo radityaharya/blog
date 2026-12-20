@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { renderOgImage } from '#/server/og'
 
-// GET /og/<slug>.png — sticker-press social card for a post or page.
+// GET /og/<slug>.png — social card for a post or page.
 export const Route = createFileRoute('/og/$')({
   server: {
     handlers: {

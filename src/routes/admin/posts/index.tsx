@@ -14,7 +14,6 @@ import {
   X,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Sticker } from '#/components/sticker'
 import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
@@ -90,7 +89,7 @@ function RowActions({
         <MenuSeparator />
         <MenuItem
           onClick={onDelete}
-          className="text-danger data-[highlighted]:bg-red data-[highlighted]:text-ink"
+          className="text-danger data-[highlighted]:bg-destructive-soft data-[highlighted]:text-ink"
         >
           <Trash2 />
           Delete
@@ -254,9 +253,7 @@ function AdminPosts() {
       onEdit: () => navigate({ to: '/admin/posts/$id', params: { id: post.id } }),
       onView: () =>
         window.open(
-          post.status === 'published' ? `/blog/${post.slug}` : `/blog/${post.slug}?preview=1`,
-          '_blank',
-          'noopener',
+          post.status === 'published' ? `/blog/${post.slug}` : `/blog/${post.slug}?preview=1`, '_blank', 'noopener',
         ),
       onDuplicate: () => duplicateMutation.mutate(post),
       onToggleStatus: () =>
@@ -365,11 +362,10 @@ function AdminPosts() {
         </div>
       </div>
 
-      <section className="mt-4 overflow-hidden rounded-lg border-2 border-line bg-surface shadow-pop-2">
+      <section className="mt-4 overflow-hidden rounded-lg border border-border bg-surface ">
         {posts.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
-            <Sticker name="mascot-writing" className="w-36" />
-            <h2 className="text-lg font-black">No posts yet</h2>
+            <h2 className="text-lg font-semibold">No posts yet</h2>
             <p className="max-w-sm text-sm text-text-2">
               Write the first one — drafts save automatically while you type.
             </p>
@@ -380,8 +376,7 @@ function AdminPosts() {
           </div>
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
-            <Sticker name="mascot-confused" className="w-28" />
-            <h2 className="text-base font-black">Nothing matches those filters</h2>
+            <h2 className="text-base font-semibold">Nothing matches those filters</h2>
             <p className="text-sm text-text-2">Try a different search or status.</p>
             <Button
               variant="default"
@@ -412,10 +407,9 @@ function AdminPosts() {
                         aria-pressed={post.featured}
                         disabled={pending}
                         onClick={() => patchMutation.mutate({ post, patch: { featured: !post.featured } })}
-                        className={cn(
-                          'pressable grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border-2 border-line shadow-pop-1 disabled:opacity-60',
+                        className={cn( 'pressable grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border border-border  disabled:opacity-60',
                           post.featured
-                            ? 'bg-yellow text-ink'
+                            ? 'bg-brand text-ink'
                             : 'bg-surface text-text-3 hover:bg-surface-2 hover:text-text',
                         )}
                       >
@@ -426,7 +420,7 @@ function AdminPosts() {
                           to="/admin/posts/$id"
                           params={{ id: post.id }}
                           onFocus={() => void queryClient.prefetchQuery(adminPostQuery(post.id))}
-                          className="line-clamp-2 text-sm leading-snug font-black text-text no-underline hover:underline"
+                          className="line-clamp-2 text-sm leading-snug font-semibold text-text no-underline hover:underline"
                         >
                           {post.title}
                         </Link>
@@ -440,7 +434,7 @@ function AdminPosts() {
                       <Badge tone={post.status === 'published' ? 'green' : 'yellow'}>
                         {post.status === 'published' ? 'Published' : 'Draft'}
                       </Badge>
-                      <span className="font-mono text-[11px] font-bold text-text-3">
+                      <span className="font-mono text-[11px] font-semibold text-text-3">
                         {post.publishedAt ? formatDate(post.publishedAt) : 'No publish date'} ·{' '}
                         {timeAgo(post.updatedAt)}
                       </span>
@@ -452,16 +446,16 @@ function AdminPosts() {
             <div className="hidden overflow-x-auto sm:block">
               <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="border-b-2 border-line bg-surface-2 text-left font-mono text-[11px] font-bold text-text-3">
-                  <th scope="col" className="w-11 px-3 py-2.5 font-bold">
+                <tr className="border-b border-border bg-surface-2 text-left font-mono text-[11px] font-semibold text-text-3">
+                  <th scope="col" className="w-11 px-3 py-2.5 font-semibold">
                     <span className="sr-only">Featured</span>
                   </th>
-                  <th scope="col" className="px-2 py-2.5 font-bold">Title</th>
-                  <th scope="col" className="px-3 py-2.5 font-bold">Status</th>
-                  <th scope="col" className="hidden px-3 py-2.5 font-bold xl:table-cell">Tags</th>
-                  <th scope="col" className="hidden px-3 py-2.5 font-bold sm:table-cell">Published</th>
-                  <th scope="col" className="hidden px-3 py-2.5 font-bold lg:table-cell">Updated</th>
-                  <th scope="col" className="w-12 px-3 py-2.5 text-right font-bold">
+                  <th scope="col" className="px-2 py-2.5 font-semibold">Title</th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold">Status</th>
+                  <th scope="col" className="hidden px-3 py-2.5 font-semibold xl:table-cell">Tags</th>
+                  <th scope="col" className="hidden px-3 py-2.5 font-semibold sm:table-cell">Published</th>
+                  <th scope="col" className="hidden px-3 py-2.5 font-semibold lg:table-cell">Updated</th>
+                  <th scope="col" className="w-12 px-3 py-2.5 text-right font-semibold">
                     <span className="sr-only">Actions</span>
                   </th>
                 </tr>
@@ -473,7 +467,7 @@ function AdminPosts() {
                     <tr
                       key={post.id}
                       onMouseEnter={() => void queryClient.prefetchQuery(adminPostQuery(post.id))}
-                      className="border-b-2 border-border transition-colors last:border-b-0 hover:bg-surface-2"
+                      className="border-b border-border transition-colors last:border-b-0 hover:bg-surface-2"
                     >
                       <td className="px-3 py-2.5 align-middle">
                         <button
@@ -488,10 +482,9 @@ function AdminPosts() {
                               patch: { featured: !post.featured },
                             })
                           }
-                          className={cn(
-                            'pressable grid size-8 cursor-pointer place-items-center rounded-md border-2 border-line shadow-pop-1 disabled:opacity-60',
+                          className={cn( 'pressable grid size-8 cursor-pointer place-items-center rounded-md border border-border  disabled:opacity-60',
                             post.featured
-                              ? 'bg-yellow text-ink'
+                              ? 'bg-brand text-ink'
                               : 'bg-surface text-text-3 hover:bg-surface-2 hover:text-text',
                           )}
                         >
@@ -503,7 +496,7 @@ function AdminPosts() {
                           to="/admin/posts/$id"
                           params={{ id: post.id }}
                           onFocus={() => void queryClient.prefetchQuery(adminPostQuery(post.id))}
-                          className="line-clamp-1 font-black text-text no-underline hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-2"
+                          className="line-clamp-1 font-semibold text-text no-underline hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-2"
                           title={post.title}
                         >
                           {post.title}
@@ -520,12 +513,12 @@ function AdminPosts() {
                       <td className="hidden px-3 py-2.5 align-middle whitespace-nowrap xl:table-cell">
                         <div className="flex items-center gap-1 whitespace-nowrap">
                           {post.tags.slice(0, 1).map((t) => (
-                            <Badge key={t.slug} tone="neutral" className="font-bold">
+                            <Badge key={t.slug} tone="neutral" className="font-semibold">
                               {t.name}
                             </Badge>
                           ))}
                           {post.tags.length > 1 ? (
-                            <span className="font-mono text-[11px] font-bold text-text-3">
+                            <span className="font-mono text-[11px] font-semibold text-text-3">
                               +{post.tags.length - 1}
                             </span>
                           ) : null}
@@ -534,7 +527,7 @@ function AdminPosts() {
                           ) : null}
                         </div>
                       </td>
-                      <td className="hidden px-3 py-2.5 align-middle font-mono text-xs font-bold text-text-2 whitespace-nowrap sm:table-cell">
+                      <td className="hidden px-3 py-2.5 align-middle font-mono text-xs font-semibold text-text-2 whitespace-nowrap sm:table-cell">
                         {post.publishedAt ? formatDate(post.publishedAt) : '—'}
                       </td>
                       <td className="hidden px-3 py-2.5 align-middle font-mono text-xs font-medium text-text-3 whitespace-nowrap lg:table-cell">
@@ -553,7 +546,7 @@ function AdminPosts() {
         )}
       </section>
       {posts.length > 0 ? (
-        <p className="mt-3 font-mono text-[11px] font-bold text-text-3">
+        <p className="mt-3 font-mono text-[11px] font-semibold text-text-3">
           Showing {filtered.length} of {posts.length} posts
         </p>
       ) : null}

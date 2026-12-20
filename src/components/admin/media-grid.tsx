@@ -54,7 +54,7 @@ export function FileTypeTile({
     <span className={cn('grid size-full place-items-center bg-surface-2', className)}>
       <span className="flex flex-col items-center gap-1 text-text-2">
         <Icon className="size-7" aria-hidden="true" />
-        <span className="font-mono text-[10px] font-bold lowercase">{ext}</span>
+        <span className="font-mono text-[10px] font-semibold lowercase">{ext}</span>
       </span>
     </span>
   )
@@ -188,12 +188,11 @@ export function MediaGrid({
                   data-selected={selected ? 'true' : undefined}
                   onClick={() => onOpen(item.key)}
                   onKeyDown={(e) => handleTileKeyDown(e, index)}
-                  className={cn(
-                    'pressable group flex w-full cursor-pointer flex-col overflow-hidden rounded-md border-2 border-line bg-surface text-left shadow-pop-1 focus-visible:shadow-pop-2',
-                    selected && '-translate-x-0.5 -translate-y-0.5 border-accent shadow-pop-3',
+                  className={cn( 'pressable group flex w-full cursor-pointer flex-col overflow-hidden rounded-md border border-border bg-surface text-left  focus-visible:',
+                    selected && '-translate-x-0.5 -translate-y-0.5 border-accent ',
                   )}
                 >
-                  <span className="relative block aspect-square w-full overflow-hidden border-b-2 border-line bg-sunken">
+                  <span className="relative block aspect-square w-full overflow-hidden border-b border-border bg-sunken">
                     {image ? (
                       <img
                         src={item.url}
@@ -201,18 +200,18 @@ export function MediaGrid({
                         loading="lazy"
                         decoding="async"
                         draggable={false}
-                        className="size-full object-cover transition-transform duration-200 ease-pop group-hover:scale-[1.03]"
+                        className="size-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
                       />
                     ) : (
                       <FileTypeTile filename={item.filename} contentType={item.contentType} />
                     )}
                     {selected ? (
-                      <span className="absolute top-1.5 right-1.5 grid size-5 place-items-center rounded-full border-2 border-line bg-accent text-ink shadow-pop-1">
+                      <span className="absolute top-1.5 right-1.5 grid size-5 place-items-center rounded-full border border-border bg-muted text-ink ">
                         <Check className="size-3" aria-hidden="true" />
                       </span>
                     ) : null}
                   </span>
-                  <span className="block truncate px-2 py-1.5 font-mono text-[11px] font-bold text-text">
+                  <span className="block truncate px-2 py-1.5 font-mono text-[11px] font-semibold text-text">
                     {item.filename}
                   </span>
                 </button>
@@ -228,8 +227,8 @@ export function MediaGrid({
 function PendingCard({ upload }: { upload: PendingUpload }) {
   const Icon = fileIconFor(upload.filename, upload.contentType)
   return (
-    <li className="flex min-w-0 flex-col overflow-hidden rounded-md border-2 border-line bg-surface shadow-pop-1">
-      <span className="relative grid aspect-square w-full place-items-center overflow-hidden border-b-2 border-line bg-sunken">
+    <li className="flex min-w-0 flex-col overflow-hidden rounded-md border border-border bg-surface ">
+      <span className="relative grid aspect-square w-full place-items-center overflow-hidden border-b border-border bg-sunken">
         {upload.previewUrl ? (
           <img
             src={upload.previewUrl}
@@ -248,14 +247,14 @@ function PendingCard({ upload }: { upload: PendingUpload }) {
         </span>
       </span>
       <span className="flex flex-col gap-1 px-2 py-1.5">
-        <span className="truncate font-mono text-[11px] font-bold text-text">{upload.filename}</span>
-        <span className="flex items-center gap-1 text-[11px] font-bold text-text-2">
+        <span className="truncate font-mono text-[11px] font-semibold text-text">{upload.filename}</span>
+        <span className="flex items-center gap-1 text-[11px] font-semibold text-text-2">
           <Loader2 className="size-3 shrink-0 animate-spin" aria-hidden="true" />
           Uploading…
         </span>
         <span className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-sunken" aria-hidden="true">
           <span
-            className="block h-full w-1/2 rounded-full bg-accent"
+            className="block h-full w-1/2 rounded-full bg-muted"
             style={{ animation: 'upload-shimmer 1s ease-in-out infinite' }}
           />
         </span>

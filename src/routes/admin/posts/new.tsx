@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Sticker } from '#/components/sticker'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { errorMessage } from '#/components/admin/utils'
 import { adminPostQuery, qk } from '#/lib/queries'
@@ -82,7 +81,6 @@ function NewPost() {
     <div className="mx-auto flex min-h-[70dvh] w-full max-w-md flex-col items-center justify-center gap-4 px-4 py-10 text-center">
       {error ? (
         <>
-          <Sticker name="mascot-confused" className="w-36" />
           <h1 className="font-display text-2xl">Couldn&rsquo;t create the draft</h1>
           <p className="text-sm text-text-2">{error}</p>
           <div className="flex flex-wrap justify-center gap-2">
@@ -103,7 +101,6 @@ function NewPost() {
         </>
       ) : (
         <>
-          <Sticker name="mascot-writing" className="w-40" />
           <h1 className="font-display text-2xl">Starting a fresh draft…</h1>
           <p className="text-sm text-text-2">Setting up a blank post so nothing gets lost.</p>
         </>

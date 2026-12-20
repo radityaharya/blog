@@ -1,13 +1,18 @@
 {
   "name": "Raditya Harya",
   "short_name": "Raditya",
-  "description": "Raditya Harya: software engineer from Indonesia, writing about the web, self-hosting and automation.",
+  "description": "Raditya Harya: software engineer from Indonesia, building things for the web.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#fff8ee",
-  "theme_color": "#ffa458",
+  "background_color": "#F5F3EE",
+  "theme_color": "#C9F25D",
   "icons": [
+    {
+      "src": "/brand/mark-lime.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
     {
       "src": "/favicon-32.png",
       "sizes": "32x32",

@@ -85,8 +85,7 @@ function SidebarBody({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div
-        className={cn(
-          'flex h-14 shrink-0 items-center gap-2 border-b-2 border-line px-3',
+        className={cn( 'flex h-14 shrink-0 items-center gap-2 border-b border-border px-3',
           collapsed && 'justify-center px-2',
         )}
       >
@@ -96,9 +95,9 @@ function SidebarBody({
           className="flex min-w-0 items-center gap-2 no-underline"
           aria-label="Admin dashboard"
         >
-          <img src="/stickers/mascot.webp" alt="" width={30} height={30} className="size-8 shrink-0" />
+          <img src="/brand/mark-lime.svg" alt="" width={28} height={28} className="size-7 shrink-0" />
           {!collapsed ? (
-            <span className="truncate font-display text-base leading-none text-text">admin press</span>
+            <span className="truncate font-display text-base leading-none text-text">Admin</span>
           ) : null}
         </Link>
       </div>
@@ -114,8 +113,7 @@ function SidebarBody({
               onClick={onNavigate}
               title={collapsed ? item.label : undefined}
               aria-label={collapsed ? item.label : undefined}
-              className={cn(
-                'flex h-10 items-center gap-2.5 rounded-md border-2 border-transparent px-2.5 text-sm font-black text-text-2 no-underline transition-colors hover:border-line hover:bg-surface hover:text-text data-[status=active]:border-line data-[status=active]:bg-accent data-[status=active]:text-ink data-[status=active]:shadow-pop-1',
+              className={cn( 'flex h-10 items-center gap-2.5 rounded-md border border-transparent px-2.5 text-sm font-semibold text-text-2 no-underline transition-colors hover:border-border hover:bg-surface hover:text-text data-[status=active]:border-border data-[status=active]:bg-muted data-[status=active]:text-ink data-[status=active]:',
                 collapsed && 'justify-center px-0',
               )}
             >
@@ -126,15 +124,14 @@ function SidebarBody({
         })}
       </nav>
 
-      <div className="flex shrink-0 flex-col gap-1 border-t-2 border-line p-2">
+      <div className="flex shrink-0 flex-col gap-1 border-t border-border p-2">
         <a
           href="/"
           target="_blank"
           rel="noopener noreferrer"
           title={collapsed ? 'View site' : undefined}
           aria-label={collapsed ? 'View site' : undefined}
-          className={cn(
-            'flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-bold text-text-2 no-underline transition-colors hover:bg-surface hover:text-text',
+          className={cn( 'flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-semibold text-text-2 no-underline transition-colors hover:bg-surface hover:text-text',
             collapsed && 'justify-center px-0',
           )}
         >
@@ -146,8 +143,7 @@ function SidebarBody({
           onClick={onLogout}
           title={collapsed ? 'Log out' : undefined}
           aria-label={collapsed ? 'Log out' : undefined}
-          className={cn(
-            'flex h-9 cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm font-bold text-text-2 transition-colors hover:bg-red hover:text-ink',
+          className={cn( 'flex h-9 cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm font-semibold text-text-2 transition-colors hover:bg-destructive-soft hover:text-ink',
             collapsed && 'justify-center px-0',
           )}
         >
@@ -258,8 +254,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <AppToastProvider>
       <div className="flex min-h-dvh bg-bg text-text">
         <aside
-          className={cn(
-            'relative sticky top-0 hidden h-dvh shrink-0 flex-col border-r-2 border-line bg-surface-2 transition-[width] duration-150 md:flex',
+          className={cn( 'relative sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-surface-2 transition-[width] duration-150 md:flex',
             collapsed ? 'w-16' : 'w-56 lg:w-60',
           )}
         >
@@ -269,7 +264,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             onClick={toggleCollapsed}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="absolute top-[4.1rem] -right-3 z-20 grid size-6 cursor-pointer place-items-center rounded-md border-2 border-line bg-surface text-text shadow-pop-1 hover:bg-yellow"
+            className="absolute top-[4.1rem] -right-3 z-20 grid size-6 cursor-pointer place-items-center rounded-md border border-border bg-surface text-text  hover:bg-muted"
           >
             {collapsed ? <PanelLeftOpen className="size-3.5" /> : <PanelLeftClose className="size-3.5" />}
           </button>
@@ -287,7 +282,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close menu"
-                className="absolute top-3 right-3 grid size-8 cursor-pointer place-items-center rounded-md border-2 border-line bg-surface text-text shadow-pop-1 hover:bg-yellow"
+                className="absolute top-3 right-3 grid size-8 cursor-pointer place-items-center rounded-md border border-border bg-surface text-text  hover:bg-muted"
               >
                 <X className="size-4" />
               </button>
@@ -296,7 +291,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </Dialog>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b-2 border-line bg-bg px-3 sm:gap-3 sm:px-5">
+          <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-bg px-3 sm:gap-3 sm:px-5">
             <Button
               variant="default"
               size="icon"
@@ -308,7 +303,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </Button>
 
             <nav aria-label="Breadcrumb" className="hidden min-w-0 sm:block">
-              <ol className="flex items-center gap-1.5 font-mono text-xs font-bold text-text-2">
+              <ol className="flex items-center gap-1.5 font-mono text-xs font-semibold text-text-2">
                 {crumbs.map((c, i) => (
                   <li key={`${c.label}-${i}`} className="flex min-w-0 items-center gap-1.5">
                     {i > 0 ? <ChevronRight className="size-3 shrink-0 text-text-3" aria-hidden="true" /> : null}
@@ -329,11 +324,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => setPaletteOpen(true)}
                 aria-label="Open command palette"
-                className="pressable inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border-2 border-line bg-surface px-2 text-sm font-bold text-text-2 shadow-pop-1 hover:bg-surface-2 sm:w-44 sm:px-3"
+                className="pressable inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-border bg-surface px-2 text-sm font-semibold text-text-2  hover:bg-surface-2 sm:w-44 sm:px-3"
               >
                 <Search className="size-4 shrink-0" aria-hidden="true" />
                 <span className="hidden flex-1 text-left text-text-3 sm:inline">Jump to…</span>
-                <kbd className="hidden rounded-sm border-2 border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] font-bold text-text-2 sm:inline">
+                <kbd className="hidden rounded-sm border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-text-2 sm:inline">
                   ⌘K
                 </kbd>
               </button>
