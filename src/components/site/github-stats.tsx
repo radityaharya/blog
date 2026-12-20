@@ -1,9 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
-import { githubStatsQuery } from '#/lib/queries'
 import type { GithubStats } from '#/lib/types'
 import { cn, compact } from '#/lib/utils'
+import { SubHead } from './layout'
 
-const LEVELS = ['bg-muted', 'bg-brand/30', 'bg-brand/55', 'bg-brand/80', 'bg-brand'] as const
+const LEVELS = ['bg-muted', 'bg-brand/35', 'bg-brand/60', 'bg-brand/85', 'bg-brand'] as const
+const LANG_FILLS = ['var(--foreground)', 'var(--brand)', 'var(--peach)', 'var(--aqua)', 'var(--lilac)', 'var(--input)']
 
 function level(count: number, max: number) {
   if (count <= 0) return 0
@@ -19,84 +19,86 @@ function Heatmap({ days }: { days: GithubStats['days'] }) {
   const pad = new Date(`${recent[0]!.date}T00:00:00Z`).getUTCDay()
   return (
     <div
-      className="grid auto-cols-[11px] grid-flow-col grid-rows-7 gap-[3px]"
+      className="grid grid-flow-col grid-rows-7 gap-[3px]"
+      style={{ gridTemplateColumns: `repeat(${Math.ceil((pad + recent.length) / 7)}, minmax(0, 1fr))` }}
       role="img"
       aria-label={`${recent.reduce((n, d) => n + d.count, 0)} contributions in the last year`}
     >
       {Array.from({ length: pad }, (_, i) => (
         <span key={`p${i}`} />
       ))}
-      {recent.map((d) => (
-        <span
-          key={d.date}
-          title={`${d.count} on ${d.date}`}
-          className={cn('size-[11px] rounded-[3px]', LEVELS[level(d.count, max)])}
-        />
-      ))}
+      {recent.map((d, i) => {
+        const lv = level(d.count, max)
+        return (
+          <span
+            key={d.date}
+            title={`${d.count} on ${d.date}`}
+            className={cn('cell sq aspect-square rounded-[3px]', lv > 0 && 'lit', LEVELS[lv])}
+            style={{ '--c': Math.floor((pad + i) / 7), '--r': (pad + i) % 7 } as React.CSSProperties}
+          />
+        )
+      })}
     </div>
   )
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
+function Stat({ label, value, brand }: { label: string; value: number; brand?: boolean }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <p className="font-display text-3xl leading-none font-bold tracking-[-0.03em] tabular-nums">{compact(value)}</p>
-      <p className="mt-2 text-[13px] text-muted-foreground">{label}</p>
+    <div className={cn('rounded-2xl border p-5', brand ? 'border-transparent bg-brand text-brand-foreground' : 'border-border bg-card')}>
+      <div className="font-display text-[clamp(2.5rem,2rem+1.6vw,3.5rem)] leading-none font-bold tracking-[-0.02em] tabular-nums">
+        {compact(value)}
+      </div>
+      <p className={cn('mt-2 text-[15px]', brand ? 'text-[#2e3a10]' : 'text-muted-foreground')}>{label}</p>
     </div>
   )
 }
 
 /** Commits, contributions and languages, summed across every connected GitHub account. */
-export function GithubStatsSection() {
-  const { data } = useQuery(githubStatsQuery())
-  if (!data) return null
+export function GithubStatsBlock({ data }: { data: GithubStats }) {
   const t = data.totals
   return (
-    <section aria-labelledby="gh-title" className="mt-24 sm:mt-28">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <h2 id="gh-title" className="font-display text-[32px] leading-[1.15] font-bold tracking-[-0.02em]">
-          On GitHub
-        </h2>
-        <p className="font-mono text-xs text-muted-foreground">
-          {data.accounts.map((a) => `@${a.login}`).join(' · ')}
-        </p>
-      </div>
+    <div>
+      <SubHead title="On GitHub">
+        <p className="font-mono text-[13px] text-muted-foreground">{data.accounts.map((a) => `@${a.login}`).join(' · ')}</p>
+      </SubHead>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="reveal-stagger grid grid-cols-2 gap-5 lg:grid-cols-4">
         <Stat label="Commits this year" value={t.commits} />
         <Stat label="Pull requests" value={t.pullRequests} />
         <Stat label="Public repos" value={t.repos} />
         <Stat label="Stars earned" value={t.stars} />
       </div>
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="overflow-x-auto pb-1">
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <div className="reveal-cells">
             <Heatmap days={data.days} />
           </div>
-          <p className="mt-3 text-[13px] text-muted-foreground">
-            {compact(t.contributions)} contributions in the last year
-          </p>
+          <p className="mt-4 text-[15px] text-muted-foreground">{compact(t.contributions)} contributions in the last year</p>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-4">
-          <p className="text-[13px] font-medium">Languages</p>
-          <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
-            {data.languages.map((l) => (
-              <span key={l.name} style={{ width: `${l.share * 100}%`, background: l.color ?? 'var(--input)' }} />
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <p className="text-sm font-semibold">Languages</p>
+          <div className="reveal-cells mt-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+            {data.languages.slice(0, 6).map((l, i) => (
+              <span
+                key={l.name}
+                className="cell"
+                style={{ width: `${l.share * 100}%`, background: LANG_FILLS[i], '--c': i * 4, '--r': 0 } as React.CSSProperties}
+              />
             ))}
           </div>
-          <ul className="mt-4 space-y-1.5">
-            {data.languages.slice(0, 5).map((l) => (
-              <li key={l.name} className="flex items-center gap-2 text-[13px]">
-                <span className="size-2 shrink-0 rounded-full" style={{ background: l.color ?? 'var(--input)' }} />
+          <ul className="mt-5 space-y-2">
+            {data.languages.slice(0, 6).map((l, i) => (
+              <li key={l.name} className="flex items-center gap-2.5 text-sm">
+                <span className="size-2.5 shrink-0 rounded-full border border-border" style={{ background: LANG_FILLS[i] }} />
                 <span className="flex-1 truncate">{l.name}</span>
-                <span className="font-mono text-xs text-muted-foreground">{Math.round(l.share * 100)}%</span>
+                <span className="font-mono text-[13px] text-muted-foreground">{Math.round(l.share * 100)}%</span>
               </li>
             ))}
           </ul>
         </div>
       </div>
-    </section>
+    </div>
   )
 }

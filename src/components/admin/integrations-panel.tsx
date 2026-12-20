@@ -133,12 +133,12 @@ export function IntegrationsPanel() {
           ) : (
             <p className="text-xs text-muted-foreground">
               Set the <code className="font-mono">GITHUB_CLIENT_ID</code> and <code className="font-mono">GITHUB_CLIENT_SECRET</code>{' '}
-              secrets. Callback URL: <code className="font-mono">/api/auth/github/callback</code>
+              secrets. Set the app&rsquo;s callback URL to <code className="font-mono">/api/auth</code> (covers sign-in and connect).
             </p>
           )}
         </Provider>
 
-        <Provider title="Spotify" description="Shows what you are listening to on the home page.">
+        <Provider title="Spotify" description="Shows what you are playing, plus top artists, tracks and genres. Reconnect once if top stats are missing: they need the top-read permission.">
           {data.spotify.account ? (
             <ul className="mb-3">
               <Account

@@ -5,7 +5,8 @@ import { CACHE_KEYS } from '../cache'
 import { env } from '../env'
 import { fetchGithubStats, fetchRepos, githubAccounts } from '../github'
 import { fetchNowPlaying } from '../spotify'
-import type { GithubRepo, GithubStats, IntegrationAccount, IntegrationsState, NowPlaying } from '#/lib/types'
+import { fetchSpotifyTop } from '../spotify-top'
+import type { GithubRepo, GithubStats, IntegrationAccount, IntegrationsState, NowPlaying, SpotifyTop } from '#/lib/types'
 
 export const getGithubStats = createServerFn({ method: 'GET' }).handler(async (): Promise<GithubStats | null> => {
   try {
@@ -23,6 +24,14 @@ export const listRepos = createServerFn({ method: 'GET' })
 export const getNowPlaying = createServerFn({ method: 'GET' }).handler(async (): Promise<NowPlaying | null> => {
   try {
     return await fetchNowPlaying()
+  } catch {
+    return null
+  }
+})
+
+export const getSpotifyTop = createServerFn({ method: 'GET' }).handler(async (): Promise<SpotifyTop | null> => {
+  try {
+    return await fetchSpotifyTop()
   } catch {
     return null
   }
@@ -46,26 +55,31 @@ const toAccount = (r: IntegrationRow): IntegrationAccount => ({
   connectedAt: r.created_at,
 })
 
-export const adminIntegrations = createServerFn({ method: 'GET' })
-  .middleware([adminOnly])
-  .handler(async (): Promise<IntegrationsState> => {
-    const { results } = await env.DB.prepare(
-      'SELECT id, provider, login, name, avatar_url, created_at FROM integrations ORDER BY created_at',
-    ).all<IntegrationRow>()
-    const accounts = results.map(toAccount)
-    const github = accounts.filter((a) => a.provider === 'github')
-    return {
-      github: {
-        configured: !!(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
-        accounts: github,
-        usingEnvToken: !github.length && (await githubAccounts()).length > 0,
-      },
-      spotify: {
-        configured: !!(env.SPOTIFY_CLIENT_ID && env.SPOTIFY_CLIENT_SECRET),
-        account: accounts.find((a) => a.provider === 'spotify') ?? null,
-      },
-    }
-  })
+export async function integrationsState(): Promise<IntegrationsState> {
+  const { results } = await env.DB.prepare(
+    'SELECT id, provider, login, name, avatar_url, created_at FROM integrations ORDER BY created_at',
+  ).all<IntegrationRow>()
+  const accounts = results.map(toAccount)
+  const github = accounts.filter((a) => a.provider === 'github')
+  return {
+    github: {
+      configured: !!(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
+      accounts: github,
+      usingEnvToken: !github.length && (await githubAccounts()).length > 0,
+    },
+    spotify: {
+      configured: !!(env.SPOTIFY_CLIENT_ID && env.SPOTIFY_CLIENT_SECRET),
+      account: accounts.find((a) => a.provider === 'spotify') ?? null,
+    },
+  }
+}
+
+export async function clearIntegrationCache() {
+  await Promise.all(Object.values(CACHE_KEYS).map((k) => env.BLOG_KV.delete(k)))
+  return { ok: true }
+}
+
+export const adminIntegrations = createServerFn({ method: 'GET' }).middleware([adminOnly]).handler(integrationsState)
 
 export const adminDisconnectIntegration = createServerFn({ method: 'POST' })
   .middleware([adminOnly])

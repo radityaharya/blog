@@ -3,7 +3,7 @@ import { CACHE_KEYS, cached } from './cache'
 import { env } from './env'
 import type { NowPlaying } from '#/lib/types'
 
-export const SPOTIFY_SCOPE = 'user-read-currently-playing user-read-recently-played'
+export const SPOTIFY_SCOPE = 'user-read-currently-playing user-read-recently-played user-top-read'
 
 interface SpotifyRow {
   id: string
@@ -64,11 +64,11 @@ export async function connectSpotify(code: string, redirectUri: string) {
       Date.now(),
     ),
   ])
-  await env.BLOG_KV.delete(CACHE_KEYS.spotifyNow)
+  await Promise.all([env.BLOG_KV.delete(CACHE_KEYS.spotifyNow), env.BLOG_KV.delete(CACHE_KEYS.spotifyTop)])
   return me.display_name ?? me.id
 }
 
-async function accessToken(): Promise<string | null> {
+export async function spotifyAccessToken(): Promise<string | null> {
   const row = await env.DB.prepare(
     "SELECT id, access_token, refresh_token, expires_at FROM integrations WHERE provider = 'spotify' LIMIT 1",
   ).first<SpotifyRow>()
@@ -101,7 +101,7 @@ const toNowPlaying = (t: Track, isPlaying: boolean): NowPlaying => ({
 export async function fetchNowPlaying(): Promise<NowPlaying | null> {
   if (!env.SPOTIFY_CLIENT_ID || !env.SPOTIFY_CLIENT_SECRET) return null
   return cached(CACHE_KEYS.spotifyNow, 20, async () => {
-    const token = await accessToken()
+    const token = await spotifyAccessToken()
     if (!token) return null
     const headers = { Authorization: `Bearer ${token}` }
 

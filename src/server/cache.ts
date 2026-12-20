@@ -18,5 +18,6 @@ export const CACHE_KEYS = {
   ghStats: 'v4:gh:stats:1',
   ghRepos: 'v4:gh:repos:3',
   spotifyNow: 'v4:spotify:now',
+  spotifyTop: 'v4:spotify:top:1',
   spotifyToken: 'v4:spotify:token',
 } as const
