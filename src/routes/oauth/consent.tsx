@@ -1,8 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { Check, ShieldCheck, X } from 'lucide-react'
+import { useState } from 'react'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
+import { Switch } from '#/components/ui/switch'
 import { errorMessage } from '#/components/admin/utils'
 import { authClient } from '#/lib/auth-client'
 
@@ -12,6 +14,9 @@ const SCOPE_COPY: Record<string, string> = {
   openid: 'Identify you',
   offline_access: 'Stay connected without asking again',
 }
+
+// Scopes the user can switch off. They start on. mcp:read stays fixed: /mcp rejects a token without it.
+const OPTIONAL_SCOPES = new Set(['mcp:write'])
 
 export const Route = createFileRoute('/oauth/consent')({
   // Keep the signed authorization params in the URL: the auth client attaches them to the consent POST.
@@ -32,6 +37,14 @@ interface PublicClient {
 function Consent() {
   const { client_id: clientId, scope } = Route.useSearch()
   const scopes = (scope ?? '').split(' ').filter(Boolean)
+  const [off, setOff] = useState<ReadonlySet<string>>(new Set())
+  const toggle = (s: string, on: boolean) =>
+    setOff((prev) => {
+      const next = new Set(prev)
+      if (on) next.delete(s)
+      else next.add(s)
+      return next
+    })
 
   // The name comes from the server's record of the client, never from the URL.
   const client = useQuery({
@@ -46,7 +59,9 @@ function Consent() {
 
   const decide = useMutation({
     mutationFn: async (accept: boolean) => {
-      const res = await authClient.$fetch<{ url?: string }>('/oauth2/consent', { method: 'POST', body: { accept } })
+      // Send the accepted subset. The server rejects any scope the client did not ask for.
+      const body = accept ? { accept, scope: scopes.filter((s) => !off.has(s)).join(' ') } : { accept }
+      const res = await authClient.$fetch<{ url?: string }>('/oauth2/consent', { method: 'POST', body })
       if (res.error) throw new Error(res.error.message || 'Could not complete authorization')
       if (!res.data?.url) throw new Error('No redirect returned')
       return res.data.url
@@ -70,14 +85,30 @@ function Consent() {
 
         {scopes.length ? (
           <ul className="mt-4 flex flex-col gap-2">
-            {scopes.map((s) => (
-              <li key={s} className="flex items-start gap-2 text-sm">
-                <Check className="mt-0.5 size-4 shrink-0 text-brand-text" aria-hidden="true" />
-                <span>
-                  {SCOPE_COPY[s] ?? s} <Badge className="ml-1 font-mono">{s}</Badge>
-                </span>
-              </li>
-            ))}
+            {scopes.map((s) =>
+              OPTIONAL_SCOPES.has(s) ? (
+                <li key={s}>
+                  <label className="flex cursor-pointer items-start gap-2 text-sm">
+                    <Switch
+                      className="mt-px"
+                      checked={!off.has(s)}
+                      onCheckedChange={(on) => toggle(s, on)}
+                      aria-label={SCOPE_COPY[s] ?? s}
+                    />
+                    <span>
+                      {SCOPE_COPY[s] ?? s} <Badge className="ml-1 font-mono">{s}</Badge>
+                    </span>
+                  </label>
+                </li>
+              ) : (
+                <li key={s} className="flex items-start gap-2 text-sm">
+                  <Check className="mt-0.5 size-4 shrink-0 text-brand-text" aria-hidden="true" />
+                  <span>
+                    {SCOPE_COPY[s] ?? s} <Badge className="ml-1 font-mono">{s}</Badge>
+                  </span>
+                </li>
+              ),
+            )}
           </ul>
         ) : null}
 
