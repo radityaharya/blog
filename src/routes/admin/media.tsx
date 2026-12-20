@@ -335,7 +335,7 @@ function AdminMedia() {
                 aria-pressed={active}
                 onClick={() => setFilter(chip.key)}
                 className={cn( 'pressable inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold ',
-                  active ? 'bg-muted text-ink' : 'bg-surface text-text-2 hover:bg-surface-2 hover:text-text',
+                  active ? 'bg-muted text-foreground' : 'bg-surface text-text-2 hover:bg-surface-2 hover:text-text',
                 )}
               >
                 {chip.label}

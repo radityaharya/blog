@@ -21,6 +21,7 @@ export interface SaveProjectInput {
   repo?: string | null
   url?: string | null
   description?: string | null
+  body?: string
   coverKey?: string | null
   featured?: boolean
   hidden?: boolean
@@ -140,6 +141,8 @@ function ProjectForm({
       const sameRepo = !!project?.repo && project.repo.toLowerCase() === (data.repo ?? '').toLowerCase()
       const nextProject: Project = {
         id: data.id ?? newId(),
+        slug: project?.slug ?? '',
+        body: data.body ?? '',
         name: data.name,
         repo: data.repo ?? null,
         url: data.url ?? repoMeta?.url ?? (sameRepo ? project?.url ?? null : null),
@@ -186,6 +189,7 @@ function ProjectForm({
       repo: project?.repo ?? '',
       url: project?.url ?? '',
       description: project?.description ?? '',
+      body: project?.body ?? '',
       coverKey: project?.coverKey ?? '',
       featured: project?.featured ?? false,
       hidden: project?.hidden ?? false,
@@ -203,6 +207,7 @@ function ProjectForm({
         repo: value.repo.trim() || null,
         url: value.url.trim() || null,
         description: value.description.trim() || null,
+        body: value.body,
         coverKey: value.coverKey.trim() || null,
         featured: value.featured,
         hidden: value.hidden,
@@ -375,6 +380,30 @@ function ProjectForm({
                               {error}
                             </p>
                           ) : null}
+                        </div>
+                      )
+                    }}
+                  </form.Field>
+
+                  <form.Field name="body">
+                    {(field) => {
+                      const id = `${uid}-body`
+                      return (
+                        <div className="flex flex-col gap-1.5">
+                          <label htmlFor={id} className="text-xs font-semibold text-text-2">
+                            Case study <span className="font-normal text-text-3">(optional, markdown)</span>
+                          </label>
+                          <Textarea
+                            id={id}
+                            rows={8}
+                            value={field.state.value}
+                            onChange={(e) => field.handleChange(e.target.value)}
+                            onBlur={field.handleBlur}
+                            maxLength={50000}
+                            className="font-mono text-[13px]"
+                            placeholder={'## The problem\n\nWhat was painful.\n\n## The approach\n\nWhat you did about it.'}
+                          />
+                          <p className="text-xs text-text-3">Each ## heading becomes a section on the project page.</p>
                         </div>
                       )
                     }}

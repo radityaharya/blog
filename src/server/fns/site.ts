@@ -5,7 +5,7 @@ import { env } from '../env'
 import { adminOnly } from '../auth'
 import { renderMarkdown, slugify } from '../markdown'
 import { mediaUrl } from '../media-url'
-import type { DashboardStats, MediaItem, Page, Project, SiteSettings } from '#/lib/types'
+import type { AboutContent, AboutPageData, DashboardStats, MediaItem, Page, Project, ProjectDetail, SiteSettings } from '#/lib/types'
 import { fetchRepos } from '../github'
 
 // ───────────────────────────── settings ─────────────────────────────
@@ -16,6 +16,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   heroTitle: 'I build things for the web and automate the boring parts.',
   heroBody:
     "I'm Raditya, a software engineer from Indonesia. I write about web development, self-hosting, Cloudflare, and whatever I'm tinkering with lately.",
+  heroPrimaryCta: { label: 'See my work', href: '/projects' },
+  heroSecondaryCta: { label: 'About me', href: '/about' },
   location: 'Indonesia',
   email: 'contact@radityaharya.com',
   socials: [
@@ -34,29 +36,159 @@ async function readSettings(): Promise<SiteSettings> {
 
 export const getSettings = createServerFn({ method: 'GET' }).handler(readSettings)
 
-const settingsInput = z.object({
-  name: z.string().min(1).max(100),
-  tagline: z.string().max(200),
-  heroTitle: z.string().max(300),
-  heroBody: z.string().max(2000),
-  location: z.string().max(100),
-  email: z.string().max(200),
-  socials: z.array(z.object({ label: z.string().max(40), href: z.string().max(300) })).max(12),
-  now: z.string().max(5000),
-  blogEnabled: z.boolean().default(false),
+const cta = (what: string) =>
+  z
+    .object({
+      label: z.string().max(60).describe('Button text. An empty label hides the button.'),
+      href: z.string().max(300).describe('Link target: a site path like "/projects" or a full https URL.'),
+    })
+    .describe(what)
+
+export const settingsInput = z.object({
+  name: z.string().min(1).max(100).describe('Your name, shown in the nav, footer and page titles.'),
+  tagline: z.string().max(200).describe('Short job title or tagline, e.g. "Software engineer".'),
+  heroTitle: z.string().max(300).describe('Home page headline.'),
+  heroBody: z.string().max(2000).describe('Home page paragraph under the headline.'),
+  heroPrimaryCta: cta('Primary (filled) hero button on the home page.'),
+  heroSecondaryCta: cta('Secondary (outlined) hero button on the home page.'),
+  location: z.string().max(100).describe('Where you are based, e.g. "Indonesia".'),
+  email: z.string().max(200).describe('Public contact email used by the contact page.'),
+  socials: z
+    .array(
+      z.object({
+        label: z.string().max(40).describe('Network name, e.g. "GitHub".'),
+        href: z.string().max(300).describe('Full profile URL.'),
+      }),
+    )
+    .max(12)
+    .describe('Social links, in display order. Replaces the whole list.'),
+  now: z.string().max(5000).describe('The "now" blurb (what you are up to). Markdown allowed.'),
+  blogEnabled: z.boolean().default(false).describe('Show the blog (list, posts, tags, RSS) on the public site.'),
 })
+
+export const readSiteSettings = readSettings
+
+export async function saveSettings(data: z.output<typeof settingsInput>) {
+  await env.DB.prepare(
+    "INSERT INTO settings (key, value) VALUES ('site', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+  )
+    .bind(JSON.stringify(data))
+    .run()
+  return data
+}
 
 export const adminSaveSettings = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
   .validator(settingsInput)
-  .handler(async ({ data }) => {
-    await env.DB.prepare(
-      "INSERT INTO settings (key, value) VALUES ('site', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+  .handler(({ data }) => saveSettings(data))
+
+// ───────────────────────────── about ─────────────────────────────
+
+export const DEFAULT_ABOUT: AboutContent = {
+  seoTitle: 'About',
+  seoDescription: 'A software engineer from Indonesia focused on web development and automation.',
+  badge: 'Software engineer',
+  headline: "Hi, I'm Raditya.",
+  intro:
+    "I'm a software engineer from Indonesia focused on web development and automation. I enjoy building efficient solutions and sharing what I learn through writing and open source.\n\nMy work is robust web applications and automating repetitive tasks. Some people question spending hours automating a five-minute task. I'd rather build systems that scale and maintain themselves.",
+  primaryCta: { label: 'Get in touch', href: '/contact' },
+  secondaryCta: { label: 'See my work', href: '/projects' },
+  facts: [
+    { label: 'Based in', value: 'Indonesia' },
+    { label: 'Stack', value: 'React, TypeScript, Node.js, Python' },
+    { label: 'Hosting', value: 'Cloudflare Workers, Railway, Fly.io' },
+  ],
+  whatTitle: 'What I do',
+  what: [
+    { icon: 'layout', tone: 'aqua', title: 'Web applications', body: 'React and TypeScript front ends with server code that stays out of the way.' },
+    { icon: 'zap', tone: 'brand', title: 'Automation', body: 'Scripts, bots and workflows that take repetitive jobs off your plate.' },
+    { icon: 'server', tone: 'lilac', title: 'Self-hosting', body: 'Docker, tunnels and DNS for services you run yourself.' },
+  ],
+  experienceTitle: 'Experience',
+  experience: [],
+  toolsTitle: 'Tools I reach for',
+  tools: ['React', 'Next.js', 'React Native', 'Astro', 'Node.js', 'TypeScript', 'Tailwind CSS', 'PostgreSQL', 'MongoDB', 'Python', 'Docker', 'Cloudflare Workers'],
+}
+
+export async function readAbout(): Promise<AboutContent> {
+  const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'about'").first<string>('value')
+  return row ? { ...DEFAULT_ABOUT, ...JSON.parse(row) } : DEFAULT_ABOUT
+}
+
+export const getAbout = createServerFn({ method: 'GET' }).handler(async (): Promise<AboutPageData> => {
+  const about = await readAbout()
+  return { ...about, introHtml: (await renderMarkdown(about.intro)).html }
+})
+
+export const adminGetAbout = createServerFn({ method: 'GET' }).middleware([adminOnly]).handler(readAbout)
+
+const link = (what: string) =>
+  z
+    .object({
+      label: z.string().max(60).describe('Button text.'),
+      href: z.string().max(300).describe('Site path like "/contact" or a full https URL.'),
+    })
+    .describe(what)
+
+export const aboutInput = z.object({
+  seoTitle: z.string().max(100).describe('<title> for the About page.'),
+  seoDescription: z.string().max(300).describe('Meta description for the About page.'),
+  badge: z.string().max(80).describe('Small pill above the headline, e.g. "Software engineer".'),
+  headline: z.string().max(200).describe('Main About headline.'),
+  intro: z.string().max(10_000).describe('Intro text as markdown. Separate paragraphs with a blank line.'),
+  primaryCta: link('Primary (filled) button under the intro.'),
+  secondaryCta: link('Secondary (outlined) button under the intro.'),
+  facts: z
+    .array(
+      z.object({
+        label: z.string().max(40).describe('Fact name, e.g. "Based in".'),
+        value: z.string().max(300).describe('Fact value, e.g. "Indonesia".'),
+      }),
     )
-      .bind(JSON.stringify(data))
-      .run()
-    return data
-  })
+    .max(12)
+    .describe('Quick facts list beside the intro. Replaces the whole list.'),
+  whatTitle: z.string().max(100).describe('Heading of the "what I do" section.'),
+  what: z
+    .array(
+      z.object({
+        icon: z
+          .enum(['layout', 'server', 'zap', 'smartphone', 'code', 'cloud', 'terminal', 'database'])
+          .describe('Lucide icon name.'),
+        tone: z.enum(['aqua', 'brand', 'lilac', 'peach']).describe('Card accent colour. "brand" is the lime accent; use at most two tones per page.'),
+        title: z.string().max(80).describe('Card title.'),
+        body: z.string().max(400).describe('Card text.'),
+      }),
+    )
+    .max(6)
+    .describe('"What I do" cards (max 6). Replaces the whole list.'),
+  experienceTitle: z.string().max(100).describe('Heading of the experience section.'),
+  experience: z
+    .array(
+      z.object({
+        period: z.string().max(60).describe('Date range, e.g. "2022 – now".'),
+        role: z.string().max(120).describe('Job title.'),
+        org: z.string().max(120).describe('Company or organisation.'),
+      }),
+    )
+    .max(20)
+    .describe('Work history, newest first. Replaces the whole list.'),
+  toolsTitle: z.string().max(100).describe('Heading of the tools section.'),
+  tools: z.array(z.string().max(60)).max(60).describe('Tool and technology names. Replaces the whole list.'),
+})
+
+export async function saveAbout(data: z.output<typeof aboutInput>) {
+  await env.DB.prepare(
+    "INSERT INTO settings (key, value) VALUES ('about', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+  )
+    .bind(JSON.stringify(data))
+    .run()
+  return data
+}
+
+export const adminSaveAbout = createServerFn({ method: 'POST' })
+  .middleware([adminOnly])
+  .validator(aboutInput)
+  .handler(({ data }) => saveAbout(data))
 
 // ───────────────────────────── pages ─────────────────────────────
 
@@ -95,56 +227,67 @@ export const listNavPages = createServerFn({ method: 'GET' }).handler(async () =
   return results
 })
 
-export const adminListPages = createServerFn({ method: 'GET' })
-  .middleware([adminOnly])
-  .handler(async () => {
-    const { results } = await env.DB.prepare('SELECT * FROM pages ORDER BY nav_order, title').all<PageRow>()
-    return results.map(toPage)
-  })
+export async function listPagesAdmin() {
+  const { results } = await env.DB.prepare('SELECT * FROM pages ORDER BY nav_order, title').all<PageRow>()
+  return results.map(toPage)
+}
+
+export async function getPageRaw(slug: string): Promise<Page> {
+  const row = await env.DB.prepare('SELECT * FROM pages WHERE slug = ?').bind(slug).first<PageRow>()
+  if (!row) throw notFound()
+  return toPage(row)
+}
+
+export const pageInput = z.object({
+  originalSlug: z.string().optional().describe('Current slug of an existing page. Pass it together with a new `slug` to rename the page.'),
+  slug: z.string().min(1).max(100).describe('URL slug, e.g. "contact" serves /contact. Lowercased and cleaned automatically.'),
+  title: z.string().min(1).max(200).describe('Page title.'),
+  body: z.string().max(500_000).describe('Page content as markdown.'),
+  seoDescription: z.string().max(300).nullable().optional().describe('Meta description for search results. Null clears it.'),
+  showInNav: z.boolean().default(false).describe('Add a link to this page in the site navigation.'),
+  navOrder: z.number().int().default(0).describe('Position in the navigation; lower numbers come first.'),
+})
+
+export async function savePage(data: z.output<typeof pageInput>) {
+  const slug = slugify(data.slug)
+  const now = Date.now()
+  const stmts = []
+  if (data.originalSlug && data.originalSlug !== slug) {
+    stmts.push(env.DB.prepare('DELETE FROM pages WHERE slug = ?').bind(data.originalSlug))
+  }
+  stmts.push(
+    env.DB.prepare(
+      `INSERT INTO pages (slug, title, body, seo_description, show_in_nav, nav_order, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+       ON CONFLICT (slug) DO UPDATE SET title = ?2, body = ?3, seo_description = ?4, show_in_nav = ?5, nav_order = ?6, updated_at = ?7`,
+    ).bind(slug, data.title, data.body, data.seoDescription ?? null, data.showInNav ? 1 : 0, data.navOrder, now),
+  )
+  await env.DB.batch(stmts)
+  return { slug }
+}
+
+export async function deletePage(slug: string) {
+  await env.DB.prepare('DELETE FROM pages WHERE slug = ?').bind(slug).run()
+  return { ok: true }
+}
+
+export const adminListPages = createServerFn({ method: 'GET' }).middleware([adminOnly]).handler(listPagesAdmin)
 
 export const adminSavePage = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
-  .validator(
-    z.object({
-      originalSlug: z.string().optional(),
-      slug: z.string().min(1).max(100),
-      title: z.string().min(1).max(200),
-      body: z.string().max(500_000),
-      seoDescription: z.string().max(300).nullable().optional(),
-      showInNav: z.boolean().default(false),
-      navOrder: z.number().int().default(0),
-    }),
-  )
-  .handler(async ({ data }) => {
-    const slug = slugify(data.slug)
-    const now = Date.now()
-    const stmts = []
-    if (data.originalSlug && data.originalSlug !== slug) {
-      stmts.push(env.DB.prepare('DELETE FROM pages WHERE slug = ?').bind(data.originalSlug))
-    }
-    stmts.push(
-      env.DB.prepare(
-        `INSERT INTO pages (slug, title, body, seo_description, show_in_nav, nav_order, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-         ON CONFLICT (slug) DO UPDATE SET title = ?2, body = ?3, seo_description = ?4, show_in_nav = ?5, nav_order = ?6, updated_at = ?7`,
-      ).bind(slug, data.title, data.body, data.seoDescription ?? null, data.showInNav ? 1 : 0, data.navOrder, now),
-    )
-    await env.DB.batch(stmts)
-    return { slug }
-  })
+  .validator(pageInput)
+  .handler(({ data }) => savePage(data))
 
 export const adminDeletePage = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
   .validator(z.object({ slug: z.string() }))
-  .handler(async ({ data }) => {
-    await env.DB.prepare('DELETE FROM pages WHERE slug = ?').bind(data.slug).run()
-    return { ok: true }
-  })
+  .handler(({ data }) => deletePage(data.slug))
 
 // ───────────────────────────── projects ─────────────────────────────
 
 interface ProjectRow {
   id: string
   name: string
+  body: string
   repo: string | null
   url: string | null
   description: string | null
@@ -155,7 +298,9 @@ interface ProjectRow {
 }
 const toProject = (r: ProjectRow): Project => ({
   id: r.id,
+  slug: slugify(r.name) || r.id,
   name: r.name,
+  body: r.body ?? '',
   repo: r.repo,
   url: r.url,
   description: r.description,
@@ -166,7 +311,7 @@ const toProject = (r: ProjectRow): Project => ({
   sortOrder: r.sort_order,
 })
 
-async function projectsMerged(includeHidden: boolean): Promise<Project[]> {
+export async function projectsMerged(includeHidden: boolean): Promise<Project[]> {
   const [{ results }, repos] = await Promise.all([
     env.DB.prepare(
       `SELECT * FROM projects ${includeHidden ? '' : 'WHERE hidden = 0'} ORDER BY featured DESC, sort_order, name`,
@@ -192,67 +337,117 @@ async function projectsMerged(includeHidden: boolean): Promise<Project[]> {
 
 export const listProjects = createServerFn({ method: 'GET' }).handler(() => projectsMerged(false))
 
+export const getProject = createServerFn({ method: 'GET' })
+  .validator(z.object({ slug: z.string() }))
+  .handler(async ({ data }): Promise<ProjectDetail> => {
+    const list = await projectsMerged(false)
+    const i = list.findIndex((p) => p.slug === data.slug)
+    if (i < 0) throw notFound()
+    const project = list[i]!
+    const [intro, ...rest] = project.body.split(/^## +/m)
+    const chunks = [
+      ...(intro?.trim() ? [{ title: null as string | null, md: intro }] : []),
+      ...rest.map((chunk) => {
+        const [title = '', ...lines] = chunk.split('\n')
+        return { title: title.trim() as string | null, md: lines.join('\n') }
+      }),
+    ]
+    const sections = await Promise.all(
+      chunks.map(async (c) => ({ title: c.title, html: (await renderMarkdown(c.md)).html })),
+    )
+    const nextProject = list.length > 1 ? list[(i + 1) % list.length]! : null
+    const repo = project.repo
+    return {
+      ...project,
+      sections,
+      next: nextProject ? { slug: nextProject.slug, name: nextProject.name } : null,
+      githubUrl: repo ? (/^https?:\/\//i.test(repo) ? repo : `https://github.com/${repo.includes('/') ? repo : `${env.GITHUB_USERNAME}/${repo}`}`) : null,
+    }
+  })
+
 export const adminListProjects = createServerFn({ method: 'GET' })
   .middleware([adminOnly])
   .handler(() => projectsMerged(true))
 
+export const projectInput = z.object({
+  id: z.string().optional().describe('Project id. Omit to create; pass an existing id to overwrite that project.'),
+  name: z.string().min(1).max(120).describe('Project name. The URL slug (/projects/<slug>) is made from it.'),
+  repo: z
+    .string()
+    .max(120)
+    .nullable()
+    .optional()
+    .describe('GitHub repo name, e.g. "blog", or "owner/blog". When set, stars, language, topics and a missing description or url are pulled from GitHub.'),
+  url: z.string().max(500).nullable().optional().describe('Live site or demo URL. Falls back to the GitHub homepage field.'),
+  description: z.string().max(1000).nullable().optional().describe('One or two sentences shown on the project card. Falls back to the GitHub description.'),
+  body: z
+    .string()
+    .max(50_000)
+    .default('')
+    .describe('Case study as markdown. Text before the first heading is the intro; each "## Heading" starts a titled section on the project page.'),
+  coverKey: z.string().nullable().optional().describe('Media `key` of the cover image (from list_media or upload_media). Null removes it.'),
+  featured: z.boolean().default(false).describe('Show first in project lists.'),
+  hidden: z.boolean().default(false).describe('Hide the project from the public site without deleting it.'),
+  sortOrder: z.number().int().default(0).describe('Manual position; lower numbers come first. reorder_projects sets this for you.'),
+})
+
+export async function getProjectRow(idOrSlug: string): Promise<Project> {
+  const { results } = await env.DB.prepare('SELECT * FROM projects').all<ProjectRow>()
+  const row = results.find((r) => r.id === idOrSlug) ?? results.find((r) => toProject(r).slug === idOrSlug)
+  if (!row) throw new Error(`No project with id or slug "${idOrSlug}"`)
+  return toProject(row)
+}
+
+export async function saveProject(data: z.output<typeof projectInput>) {
+  const id = data.id ?? crypto.randomUUID()
+  await env.DB.prepare(
+    `INSERT INTO projects (id, name, repo, url, description, cover_key, featured, hidden, sort_order, updated_at, body)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+     ON CONFLICT (id) DO UPDATE SET name = ?2, repo = ?3, url = ?4, description = ?5, cover_key = ?6,
+       featured = ?7, hidden = ?8, sort_order = ?9, updated_at = ?10, body = ?11`,
+  )
+    .bind(
+      id,
+      data.name,
+      data.repo || null,
+      data.url || null,
+      data.description || null,
+      data.coverKey ?? null,
+      data.featured ? 1 : 0,
+      data.hidden ? 1 : 0,
+      data.sortOrder,
+      Date.now(),
+      data.body,
+    )
+    .run()
+  return { id }
+}
+
+export async function deleteProject(id: string) {
+  await env.DB.prepare('DELETE FROM projects WHERE id = ?').bind(id).run()
+  return { ok: true }
+}
+
+export async function reorderProjects(ids: string[]) {
+  if (ids.length)
+    await env.DB.batch(ids.map((id, i) => env.DB.prepare('UPDATE projects SET sort_order = ? WHERE id = ?').bind(i, id)))
+  return { ok: true }
+}
+
 export const adminSaveProject = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
-  .validator(
-    z.object({
-      id: z.string().optional(),
-      name: z.string().min(1).max(120),
-      repo: z.string().max(120).nullable().optional(),
-      url: z.string().max(500).nullable().optional(),
-      description: z.string().max(1000).nullable().optional(),
-      coverKey: z.string().nullable().optional(),
-      featured: z.boolean().default(false),
-      hidden: z.boolean().default(false),
-      sortOrder: z.number().int().default(0),
-    }),
-  )
-  .handler(async ({ data }) => {
-    const id = data.id ?? crypto.randomUUID()
-    await env.DB.prepare(
-      `INSERT INTO projects (id, name, repo, url, description, cover_key, featured, hidden, sort_order, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
-       ON CONFLICT (id) DO UPDATE SET name = ?2, repo = ?3, url = ?4, description = ?5, cover_key = ?6,
-         featured = ?7, hidden = ?8, sort_order = ?9, updated_at = ?10`,
-    )
-      .bind(
-        id,
-        data.name,
-        data.repo || null,
-        data.url || null,
-        data.description || null,
-        data.coverKey ?? null,
-        data.featured ? 1 : 0,
-        data.hidden ? 1 : 0,
-        data.sortOrder,
-        Date.now(),
-      )
-      .run()
-    return { id }
-  })
+  .validator(projectInput)
+  .handler(({ data }) => saveProject(data))
 
 export const adminDeleteProject = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
   .validator(z.object({ id: z.string() }))
-  .handler(async ({ data }) => {
-    await env.DB.prepare('DELETE FROM projects WHERE id = ?').bind(data.id).run()
-    return { ok: true }
-  })
+  .handler(({ data }) => deleteProject(data.id))
 
 export const adminReorderProjects = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
   .validator(z.object({ ids: z.array(z.string()).max(500) }))
-  .handler(async ({ data }) => {
-    if (data.ids.length)
-      await env.DB.batch(
-        data.ids.map((id, i) => env.DB.prepare('UPDATE projects SET sort_order = ? WHERE id = ?').bind(i, id)),
-      )
-    return { ok: true }
-  })
+  .handler(({ data }) => reorderProjects(data.ids))
 
 // ───────────────────────────── media (R2) ─────────────────────────────
 
@@ -278,12 +473,51 @@ const toMedia = (r: MediaRow): MediaItem => ({
   createdAt: r.created_at,
 })
 
-export const adminListMedia = createServerFn({ method: 'GET' })
-  .middleware([adminOnly])
-  .handler(async () => {
-    const { results } = await env.DB.prepare('SELECT * FROM media ORDER BY created_at DESC').all<MediaRow>()
-    return results.map(toMedia)
+export async function listMedia() {
+  const { results } = await env.DB.prepare('SELECT * FROM media ORDER BY created_at DESC').all<MediaRow>()
+  return results.map(toMedia)
+}
+
+export async function storeMedia(
+  file: { name: string; type: string; size: number; body: ReadableStream | ArrayBuffer },
+  meta: { width?: number | null; height?: number | null; alt?: string | null } = {},
+): Promise<MediaItem> {
+  const ext = (file.name.split('.').pop() ?? 'bin').toLowerCase().replace(/[^a-z0-9]/g, '')
+  const base = slugify(file.name.replace(/\.[^.]+$/, '')).slice(0, 60) || 'file'
+  const d = new Date()
+  const key = `uploads/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${base}-${crypto.randomUUID().slice(0, 8)}.${ext}`
+  await env.MEDIA.put(key, file.body, {
+    httpMetadata: { contentType: file.type || 'application/octet-stream', cacheControl: 'public, max-age=31536000, immutable' },
   })
+  const row: MediaRow = {
+    key,
+    filename: file.name,
+    content_type: file.type || 'application/octet-stream',
+    size: file.size,
+    width: meta.width ?? null,
+    height: meta.height ?? null,
+    alt: meta.alt ?? null,
+    created_at: Date.now(),
+  }
+  await env.DB.prepare(
+    'INSERT INTO media (key, filename, content_type, size, width, height, alt, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+  )
+    .bind(row.key, row.filename, row.content_type, row.size, row.width, row.height, row.alt, row.created_at)
+    .run()
+  return toMedia(row)
+}
+
+export async function updateMediaAlt(key: string, alt: string | null) {
+  await env.DB.prepare('UPDATE media SET alt = ? WHERE key = ?').bind(alt, key).run()
+  return { ok: true }
+}
+
+export async function deleteMedia(key: string) {
+  await Promise.all([env.MEDIA.delete(key), env.DB.prepare('DELETE FROM media WHERE key = ?').bind(key).run()])
+  return { ok: true }
+}
+
+export const adminListMedia = createServerFn({ method: 'GET' }).middleware([adminOnly]).handler(listMedia)
 
 export const adminUploadMedia = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
@@ -298,85 +532,69 @@ export const adminUploadMedia = createServerFn({ method: 'POST' })
     }
     return { file, width: num('width'), height: num('height'), alt: (input.get('alt') as string | null) || null }
   })
-  .handler(async ({ data }): Promise<MediaItem> => {
-    const { file } = data
-    const ext = (file.name.split('.').pop() ?? 'bin').toLowerCase().replace(/[^a-z0-9]/g, '')
-    const base = slugify(file.name.replace(/\.[^.]+$/, '')).slice(0, 60) || 'file'
-    const d = new Date()
-    const key = `uploads/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${base}-${crypto.randomUUID().slice(0, 8)}.${ext}`
-    await env.MEDIA.put(key, file.stream(), {
-      httpMetadata: { contentType: file.type || 'application/octet-stream', cacheControl: 'public, max-age=31536000, immutable' },
-    })
-    const row: MediaRow = {
-      key,
-      filename: file.name,
-      content_type: file.type || 'application/octet-stream',
-      size: file.size,
-      width: data.width,
-      height: data.height,
-      alt: data.alt,
-      created_at: Date.now(),
-    }
-    await env.DB.prepare(
-      'INSERT INTO media (key, filename, content_type, size, width, height, alt, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    )
-      .bind(row.key, row.filename, row.content_type, row.size, row.width, row.height, row.alt, row.created_at)
-      .run()
-    return toMedia(row)
-  })
+  .handler(({ data }): Promise<MediaItem> =>
+    storeMedia({ name: data.file.name, type: data.file.type, size: data.file.size, body: data.file.stream() }, data),
+  )
 
 export const adminUpdateMedia = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
   .validator(z.object({ key: z.string(), alt: z.string().max(500).nullable() }))
-  .handler(async ({ data }) => {
-    await env.DB.prepare('UPDATE media SET alt = ? WHERE key = ?').bind(data.alt, data.key).run()
-    return { ok: true }
-  })
+  .handler(({ data }) => updateMediaAlt(data.key, data.alt))
 
 export const adminDeleteMedia = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
   .validator(z.object({ key: z.string() }))
-  .handler(async ({ data }) => {
-    await Promise.all([env.MEDIA.delete(data.key), env.DB.prepare('DELETE FROM media WHERE key = ?').bind(data.key).run()])
-    return { ok: true }
-  })
+  .handler(({ data }) => deleteMedia(data.key))
 
 // ───────────────────────────── dashboard ─────────────────────────────
 
-export const adminDashboard = createServerFn({ method: 'GET' })
-  .middleware([adminOnly])
-  .handler(async (): Promise<DashboardStats> => {
-    const [counts, top] = await env.DB.batch([
-      env.DB.prepare(`SELECT
-        (SELECT COUNT(*) FROM posts WHERE status = 'published') AS published,
-        (SELECT COUNT(*) FROM posts WHERE status = 'draft') AS draft,
-        (SELECT COUNT(*) FROM pages) AS pages,
-        (SELECT COUNT(*) FROM projects) AS projects,
-        (SELECT COUNT(*) FROM media) AS media,
-        (SELECT COALESCE(SUM(count), 0) FROM likes) AS likes,
-        (SELECT COALESCE(SUM(count), 0) FROM views) AS views`),
-      env.DB.prepare(`SELECT p.slug, p.title, COALESCE(v.count, 0) AS views, COALESCE(l.count, 0) AS likes
-        FROM posts p LEFT JOIN views v ON v.slug = p.slug LEFT JOIN likes l ON l.slug = p.slug
-        WHERE p.status = 'published' ORDER BY views DESC, likes DESC LIMIT 6`),
-    ])
-    const c = counts.results[0] as Record<string, number>
-    return {
-      posts: { published: c.published, draft: c.draft },
-      pages: c.pages,
-      projects: c.projects,
-      media: c.media,
-      likes: c.likes,
-      views: c.views,
-      topPosts: top.results as DashboardStats['topPosts'],
-    }
-  })
+export async function dashboardStats(): Promise<DashboardStats> {
+  const [counts, top] = await env.DB.batch([
+    env.DB.prepare(`SELECT
+      (SELECT COUNT(*) FROM posts WHERE status = 'published') AS published,
+      (SELECT COUNT(*) FROM posts WHERE status = 'draft') AS draft,
+      (SELECT COUNT(*) FROM pages) AS pages,
+      (SELECT COUNT(*) FROM projects) AS projects,
+      (SELECT COUNT(*) FROM media) AS media,
+      (SELECT COALESCE(SUM(count), 0) FROM likes) AS likes,
+      (SELECT COALESCE(SUM(count), 0) FROM views) AS views`),
+    env.DB.prepare(`SELECT p.slug, p.title, COALESCE(v.count, 0) AS views, COALESCE(l.count, 0) AS likes
+      FROM posts p LEFT JOIN views v ON v.slug = p.slug LEFT JOIN likes l ON l.slug = p.slug
+      WHERE p.status = 'published' ORDER BY views DESC, likes DESC LIMIT 6`),
+  ])
+  const c = counts.results[0] as Record<string, number>
+  return {
+    posts: { published: c.published, draft: c.draft },
+    pages: c.pages,
+    projects: c.projects,
+    media: c.media,
+    likes: c.likes,
+    views: c.views,
+    topPosts: top.results as DashboardStats['topPosts'],
+  }
+}
+
+export const adminDashboard = createServerFn({ method: 'GET' }).middleware([adminOnly]).handler(dashboardStats)
 
 // Raw page (markdown body) for the admin editor.
 export const adminGetPage = createServerFn({ method: 'GET' })
   .middleware([adminOnly])
   .validator(z.object({ slug: z.string() }))
-  .handler(async ({ data }): Promise<Page> => {
-    const row = await env.DB.prepare('SELECT * FROM pages WHERE slug = ?').bind(data.slug).first<PageRow>()
-    if (!row) throw notFound()
-    return toPage(row)
-  })
+  .handler(({ data }) => getPageRaw(data.slug))
+
+// ───────────────────────────── helpers for the MCP server ─────────────────────────────
+
+export async function getMediaItem(key: string): Promise<MediaItem> {
+  const row = await env.DB.prepare('SELECT * FROM media WHERE key = ?').bind(key).first<MediaRow>()
+  if (!row) throw new Error(`No media with key "${key}"`)
+  return toMedia(row)
+}
+
+/** Every tag with the number of posts using it, drafts included. */
+export async function listAllTags() {
+  const { results } = await env.DB.prepare(
+    `SELECT t.slug, t.name, COUNT(pt.post_id) AS count FROM tags t
+     LEFT JOIN post_tags pt ON pt.tag_slug = t.slug GROUP BY t.slug ORDER BY count DESC, t.name`,
+  ).all<{ slug: string; name: string; count: number }>()
+  return results
+}

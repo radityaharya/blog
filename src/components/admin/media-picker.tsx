@@ -107,7 +107,7 @@ export function MediaPickerDialog({
                         <FileText className="size-8 text-text-2" />
                       )}
                       {active ? (
-                        <span className="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full border border-foreground bg-muted text-ink ">
+                        <span className="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full border border-foreground bg-muted text-foreground ">
                           <Check className="size-3.5" />
                         </span>
                       ) : null}

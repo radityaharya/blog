@@ -96,7 +96,7 @@ function ModeButton({
       onClick={onClick}
       className={cn( 'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm border px-2 text-xs font-semibold transition-colors [&_svg]:size-3.5',
         active
-          ? 'border-border bg-muted text-ink '
+          ? 'border-border bg-muted text-foreground '
           : 'border-transparent text-text-2 hover:bg-surface hover:text-text',
       )}
     >

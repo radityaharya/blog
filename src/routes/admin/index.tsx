@@ -101,13 +101,13 @@ function AdminDashboard() {
         {tiles.map((tile) => {
           const Icon = tile.icon
           return (
-            <div key={tile.label} title={tile.title} className={`tile ${tile.bg} flex flex-col gap-2 rounded-lg p-4`}>
+            <div key={tile.label} title={tile.title} className={`tile ${tile.bg} flex flex-col gap-2 rounded-lg p-4 text-[#16140f]`}>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-ink/80">{tile.label}</span>
-                <Icon className="size-4 shrink-0 text-ink/70" aria-hidden="true" />
+                <span className="text-sm font-semibold opacity-80">{tile.label}</span>
+                <Icon className="size-4 shrink-0 opacity-70" aria-hidden="true" />
               </div>
               <span className="font-mono text-3xl leading-none font-semibold">{tile.value}</span>
-              <span className="text-xs font-semibold text-ink/70">{tile.note}</span>
+              <span className="text-xs font-semibold opacity-70">{tile.note}</span>
             </div>
           )
         })}

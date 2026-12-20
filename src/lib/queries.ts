@@ -14,12 +14,15 @@ import {
   adminListMedia,
   adminListPages,
   adminListProjects,
+  getAbout,
+  adminGetAbout,
   getPage,
+  getProject,
   getSettings,
   listNavPages,
   listProjects,
 } from '#/server/fns/site'
-import { adminIntegrations, getGithubStats, getNowPlaying, listRepos } from '#/server/fns/github'
+import { adminIntegrations, getGithubStats, getNowPlaying, getSpotifyTop, listRepos } from '#/server/fns/github'
 import { getAuthState } from '#/server/auth'
 
 /**
@@ -63,8 +66,17 @@ export const postQuery = (slug: string, preview = false) =>
 export const pageQuery = (slug: string) =>
   queryOptions({ queryKey: [...qk.content, 'page', slug], queryFn: () => getPage({ data: { slug } }) })
 
+export const aboutQuery = () =>
+  queryOptions({ queryKey: [...qk.content, 'about'], queryFn: () => getAbout(), staleTime: 10 * MIN })
+
+export const adminAboutQuery = () =>
+  queryOptions({ queryKey: [...qk.admin, 'about'], queryFn: () => adminGetAbout() })
+
 export const projectsQuery = () =>
   queryOptions({ queryKey: [...qk.content, 'projects'], queryFn: () => listProjects(), staleTime: 10 * MIN })
+
+export const projectQuery = (slug: string) =>
+  queryOptions({ queryKey: [...qk.content, 'project', slug], queryFn: () => getProject({ data: { slug } }) })
 
 export const reposQuery = () =>
   queryOptions({ queryKey: [...qk.admin, 'repos'], queryFn: () => listRepos(), staleTime: 30 * MIN })
@@ -80,6 +92,9 @@ export const nowPlayingQuery = () =>
     refetchInterval: 60_000,
     refetchOnWindowFocus: true,
   })
+
+export const spotifyTopQuery = () =>
+  queryOptions({ queryKey: ['spotify', 'top'], queryFn: () => getSpotifyTop(), staleTime: 60 * MIN })
 
 // ───────────── admin ─────────────
 export const authQuery = () =>

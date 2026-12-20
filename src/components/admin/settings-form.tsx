@@ -59,6 +59,10 @@ function snapshot(values: SiteSettings) {
     values.tagline,
     values.heroTitle,
     values.heroBody,
+    values.heroPrimaryCta.label,
+    values.heroPrimaryCta.href,
+    values.heroSecondaryCta.label,
+    values.heroSecondaryCta.href,
     values.location,
     values.email,
     values.now,
@@ -139,6 +143,8 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
       tagline: value.tagline.trim(),
       heroTitle: value.heroTitle.trim(),
       heroBody: value.heroBody.trim(),
+      heroPrimaryCta: { label: value.heroPrimaryCta.label.trim(), href: value.heroPrimaryCta.href.trim() },
+      heroSecondaryCta: { label: value.heroSecondaryCta.label.trim(), href: value.heroSecondaryCta.href.trim() },
       location: value.location.trim(),
       email: value.email.trim(),
       socials: value.socials.map((social) => ({ label: social.label.trim(), href: social.href.trim() })),
@@ -333,6 +339,35 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
                   )
                 }}
               </form.Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {(
+                  [
+                    ['heroPrimaryCta', 'label', 'Primary button label', 'See my work'],
+                    ['heroPrimaryCta', 'href', 'Primary button link', '/projects or https://…'],
+                    ['heroSecondaryCta', 'label', 'Secondary button label', 'About me'],
+                    ['heroSecondaryCta', 'href', 'Secondary button link', '/about or https://…'],
+                  ] as const
+                ).map(([group, key, label, placeholder]) => (
+                  <form.Field key={`${group}.${key}`} name={`${group}.${key}`}>
+                    {(field) => {
+                      const id = `${uid}-${group}-${key}`
+                      return (
+                        <FieldRow label={label} htmlFor={id} hint={key === 'label' ? `${field.state.value.length}/60` : undefined}>
+                          <Input
+                            id={id}
+                            value={field.state.value}
+                            onChange={(e) => field.handleChange(e.target.value)}
+                            onBlur={field.handleBlur}
+                            maxLength={key === 'label' ? 60 : 300}
+                            placeholder={placeholder}
+                          />
+                        </FieldRow>
+                      )
+                    }}
+                  </form.Field>
+                ))}
+              </div>
+              <p className="-mt-2 text-xs font-semibold text-text-3">Leave a button label empty to hide that button.</p>
             </div>
           </section>
 
@@ -706,6 +741,18 @@ function HeroPreview({ values }: { values: SiteSettings }) {
         <p className="mt-3 line-clamp-4 text-sm leading-relaxed text-[#2e3a10]">
           {values.heroBody.trim() || 'Your hero body shows here.'}
         </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {values.heroPrimaryCta.label.trim() ? (
+            <span className="inline-flex h-8 items-center rounded-full bg-[#16140F] px-3.5 text-xs font-semibold text-[#F5F3EE]">
+              {values.heroPrimaryCta.label.trim()}
+            </span>
+          ) : null}
+          {values.heroSecondaryCta.label.trim() ? (
+            <span className="inline-flex h-8 items-center rounded-full border border-[#16140F]/40 px-3.5 text-xs font-semibold">
+              {values.heroSecondaryCta.label.trim()}
+            </span>
+          ) : null}
+        </div>
         <p className="mt-4 text-xs font-medium text-[#2e3a10]">
           {[values.name.trim(), values.location.trim()].filter(Boolean).join(' · ')}
         </p>

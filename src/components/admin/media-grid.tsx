@@ -206,7 +206,7 @@ export function MediaGrid({
                       <FileTypeTile filename={item.filename} contentType={item.contentType} />
                     )}
                     {selected ? (
-                      <span className="absolute top-1.5 right-1.5 grid size-5 place-items-center rounded-full border border-border bg-muted text-ink ">
+                      <span className="absolute top-1.5 right-1.5 grid size-5 place-items-center rounded-full border border-border bg-muted text-foreground ">
                         <Check className="size-3" aria-hidden="true" />
                       </span>
                     ) : null}

@@ -77,7 +77,10 @@ export interface Page {
 
 export interface Project {
   id: string
+  slug: string
   name: string
+  /** Case-study markdown; split on `## ` headings on the project page. */
+  body: string
   repo: string | null
   url: string | null
   description: string | null
@@ -91,6 +94,12 @@ export interface Project {
   language?: string | null
   topics?: string[]
   pushedAt?: string | null
+}
+
+export interface ProjectDetail extends Project {
+  sections: { title: string | null; html: string }[]
+  next: Pick<Project, 'slug' | 'name'> | null
+  githubUrl: string | null
 }
 
 export interface GithubRepo {
@@ -165,6 +174,9 @@ export interface SiteSettings {
   tagline: string
   heroTitle: string
   heroBody: string
+  /** The two hero buttons. An empty label hides the button. */
+  heroPrimaryCta: SocialLink
+  heroSecondaryCta: SocialLink
   location: string
   email: string
   socials: SocialLink[]
@@ -173,12 +185,49 @@ export interface SiteSettings {
   blogEnabled: boolean
 }
 
+export interface AboutLink {
+  label: string
+  href: string
+}
+
+export const ABOUT_ICONS = ['layout', 'server', 'zap', 'smartphone', 'code', 'cloud', 'terminal', 'database'] as const
+export const ABOUT_TONES = ['aqua', 'brand', 'lilac', 'peach'] as const
+
+/** Everything on /about. Stored as one JSON document; every string is editable in the admin. */
+export interface AboutContent {
+  seoTitle: string
+  seoDescription: string
+  badge: string
+  headline: string
+  /** Markdown */
+  intro: string
+  primaryCta: AboutLink
+  secondaryCta: AboutLink
+  facts: { label: string; value: string }[]
+  whatTitle: string
+  what: { icon: (typeof ABOUT_ICONS)[number]; tone: (typeof ABOUT_TONES)[number]; title: string; body: string }[]
+  experienceTitle: string
+  experience: { period: string; role: string; org: string }[]
+  toolsTitle: string
+  tools: string[]
+}
+
+export interface AboutPageData extends AboutContent {
+  introHtml: string
+}
+
 export interface NowPlaying {
   isPlaying: boolean
   title: string
   artist: string
   url: string
   image: string | null
+}
+
+export interface SpotifyTop {
+  artists: { name: string; url: string; image: string | null; genre: string | null }[]
+  tracks: { title: string; artist: string; url: string; image: string | null }[]
+  genres: { name: string; count: number }[]
 }
 
 export interface DashboardStats {

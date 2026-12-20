@@ -331,7 +331,7 @@ function AdminPages() {
                             <MenuItem
                               disabled={deletePending}
                               onClick={() => setDeleteTarget(page)}
-                              className="text-danger data-[highlighted]:bg-destructive-soft data-[highlighted]:text-ink"
+                              className="text-danger data-[highlighted]:bg-destructive-soft data-[highlighted]:text-foreground"
                             >
                               <Trash2 />
                               Delete

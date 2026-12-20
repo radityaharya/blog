@@ -15,6 +15,7 @@ import {
   Plus,
   Search,
   Settings,
+  UserRound,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -39,6 +40,7 @@ const NAV: NavItem[] = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
   { to: '/admin/posts', label: 'Posts', icon: FileText },
   { to: '/admin/pages', label: 'Pages', icon: BookOpen },
+  { to: '/admin/about', label: 'About', icon: UserRound },
   { to: '/admin/projects', label: 'Projects', icon: FolderGit2 },
   { to: '/admin/media', label: 'Media', icon: ImageIcon },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
@@ -47,6 +49,7 @@ const NAV: NavItem[] = [
 const crumbLabels: Record<string, string> = {
   posts: 'Posts',
   pages: 'Pages',
+  about: 'About',
   projects: 'Projects',
   media: 'Media',
   settings: 'Settings',
@@ -73,21 +76,20 @@ function useCrumbs(pathname: string) {
   return crumbs
 }
 
+/** `rail` = desktop sidebar, which can collapse to icons via <html data-sidebar="collapsed"> (CSS only, no hydration jump). */
 function SidebarBody({
-  collapsed,
+  rail,
   onNavigate,
   onLogout,
 }: {
-  collapsed: boolean
+  rail: boolean
   onNavigate?: () => void
   onLogout: () => void
 }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div
-        className={cn( 'flex h-14 shrink-0 items-center gap-2 border-b border-border px-3',
-          collapsed && 'justify-center px-2',
-        )}
+        className={cn('flex h-14 shrink-0 items-center gap-2 border-b border-border px-3', rail && 'sb-collapsed:justify-center sb-collapsed:px-2')}
       >
         <Link
           to="/admin"
@@ -96,9 +98,7 @@ function SidebarBody({
           aria-label="Admin dashboard"
         >
           <img src="/brand/mark-lime.svg" alt="" width={28} height={28} className="size-7 shrink-0" />
-          {!collapsed ? (
-            <span className="truncate font-display text-base leading-none text-text">Admin</span>
-          ) : null}
+          <span className={cn('truncate font-display text-base leading-none text-text', rail && 'sb-collapsed:hidden')}>Admin</span>
         </Link>
       </div>
 
@@ -111,14 +111,14 @@ function SidebarBody({
               to={item.to}
               activeOptions={{ exact: !!item.exact }}
               onClick={onNavigate}
-              title={collapsed ? item.label : undefined}
-              aria-label={collapsed ? item.label : undefined}
-              className={cn( 'flex h-10 items-center gap-2.5 rounded-md border border-transparent px-2.5 text-sm font-semibold text-text-2 no-underline transition-colors hover:border-border hover:bg-surface hover:text-text data-[status=active]:border-border data-[status=active]:bg-muted data-[status=active]:text-ink data-[status=active]:',
-                collapsed && 'justify-center px-0',
+              title={item.label}
+              className={cn(
+                'flex h-10 items-center gap-2.5 rounded-md border border-transparent px-2.5 text-sm font-semibold text-text-2 no-underline transition-colors hover:border-border hover:bg-surface hover:text-text data-[status=active]:border-border data-[status=active]:bg-muted data-[status=active]:text-foreground',
+                rail && 'sb-collapsed:justify-center sb-collapsed:px-0',
               )}
             >
               <Icon className="size-4 shrink-0" aria-hidden="true" />
-              {!collapsed ? <span className="truncate">{item.label}</span> : null}
+              <span className={cn('truncate', rail && 'sb-collapsed:hidden')}>{item.label}</span>
             </Link>
           )
         })}
@@ -129,26 +129,26 @@ function SidebarBody({
           href="/"
           target="_blank"
           rel="noopener noreferrer"
-          title={collapsed ? 'View site' : undefined}
-          aria-label={collapsed ? 'View site' : undefined}
-          className={cn( 'flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-semibold text-text-2 no-underline transition-colors hover:bg-surface hover:text-text',
-            collapsed && 'justify-center px-0',
+          title="View site"
+          className={cn(
+            'flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-semibold text-text-2 no-underline transition-colors hover:bg-surface hover:text-text',
+            rail && 'sb-collapsed:justify-center sb-collapsed:px-0',
           )}
         >
           <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
-          {!collapsed ? 'View site' : null}
+          <span className={cn(rail && 'sb-collapsed:hidden')}>View site</span>
         </a>
         <button
           type="button"
           onClick={onLogout}
-          title={collapsed ? 'Log out' : undefined}
-          aria-label={collapsed ? 'Log out' : undefined}
-          className={cn( 'flex h-9 cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm font-semibold text-text-2 transition-colors hover:bg-destructive-soft hover:text-ink',
-            collapsed && 'justify-center px-0',
+          title="Log out"
+          className={cn(
+            'flex h-9 cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm font-semibold text-text-2 transition-colors hover:bg-destructive-soft hover:text-foreground',
+            rail && 'sb-collapsed:justify-center sb-collapsed:px-0',
           )}
         >
           <LogOut className="size-4 shrink-0" aria-hidden="true" />
-          {!collapsed ? 'Log out' : null}
+          <span className={cn(rail && 'sb-collapsed:hidden')}>Log out</span>
         </button>
       </div>
     </div>
@@ -160,35 +160,26 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter()
   const queryClient = useQueryClient()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
 
-  useEffect(() => {
+  const toggleCollapsed = useCallback(() => {
+    const root = document.documentElement
+    const next = root.dataset.sidebar !== 'collapsed'
+    if (next) root.dataset.sidebar = 'collapsed'
+    else delete root.dataset.sidebar
     try {
-      setCollapsed(localStorage.getItem('admin-sidebar-collapsed') === '1')
+      localStorage.setItem('admin-sidebar-collapsed', next ? '1' : '0')
     } catch {
       // ignore storage failures
     }
-  }, [])
-
-  const toggleCollapsed = useCallback(() => {
-    setCollapsed((prev) => {
-      const next = !prev
-      try {
-        localStorage.setItem('admin-sidebar-collapsed', next ? '1' : '0')
-      } catch {
-        // ignore
-      }
-      return next
-    })
   }, [])
 
   const handleLogout = useCallback(async () => {
     try {
       await logout()
     } finally {
-      queryClient.setQueryData(authQuery().queryKey, { authenticated: false, configured: true })
+      queryClient.setQueryData(authQuery().queryKey, (prev) => ({ configured: true, github: false, ...prev, authenticated: false }))
       await queryClient.invalidateQueries({ queryKey: authQuery().queryKey })
       setMobileOpen(false)
       navigate({ to: '/admin/login', replace: true })
@@ -254,19 +245,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <AppToastProvider>
       <div className="flex min-h-dvh bg-bg text-text">
         <aside
-          className={cn( 'relative sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-surface-2 transition-[width] duration-150 md:flex',
-            collapsed ? 'w-16' : 'w-56 lg:w-60',
-          )}
+          className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-border bg-surface-2 md:flex lg:w-60 sb-collapsed:w-16 sb-collapsed:lg:w-16"
         >
-          <SidebarBody collapsed={collapsed} onLogout={handleLogout} />
+          <SidebarBody rail onLogout={handleLogout} />
           <button
             type="button"
             onClick={toggleCollapsed}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="absolute top-[4.1rem] -right-3 z-20 grid size-6 cursor-pointer place-items-center rounded-md border border-border bg-surface text-text  hover:bg-muted"
+            aria-label="Toggle sidebar"
+            title="Toggle sidebar"
+            className="absolute top-[4.1rem] -right-3 z-20 grid size-6 cursor-pointer place-items-center rounded-md border border-border bg-surface text-text hover:bg-muted"
           >
-            {collapsed ? <PanelLeftOpen className="size-3.5" /> : <PanelLeftClose className="size-3.5" />}
+            <PanelLeftClose className="size-3.5 sb-collapsed:hidden" />
+            <PanelLeftOpen className="hidden size-3.5 sb-collapsed:block" />
           </button>
         </aside>
 
@@ -274,7 +264,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <DialogContent side="left" showClose={false} ariaLabel="Admin menu">
             <div className="relative h-full">
               <SidebarBody
-                collapsed={false}
+                rail={false}
                 onNavigate={() => setMobileOpen(false)}
                 onLogout={handleLogout}
               />
