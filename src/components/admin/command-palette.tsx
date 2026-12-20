@@ -14,6 +14,7 @@ import {
   LogOut,
   Plus,
   Search,
+  Plug,
   Settings,
   SunMoon,
   type LucideIcon,
@@ -113,6 +114,14 @@ export function CommandPalette({
         icon: ImageIcon,
         keywords: 'images uploads files',
         run: go(() => router.history.push('/admin/media')),
+      },
+      {
+        id: 'nav-mcp',
+        label: 'MCP',
+        group: 'Go to',
+        icon: Plug,
+        keywords: 'oauth clients ai connect cors origins',
+        run: go(() => router.history.push('/admin/mcp')),
       },
       {
         id: 'nav-settings',

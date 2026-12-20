@@ -22,6 +22,7 @@ import {
   listNavPages,
   listProjects,
 } from '#/server/fns/site'
+import { adminMcpState } from '#/server/fns/mcp'
 import { adminIntegrations, getGithubStats, getNowPlaying, getSpotifyTop, listRepos } from '#/server/fns/github'
 import { getAuthState } from '#/server/auth'
 
@@ -144,3 +145,6 @@ export const adminMediaQuery = () =>
 
 export const adminIntegrationsQuery = () =>
   queryOptions({ queryKey: [...qk.admin, 'integrations'], queryFn: () => adminIntegrations(), staleTime: 10_000 })
+
+export const adminMcpQuery = () =>
+  queryOptions({ queryKey: [...qk.admin, 'mcp'], queryFn: () => adminMcpState(), staleTime: 10_000 })
