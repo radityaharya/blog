@@ -11,7 +11,10 @@
 	"placement": { "mode": "smart" },
 	// Static asset bindings for OG renderer fonts/mascots; the Vite plugin injects the directory.
 	"assets": { "binding": "ASSETS" },
-	"routes": [{ "pattern": "v4.radityaharya.com", "custom_domain": true }],
+	"routes": [
+		{ "pattern": "radityaharya.com", "custom_domain": true },
+		{ "pattern": "v4.radityaharya.com", "custom_domain": true }
+	],
 	"vars": {
 		"SITE_URL": "https://radityaharya.com",
 		"GITHUB_USERNAME": "radityaharya"

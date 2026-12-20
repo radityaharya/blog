@@ -32,7 +32,15 @@ export default defineConfig({
       'lucide-react', 'clsx', 'tailwind-merge', 'class-variance-authority', 'zod',
       '@uiw/react-codemirror', '@codemirror/lang-markdown', '@codemirror/language', '@codemirror/language-data',
       '@codemirror/state', '@codemirror/view', '@lezer/highlight', '@tanstack/react-form', '@tanstack/react-pacer',
+      'better-auth/client',
     ],
+  },
+  environments: {
+    ssr: {
+      optimizeDeps: {
+        include: ['better-auth', 'better-auth/api', 'better-auth/cookies', 'better-auth/tanstack-start', 'better-auth/client'],
+      },
+    },
   },
   server: {
     host: '100.101.101.101',
