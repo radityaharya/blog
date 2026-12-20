@@ -7,6 +7,7 @@ import { Container, SectionHead, StaticChip, monoMeta, sectionGap } from '#/comp
 import { SmartLink } from '#/components/site/smart-link'
 import { buttonVariants } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
+import { seo, pageJsonLd } from '#/lib/seo'
 
 export const Route = createFileRoute('/_site/about')({
   loader: ({ context: { queryClient } }) =>
@@ -14,15 +15,13 @@ export const Route = createFileRoute('/_site/about')({
   head: ({ loaderData }) => {
     const a = loaderData?.[0]
     if (!a) return { meta: [] }
-    const title = `${a.seoTitle} — Raditya Harya`
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: a.seoDescription },
-        { property: 'og:title', content: title },
-        { property: 'og:description', content: a.seoDescription },
-      ],
-    }
+    return seo({
+      title: a.seoTitle,
+      description: a.seoDescription,
+      path: '/about',
+      type: 'profile',
+      jsonLd: [pageJsonLd({ title: a.seoTitle, description: a.seoDescription, path: '/about' })],
+    })
   },
   component: AboutPage,
 })

@@ -13,6 +13,7 @@ import { Chip, Container } from '#/components/site/layout'
 import { PageHeader } from '#/components/site/page-header'
 import { PostList } from '#/components/site/post-list'
 import { BlogPending } from '#/components/site/pending'
+import { seo } from '#/lib/seo'
 
 const searchSchema = z.object({
   q: z.string().max(120).optional(),
@@ -34,16 +35,12 @@ export const Route = createFileRoute('/_site/blog/')({
   loader: ({ context: { queryClient } }) =>
     Promise.all([queryClient.ensureQueryData(postsQuery()), queryClient.ensureQueryData(tagsQuery())]),
   pendingComponent: BlogPending,
-  head: () => ({
-    meta: [
-      { title: 'Writing — Raditya Harya' },
-      {
-        name: 'description',
-        content: 'Notes on web development, self-hosting, Cloudflare and whatever I am tinkering with lately.',
-      },
-      { property: 'og:title', content: 'Writing — Raditya Harya' },
-    ],
-  }),
+  head: () =>
+    seo({
+      title: 'Writing',
+      description: 'Notes on web development, self-hosting, Cloudflare and whatever I am tinkering with lately.',
+      path: '/blog',
+    }),
   component: BlogIndex,
 })
 

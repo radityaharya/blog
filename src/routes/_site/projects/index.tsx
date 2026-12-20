@@ -6,21 +6,19 @@ import { Container } from '#/components/site/layout'
 import { PageHeader } from '#/components/site/page-header'
 import { ProjectsPending } from '#/components/site/pending'
 import { ProjectCard } from '#/components/site/project-card'
+import { seo, pageJsonLd } from '#/lib/seo'
 
 export const Route = createFileRoute('/_site/projects/')({
   loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(projectsQuery()),
   pendingComponent: ProjectsPending,
   head: () => {
-    const title = 'Work — Raditya Harya'
     const description = 'A short list of things I have built: tools, side projects and experiments.'
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: description },
-        { property: 'og:title', content: title },
-        { property: 'og:description', content: description },
-      ],
-    }
+    return seo({
+      title: 'Work',
+      description,
+      path: '/projects',
+      jsonLd: [pageJsonLd({ title: 'Work', description, path: '/projects' })],
+    })
   },
   component: ProjectsPage,
 })

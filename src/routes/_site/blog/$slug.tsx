@@ -12,8 +12,7 @@ import { LikeButton } from '#/components/site/like-button'
 import { PostPending } from '#/components/site/pending'
 import { Container, Monogram, StaticChip, monoMeta } from '#/components/site/layout'
 import { Button } from '#/components/ui/button'
-
-const SITE_ORIGIN = 'https://radityaharya.com'
+import { seo, ogImagePath, articleJsonLd, breadcrumbJsonLd } from '#/lib/seo'
 
 const previewSchema = z.object({
   preview: z.union([z.literal('1'), z.literal(1), z.literal(true)]).optional(),
@@ -38,25 +37,24 @@ export const Route = createFileRoute('/_site/blog/$slug')({
   head: ({ loaderData }) => {
     if (!loaderData) return { meta: [] }
     const post = loaderData
-    const pageTitle = `${post.seoTitle ?? post.title} — Raditya Harya`
-    const description = post.seoDescription ?? post.excerpt ?? undefined
-    const canonical = `${SITE_ORIGIN}/blog/${post.slug}`
-    const image = post.coverUrl ? new URL(post.coverUrl, SITE_ORIGIN).href : undefined
-    return {
-      meta: [
-        { title: pageTitle },
-        ...(description ? [{ name: 'description', content: description }] : []),
-        { property: 'og:type', content: 'article' },
-        { property: 'og:title', content: post.seoTitle ?? post.title },
-        ...(description ? [{ property: 'og:description', content: description }] : []),
-        { property: 'og:url', content: canonical },
-        ...(image ? [{ property: 'og:image', content: image }] : []),
-        { name: 'twitter:title', content: post.seoTitle ?? post.title },
-        ...(description ? [{ name: 'twitter:description', content: description }] : []),
-        ...(image ? [{ name: 'twitter:image', content: image }] : []),
+    const title = post.seoTitle ?? post.title
+    const description = post.seoDescription ?? post.excerpt
+    const path = `/blog/${post.slug}`
+    const image = post.coverUrl ?? ogImagePath(post.slug)
+    return seo({
+      title,
+      description,
+      path,
+      image,
+      type: 'article',
+      publishedTime: post.publishedAt,
+      modifiedTime: post.updatedAt,
+      tags: post.tags.map((t) => t.name),
+      jsonLd: [
+        articleJsonLd({ title, description, path, image, publishedTime: post.publishedAt, modifiedTime: post.updatedAt, tags: post.tags.map((t) => t.name) }),
+        breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: 'Writing', path: '/blog' }, { name: post.title, path }]),
       ],
-      links: [{ rel: 'canonical', href: canonical }],
-    }
+    })
   },
   component: BlogPost,
 })

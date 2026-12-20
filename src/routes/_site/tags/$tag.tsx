@@ -8,6 +8,7 @@ import { Container } from '#/components/site/layout'
 import { PageHeader } from '#/components/site/page-header'
 import { PostList } from '#/components/site/post-list'
 import { BlogPending } from '#/components/site/pending'
+import { seo } from '#/lib/seo'
 
 export const Route = createFileRoute('/_site/tags/$tag')({
   beforeLoad: requireBlog,
@@ -20,16 +21,13 @@ export const Route = createFileRoute('/_site/tags/$tag')({
     return { name }
   },
   pendingComponent: BlogPending,
-  head: ({ loaderData }) => {
+  head: ({ loaderData, params }) => {
     const name = loaderData?.name ?? 'tag'
-    const title = `Posts tagged ${name} — Raditya Harya`
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: `Every post on radityaharya.com filed under ${name}, newest first.` },
-        { property: 'og:title', content: title },
-      ],
-    }
+    return seo({
+      title: `Posts tagged ${name}`,
+      description: `Every post on radityaharya.com filed under ${name}, newest first.`,
+      path: `/tags/${params.tag}`,
+    })
   },
   component: TagPage,
 })

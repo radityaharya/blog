@@ -4,8 +4,7 @@ import { pageQuery } from '#/lib/queries'
 import { formatDate } from '#/lib/utils'
 import { Container, monoMeta } from '#/components/site/layout'
 import { PagePending } from '#/components/site/pending'
-
-const SITE_ORIGIN = 'https://radityaharya.com'
+import { seo, ogImagePath, pageJsonLd } from '#/lib/seo'
 
 export const Route = createFileRoute('/_site/$slug')({
   loader: ({ params: { slug }, context: { queryClient } }) =>
@@ -14,22 +13,14 @@ export const Route = createFileRoute('/_site/$slug')({
   head: ({ loaderData }) => {
     if (!loaderData) return { meta: [] }
     const page = loaderData
-    const title = `${page.title} — Raditya Harya`
-    const description = page.seoDescription ?? `Raditya Harya — ${page.title}`
-    const canonical = `${SITE_ORIGIN}/${page.slug}`
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: description },
-        { property: 'og:type', content: 'website' },
-        { property: 'og:title', content: title },
-        { property: 'og:description', content: description },
-        { property: 'og:url', content: canonical },
-        { name: 'twitter:title', content: title },
-        { name: 'twitter:description', content: description },
-      ],
-      links: [{ rel: 'canonical', href: canonical }],
-    }
+    const path = `/${page.slug}`
+    return seo({
+      title: page.title,
+      description: page.seoDescription,
+      path,
+      image: ogImagePath(page.slug),
+      jsonLd: [pageJsonLd({ title: page.title, description: page.seoDescription, path })],
+    })
   },
   component: CmsPage,
 })

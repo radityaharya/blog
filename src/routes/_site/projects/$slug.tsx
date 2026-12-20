@@ -7,22 +7,23 @@ import { PagePending } from '#/components/site/pending'
 import { ProjectArt } from '#/components/site/project-card'
 import { buttonVariants } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
+import { seo, breadcrumbJsonLd } from '#/lib/seo'
 
 export const Route = createFileRoute('/_site/projects/$slug')({
   loader: ({ params: { slug }, context: { queryClient } }) => queryClient.ensureQueryData(projectQuery(slug)),
   pendingComponent: PagePending,
   head: ({ loaderData }) => {
     if (!loaderData) return { meta: [] }
-    const title = `${loaderData.name} — Raditya Harya`
-    const description = loaderData.description ?? undefined
-    return {
-      meta: [
-        { title },
-        ...(description ? [{ name: 'description', content: description }] : []),
-        { property: 'og:title', content: title },
-        ...(description ? [{ property: 'og:description', content: description }] : []),
+    const path = `/projects/${loaderData.slug}`
+    return seo({
+      title: loaderData.name,
+      description: loaderData.description,
+      path,
+      image: loaderData.coverUrl,
+      jsonLd: [
+        breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: 'Work', path: '/projects' }, { name: loaderData.name, path }]),
       ],
-    }
+    })
   },
   component: ProjectPage,
 })

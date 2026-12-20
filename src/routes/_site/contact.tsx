@@ -7,16 +7,17 @@ import { Chip, Container } from '#/components/site/layout'
 import { Button } from '#/components/ui/button'
 import { fieldClass } from '#/components/ui/input'
 import { cn } from '#/lib/utils'
+import { seo, pageJsonLd } from '#/lib/seo'
 
 export const Route = createFileRoute('/_site/contact')({
   loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(settingsQuery()),
-  head: () => ({
-    meta: [
-      { title: 'Contact — Raditya Harya' },
-      { name: 'description', content: 'Get in touch through email or social media.' },
-      { property: 'og:title', content: 'Contact — Raditya Harya' },
-    ],
-  }),
+  head: () =>
+    seo({
+      title: 'Contact',
+      description: 'Get in touch through email or social media.',
+      path: '/contact',
+      jsonLd: [pageJsonLd({ title: 'Contact', description: 'Get in touch through email or social media.', path: '/contact' })],
+    }),
   component: ContactPage,
 })
 

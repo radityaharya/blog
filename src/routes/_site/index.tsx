@@ -8,6 +8,7 @@ import { PostRow } from '#/components/site/post-row'
 import { SmartLink } from '#/components/site/smart-link'
 import { ProjectCard } from '#/components/site/project-card'
 import { buttonVariants } from '#/components/ui/button'
+import { seo } from '#/lib/seo'
 
 export const Route = createFileRoute('/_site/')({
   loader: async ({ context: { queryClient } }) => {
@@ -19,6 +20,7 @@ export const Route = createFileRoute('/_site/')({
     await queryClient.ensureQueryData(projectsQuery())
     if (settings.blogEnabled) await queryClient.ensureQueryData(postsQuery())
   },
+  head: () => seo({ path: '/', image: '/og/home.png' }),
   component: Home,
 })
 
