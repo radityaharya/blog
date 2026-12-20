@@ -294,21 +294,26 @@
   & .copy-btn:hover { background: var(--muted); }
   & .copy-btn[data-copied] { background: var(--brand); color: var(--brand-foreground); border-color: var(--brand); }
   & .prose-diagram {
-    --pele-bg: var(--background);
+    --pele-bg: var(--panel);
     --pele-fg: var(--foreground);
     --pele-muted: var(--muted-foreground);
-    --pele-line: var(--foreground);
-    --pele-surface: var(--panel);
+    --pele-line: var(--muted-foreground);
+    --pele-surface: var(--card);
     --pele-surface-alt: var(--muted);
-    --pele-border: var(--border);
-    --pele-accent: var(--brand);
+    --pele-border: var(--input);
+    --pele-accent: var(--brand-text);
+    --pele-critical: var(--destructive-text);
+    --pele-error: var(--destructive-text);
     --pele-fg-on-light: #16140f;
+    --pele-fg-on-dark: #f3f1ea;
     --pele-font: var(--font-sans);
+    --pele-font-mono: var(--font-mono);
+    --pele-radius: 8px;
     margin: 2em 0;
     padding: 1.25rem;
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    background: var(--background);
+    background: var(--panel);
     overflow-x: auto;
   }
   & .prose-diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
