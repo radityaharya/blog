@@ -2,14 +2,49 @@
  * Dynamic OG card renderer, in the Raditya Harya design system: paper ground,
  * one lime panel (radius-3xl), Bricolage display title in ink, monogram + domain.
  *
- * 1200×630 PNG rendered with satori + resvg-wasm (via workers-og) on Cloudflare
- * Workers. Fonts and the monogram are pulled once from the static assets binding
- * and cached in isolate memory; finished PNGs are cached in R2 under
- * `og/<slug>-<updatedAt>.png` so repeat requests never re-render.
+ * 1200×630 PNG rendered on Cloudflare Workers with satori (layout, to SVG) and
+ * resvg-wasm (SVG to PNG), both initialised once per isolate. Fonts and the
+ * monogram are pulled once from the static assets binding and cached in isolate
+ * memory; finished PNGs are cached in R2 under `og/<slug>-<updatedAt>.png` so
+ * repeat requests never re-render.
  */
-import type { ReactNode } from 'react'
-import { ImageResponse } from 'workers-og'
+import satori, { init as initSatori, type FontWeight } from 'satori/standalone'
+import { Resvg, initWasm as initResvg } from '@resvg/resvg-wasm'
+import layoutWasm from 'satori/layout.wasm'
+import resvgWasm from '@resvg/resvg-wasm/index_bg.wasm'
 import { env } from './env'
+
+// Resvg refuses a second init, and its state outlives a hot-reloaded copy of this module in dev,
+// so an "already initialized" error means the engine is ready.
+const initOnce = (init: () => Promise<unknown>) =>
+  init().catch((e: unknown) => {
+    if (!/already initiali[sz]ed/i.test(e instanceof Error ? e.message : String(e))) throw e
+  })
+
+let wasmReady: Promise<unknown> | undefined
+function ensureWasm() {
+  wasmReady ??= Promise.all([initOnce(() => initSatori(layoutWasm)), initOnce(() => initResvg(resvgWasm))]).catch((e) => {
+    wasmReady = undefined
+    throw e
+  })
+  return wasmReady
+}
+
+async function renderPng(element: VNode, fonts: Awaited<ReturnType<typeof loadFonts>>): Promise<Uint8Array> {
+  await ensureWasm()
+  const svg = await satori(element as never, {
+    width: WIDTH,
+    height: HEIGHT,
+    fonts,
+    legacyCompatibility: { display: 'flex', boxSizing: 'border-box' }
+  })
+  const resvg = new Resvg(svg, { fitTo: { mode: 'width', value: WIDTH } })
+  try {
+    return resvg.render().asPng()
+  } finally {
+    resvg.free()
+  }
+}
 
 // ───────────────────────────── design tokens ─────────────────────────────
 const INK = '#16140f'
@@ -99,7 +134,7 @@ async function loadFonts() {
   const fonts = await Promise.all(
     FONT_DEFS.map(async (f) => ({
       name: f.name,
-      weight: f.weight,
+      weight: f.weight as FontWeight,
       style: 'normal' as const,
       data: await loadAsset(f.path)
     }))
@@ -219,7 +254,7 @@ async function loadCard(slug: string): Promise<OgCard | null> {
 }
 
 // ───────────────────────────── card tree ─────────────────────────────
-async function buildCard(card: OgCard): Promise<{ element: ReactNode; fonts: Awaited<ReturnType<typeof loadFonts>> }> {
+async function buildCard(card: OgCard): Promise<{ element: VNode; fonts: Awaited<ReturnType<typeof loadFonts>> }> {
   const [fonts, markBuf] = await Promise.all([loadFonts(), loadAsset('/brand/mark-lime.svg')])
   const markSrc = `data:image/svg+xml;base64,${toBase64(markBuf)}`
   const title = truncateTitle(card.title)
@@ -349,7 +384,7 @@ async function buildCard(card: OgCard): Promise<{ element: ReactNode; fonts: Awa
     )
   )
 
-  return { element: element as unknown as ReactNode, fonts }
+  return { element, fonts }
 }
 
 // ───────────────────────────── public renderer ─────────────────────────────
@@ -376,7 +411,7 @@ export async function renderOgImage(rawSlug: string, origin = 'http://localhost'
   const card = await loadCard(slug)
   if (!card) return null
 
-  const key = card.kind === 'home' ? `og/${slug}-v2.png` : `og/${slug}-v2-${card.updatedAt}.png`
+  const key = card.kind === 'home' ? `og/${slug}-v4.png` : `og/${slug}-v4-${card.updatedAt}.png`
   const existing = await env.MEDIA.get(key)
   if (existing) {
     const png = await existing.arrayBuffer()
@@ -389,13 +424,8 @@ export async function renderOgImage(rawSlug: string, origin = 'http://localhost'
   }
 
   const { element, fonts } = await buildCard(card)
-  const res = new ImageResponse(element, {
-    width: WIDTH,
-    height: HEIGHT,
-    fonts,
-    format: 'png'
-  })
-  const png = await res.arrayBuffer()
+  const bytes = await renderPng(element, fonts)
+  const png = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
 
   await env.MEDIA.put(key, png, {
     httpMetadata: { contentType: 'image/png', cacheControl: CACHE_CONTROL }
