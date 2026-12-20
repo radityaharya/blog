@@ -84,7 +84,7 @@ for (const f of readdirSync(join(C, 'blog'))) {
 }
 
 // ── pages ──
-const navOrder = { about: 1, contact: 2 }
+const navOrder = { contact: 2 }
 for (const f of readdirSync(join(C, 'pages'))) {
   const { data, content } = matter(readFileSync(join(C, 'pages', f), 'utf8'))
   const slug = f.replace(/\.(mdx?|md)$/, '')
