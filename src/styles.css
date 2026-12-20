@@ -293,6 +293,33 @@
   }
   & .copy-btn:hover { background: var(--muted); }
   & .copy-btn[data-copied] { background: var(--brand); color: var(--brand-foreground); border-color: var(--brand); }
+  & .prose-diagram {
+    --pele-bg: var(--background);
+    --pele-fg: var(--foreground);
+    --pele-muted: var(--muted-foreground);
+    --pele-line: var(--foreground);
+    --pele-surface: var(--panel);
+    --pele-surface-alt: var(--muted);
+    --pele-border: var(--border);
+    --pele-accent: var(--brand);
+    --pele-fg-on-light: #16140f;
+    --pele-font: var(--font-sans);
+    margin: 2em 0;
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--background);
+    overflow-x: auto;
+  }
+  & .prose-diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  & .prose-diagram details { margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 0.6rem; }
+  & .prose-diagram summary {
+    cursor: pointer;
+    color: var(--muted-foreground);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+  & .prose-diagram pre { margin: 0.6rem 0 0; font-size: 0.8rem; }
   & pre.shiki {
     margin: 0;
     padding: 1rem 1.1rem;

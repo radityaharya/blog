@@ -1,7 +1,11 @@
 import { Marked, type Tokens } from 'marked'
 import { createHighlighterCore, type HighlighterCore } from 'shiki/core'
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
+import { PeleError, render as renderPele } from 'pele'
 import type { TocItem } from '#/lib/types'
+
+const DIAGRAM_FONT = "'Instrument Sans', ui-sans-serif, system-ui, sans-serif"
+let diagramCount = 0
 
 // Fine-grained shiki: only the languages we actually write in, JS regex engine
 // (no WASM) so it runs cleanly inside a Worker.
@@ -57,6 +61,19 @@ function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 }
 
+// Mermaid fences become inline SVG at render time (no client JS). On a syntax
+// error we return null so the fence falls back to a plain code block.
+function renderDiagram(source: string) {
+  try {
+    const { svg, type } = renderPele(source, { fontFamily: DIAGRAM_FONT, idPrefix: `d${diagramCount++}` })
+    return `<figure class="prose-diagram" data-diagram="${escapeHtml(type)}">${svg}<details><summary>Diagram source</summary><pre><code>${escapeHtml(source)}</code></pre></details></figure>\n`
+  } catch (error) {
+    if (!(error instanceof PeleError)) throw error
+    console.warn('mermaid render failed:', error.message)
+    return null
+  }
+}
+
 export interface RenderResult {
   html: string
   toc: TocItem[]
@@ -88,6 +105,10 @@ export async function renderMarkdown(source: string): Promise<RenderResult> {
       },
       code({ text, lang }: Tokens.Code) {
         const raw = (lang ?? '').trim().split(/\s+/)[0]?.toLowerCase() ?? ''
+        if (raw === 'mermaid') {
+          const diagram = renderDiagram(text)
+          if (diagram) return diagram
+        }
         const resolved = LANG_ALIASES[raw] ?? raw
         const language = loaded.has(resolved) ? resolved : 'text'
         const html = highlighter.codeToHtml(text, {
