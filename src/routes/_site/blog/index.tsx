@@ -9,6 +9,7 @@ import { cn } from '#/lib/utils'
 import { Button } from '#/components/ui/button'
 import { fieldClass } from '#/components/ui/input'
 import { EmptyState } from '#/components/site/empty-state'
+import { Chip, Container } from '#/components/site/layout'
 import { PageHeader } from '#/components/site/page-header'
 import { PostList } from '#/components/site/post-list'
 import { BlogPending } from '#/components/site/pending'
@@ -115,7 +116,7 @@ function BlogIndex() {
   const filtering = q !== deferredQ
 
   return (
-    <>
+    <Container>
       <PageHeader
         title="Writing"
         description="Notes on web development, self-hosting, Cloudflare and whatever I have been tinkering with lately."
@@ -206,25 +207,10 @@ function BlogIndex() {
           </EmptyState>
         )}
       </div>
-    </>
+    </Container>
   )
 }
 
-function TagChip({
-  active,
-  className,
-  ...props
-}: React.ComponentProps<'button'> & { active: boolean }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      className={cn(
-        'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm px-3 text-[13px] font-medium transition-colors',
-        active ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground',
-        className,
-      )}
-      {...props}
-    />
-  )
+function TagChip({ active, ...props }: React.ComponentProps<'button'> & { active: boolean }) {
+  return <Chip active={active} {...props} />
 }

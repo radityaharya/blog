@@ -14,6 +14,7 @@ import {
   Rss,
   Search,
   SunMoon,
+  UserRound,
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -306,16 +307,38 @@ export function CommandPalette() {
         run: () => navigate({ to: '/projects' }),
         preload: () => router.preloadRoute({ to: '/projects' }),
       },
-      ...navPages.map<PaletteItem>((page) => ({
-        id: `page-${page.slug}`,
+      {
+        id: 'page-about',
         group: 'Pages',
-        label: page.title,
-        hint: `/${page.slug}`,
-        keywords: page.slug,
-        icon: FileText,
-        run: () => navigate({ to: '/$slug', params: { slug: page.slug } }),
-        preload: () => router.preloadRoute({ to: '/$slug', params: { slug: page.slug } }),
-      })),
+        label: 'About',
+        hint: '/about',
+        keywords: 'bio me experience tools',
+        icon: UserRound,
+        run: () => navigate({ to: '/about' }),
+        preload: () => router.preloadRoute({ to: '/about' }),
+      },
+      {
+        id: 'page-contact',
+        group: 'Pages',
+        label: 'Contact',
+        hint: '/contact',
+        keywords: 'email hire message get in touch',
+        icon: Mail,
+        run: () => navigate({ to: '/contact' }),
+        preload: () => router.preloadRoute({ to: '/contact' }),
+      },
+      ...navPages
+        .filter((page) => page.slug !== 'about' && page.slug !== 'contact')
+        .map<PaletteItem>((page) => ({
+          id: `page-${page.slug}`,
+          group: 'Pages',
+          label: page.title,
+          hint: `/${page.slug}`,
+          keywords: page.slug,
+          icon: FileText,
+          run: () => navigate({ to: '/$slug', params: { slug: page.slug } }),
+          preload: () => router.preloadRoute({ to: '/$slug', params: { slug: page.slug } }),
+        })),
     ]
 
     const postItems = posts.map<PaletteItem>((post) => ({

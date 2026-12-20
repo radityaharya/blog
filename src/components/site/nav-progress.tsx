@@ -58,7 +58,7 @@ export function NavProgress() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px]">
       <div
-        className="h-full bg-accent shadow-[0_1px_0_var(--ink)] transition-[width,opacity] duration-200 ease-out"
+        className="h-full bg-brand transition-[width,opacity] duration-200 ease-out"
         style={{ width: `${progress}%`, opacity: visible ? 1 : 0 }}
       />
     </div>

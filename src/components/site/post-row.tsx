@@ -1,36 +1,24 @@
 import { Link } from '@tanstack/react-router'
 import type { PostSummary } from '#/lib/types'
 import { cn, formatDate } from '#/lib/utils'
+import { Arrow, TagBadge, monoMeta } from './layout'
 
-/** One writing row: title, date and reading time. Renders an <li> for a bordered <ul>. */
-export function PostRow({
-  post,
-  className,
-  showExcerpt = false,
-}: {
-  post: PostSummary
-  className?: string
-  showExcerpt?: boolean
-}) {
+/** One writing row: date, title, first tag, arrow. Rows are separated by a top border. */
+export function PostRow({ post, className }: { post: PostSummary; className?: string }) {
+  const tag = post.tags[0]
   return (
-    <li className={cn('border-border', className)}>
+    <li className={cn('border-t border-border', className)}>
       <Link
         to="/blog/$slug"
         params={{ slug: post.slug }}
-        className="group flex items-baseline gap-4 px-5 py-4 no-underline transition-colors hover:bg-panel"
+        className="group grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 px-1 py-5 no-underline transition-[padding] duration-[var(--duration-base)] ease-[var(--ease-out-quick)] hover:pl-3 md:grid-cols-[150px_1fr_auto_24px] md:py-[22px]"
       >
-        <span className="min-w-0 flex-1">
-          <span className="block font-display text-lg leading-snug font-bold tracking-[-0.01em] text-balance">
-            {post.title}
-          </span>
-          {showExcerpt && post.excerpt ? (
-            <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">{post.excerpt}</span>
-          ) : null}
+        <time className={cn(monoMeta, 'col-span-2 md:col-span-1')}>{formatDate(post.publishedAt)}</time>
+        <span className="font-display text-[clamp(1.125rem,1rem+0.5vw,1.375rem)] leading-tight font-bold tracking-[-0.01em] text-balance">
+          {post.title}
         </span>
-        <span className="hidden shrink-0 gap-3 text-[13px] text-muted-foreground sm:flex">
-          <span>{post.readingMinutes} min</span>
-          <time className="font-mono text-xs leading-5">{formatDate(post.publishedAt)}</time>
-        </span>
+        {tag ? <TagBadge name={tag.name} /> : <span />}
+        <Arrow className="hidden text-muted-foreground transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5 md:block" />
       </Link>
     </li>
   )

@@ -4,6 +4,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { postsQuery, tagsQuery } from '#/lib/queries'
 import { buttonVariants } from '#/components/ui/button'
 import { EmptyState } from '#/components/site/empty-state'
+import { Container } from '#/components/site/layout'
 import { PageHeader } from '#/components/site/page-header'
 import { PostList } from '#/components/site/post-list'
 import { BlogPending } from '#/components/site/pending'
@@ -41,7 +42,7 @@ function TagPage() {
   const filtered = posts.filter((post) => post.tags.some((item) => item.slug === tag))
 
   return (
-    <>
+    <Container>
       <PageHeader
         title={`Tagged ${tagName}`}
         description={`${filtered.length} ${filtered.length === 1 ? 'post' : 'posts'}, newest first.`}
@@ -63,6 +64,6 @@ function TagPage() {
           </div>
         </EmptyState>
       )}
-    </>
+    </Container>
   )
 }

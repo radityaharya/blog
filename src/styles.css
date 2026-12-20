@@ -3,6 +3,8 @@
 @import './styles/tokens.css';
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+/* Admin sidebar collapsed state, resolved on <html> before paint so the layout never jumps. */
+@custom-variant sb-collapsed (html[data-sidebar='collapsed'] &);
 
 /* Design system: docs/design-system (tokens.css is the generated source of truth).
    Paper + ink do the work; lime marks the one thing that matters on a screen. */
@@ -33,6 +35,7 @@
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-text: var(--brand-text);
+  --color-brand-on-primary: var(--brand-on-primary);
   --color-peach: var(--peach);
   --color-lilac: var(--lilac);
   --color-aqua: var(--aqua);
@@ -100,6 +103,7 @@
 @layer base {
   html {
     scroll-padding-top: 5rem;
+    scrollbar-gutter: stable;
     -webkit-text-size-adjust: 100%;
     color-scheme: light;
   }
@@ -163,7 +167,7 @@
   border-radius: var(--radius-xl);
 }
 @utility pressable {
-  transition: background-color var(--duration-fast), opacity var(--duration-fast), border-color var(--duration-fast);
+  transition: background-color var(--duration-fast), opacity var(--duration-fast), border-color var(--duration-fast), scale var(--duration-fast);
 }
 
 /* The one big decorative disc in the hero. */
@@ -199,13 +203,13 @@
   --tw-prose-code: var(--foreground);
   --tw-prose-th-borders: var(--input);
   --tw-prose-td-borders: var(--border);
-  font-size: 1.0625rem;
-  line-height: 1.75;
-  max-width: var(--container-prose);
+  font-size: 1.125rem;
+  line-height: 1.667;
+  max-width: none;
 
   & :where(h2, h3, h4) { position: relative; font-family: var(--font-display); font-weight: 700; scroll-margin-top: 5.5rem; }
-  & :where(h2) { font-size: 1.5rem; margin-top: 2.4em; letter-spacing: -0.015em; }
-  & :where(h3) { font-size: 1.15rem; }
+  & :where(h2) { font-size: 1.75rem; line-height: 1.15; margin-top: 1.45em; margin-bottom: 0.5em; letter-spacing: -0.02em; }
+  & :where(h3) { font-size: 1.25rem; margin-top: 1.8em; }
   & .anchor {
     position: absolute;
     inset-inline-start: -1.1em;
@@ -232,12 +236,21 @@
   & :where(:not(pre) > code)::before,
   & :where(:not(pre) > code)::after { content: none; }
   & :where(blockquote) {
-    border-inline-start: 3px solid var(--brand);
-    padding: 0.1em 1.1em;
-    font-style: normal;
-    font-weight: 400;
-    color: var(--foreground);
+    margin: 2em 0;
+    padding: 28px 32px;
+    border: 0;
+    border-radius: var(--radius-2xl);
+    background: var(--brand);
+    color: var(--brand-foreground);
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    quotes: none;
   }
+  & :where(blockquote) p { margin: 0; }
+  & :where(blockquote) p + p { margin-top: 0.6em; }
   & :where(blockquote p::before, blockquote p::after) { content: none; }
   & :where(hr) { border-color: var(--border); }
   & .prose-figure { margin: 2em 0; }
@@ -251,7 +264,7 @@
   & .prose-figure figcaption { text-align: center; margin-top: 0.8em; }
 
   & .code-block {
-    margin: 1.8em 0;
+    margin: 1.6em 0;
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--panel);
@@ -302,6 +315,208 @@
   color: var(--shiki-dark) !important;
   font-style: var(--shiki-dark-font-style) !important;
   font-weight: var(--shiki-dark-font-weight) !important;
+}
+
+/* ───────────────────────── the sheet ─────────────────────────
+   Every public page sits on one sheet: the hero's dot grid shrunk to a paper texture, fixed behind
+   the content and drifting a little slower than it. A fine pointer lights the dots around it in the
+   brand colour. Cards and bands are opaque, so the grid only shows in the gutters between them. */
+.field {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  --dot: color-mix(in srgb, var(--foreground) 13%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 160px, #000 calc(100% - 120px), transparent);
+}
+[data-theme='dark'] .field { --dot: color-mix(in srgb, var(--foreground) 9%, transparent); }
+.field-dots {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: calc(100vh + 240px);
+  background-image: radial-gradient(circle at center, var(--dot) 1.1px, transparent 1.6px);
+  background-size: 24px 24px;
+  background-position: 12px 12px;
+}
+.field-dots--lit {
+  --dot: var(--brand-text);
+  background-image: radial-gradient(circle at center, var(--dot) 1.5px, transparent 2px);
+}
+[data-theme='dark'] .field-dots--lit { --dot: var(--brand); }
+.field-lens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 400px;
+  height: 400px;
+  overflow: hidden;
+  border-radius: 9999px;
+  opacity: 0;
+  mask-image: radial-gradient(closest-side, #000, rgb(0 0 0 / 0.5) 45%, transparent);
+  transition: opacity var(--duration-slow) var(--ease-out-quick);
+  will-change: transform;
+}
+.field-lens[data-on] { opacity: 0.9; }
+.field-lens-inner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: calc(100vh + 240px);
+}
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .field-lens { display: none; }
+}
+@media print {
+  .field { display: none; }
+}
+
+/* ───────────────────────── motion ─────────────────────────
+   Load sequences are plain keyframes. Scroll reveals are one-shot transitions armed by
+   <RevealController>: content is visible by default and only below-the-fold elements are hidden
+   (data-rv="wait") until they intersect or the page bottom is reached, so nothing can stay hidden
+   regardless of viewport size, full-page captures, print or a failed script.
+   Entry animations use `transform` and hover lifts use the `translate` property, so they compose. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+  }
+  @keyframes dot-pop {
+    from { opacity: 0; transform: scale(0); }
+  }
+  @keyframes ring-draw {
+    from { stroke-dashoffset: 227; }
+  }
+  @keyframes pill-breathe {
+    50% { transform: scaleX(1.08); }
+  }
+
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.6); }
+  }
+  @keyframes disc-in {
+    from { transform: scale(0); }
+  }
+  @keyframes pill-in {
+    from { opacity: 0; transform: scaleX(0.55); }
+  }
+
+  /* Load sequence: children rise in one after another. `.rise` is the single-element form (--d = delay). */
+  .hero-seq > *,
+  .seq > * { animation: rise 640ms var(--ease-out-quick) both; }
+  .hero-seq > :nth-child(1), .seq > :nth-child(1) { animation-delay: 60ms; }
+  .hero-seq > :nth-child(2), .seq > :nth-child(2) { animation-delay: 140ms; }
+  .hero-seq > :nth-child(3), .seq > :nth-child(3) { animation-delay: 220ms; }
+  .hero-seq > :nth-child(4), .seq > :nth-child(4) { animation-delay: 300ms; }
+  .seq > :nth-child(5) { animation-delay: 380ms; }
+  .seq > :nth-child(6) { animation-delay: 460ms; }
+  .rise { animation: rise 640ms var(--ease-out-quick) var(--d, 0ms) both; }
+  .pop { animation: pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0ms) both; }
+  .disc-in { transform-origin: 25% 75%; animation: disc-in 720ms cubic-bezier(0.34, 1.2, 0.64, 1) 120ms both; }
+  .pill-in { animation: pill-in 700ms cubic-bezier(0.34, 1.4, 0.64, 1) 80ms both; }
+
+  .dots g > * {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: dot-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .dots g > :nth-child(1) { animation-delay: 160ms; }
+  .dots g > :nth-child(2) { animation-delay: 230ms; }
+  .dots g > :nth-child(3) { animation-delay: 300ms; }
+  .dots g > :nth-child(4) { animation-delay: 370ms; }
+  .dots g > :nth-child(5) { animation-delay: 440ms; }
+  .dots g > :nth-child(6) { animation-delay: 510ms; }
+  .dots g > :nth-child(7) { animation-delay: 580ms; }
+  .dots g > rect:nth-child(5) {
+    animation: dot-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) 440ms both, pill-breathe 5.5s ease-in-out 1.8s infinite;
+  }
+  .dots .dot-ring {
+    stroke-dasharray: 227;
+    animation: ring-draw 900ms var(--ease-out-quick) 760ms both;
+  }
+
+  /* Scroll reveals: [data-rv] is set only by <RevealController>. "wait" = armed below the fold,
+     "in" = released, "seen" = was already on screen at load (never hidden). */
+  .reveal[data-rv],
+  .reveal-stagger > [data-rv] {
+    transition:
+      opacity 560ms var(--ease-out-quick) var(--rv-d, 0ms),
+      transform 720ms var(--ease-out-quick) var(--rv-d, 0ms);
+  }
+  .reveal[data-rv='wait'],
+  .reveal-stagger > [data-rv='wait'] { opacity: 0; transform: translateY(28px); }
+  .reveal-stagger > :nth-child(4n + 2) { --rv-d: 70ms; }
+  .reveal-stagger > :nth-child(4n + 3) { --rv-d: 140ms; }
+  .reveal-stagger > :nth-child(4n + 4) { --rv-d: 210ms; }
+
+  .reveal-grow { transform-origin: left; }
+  .reveal-grow[data-rv] { transition: transform 900ms var(--ease-out-quick) 120ms; }
+  .reveal-grow[data-rv='wait'] { transform: scaleX(0); }
+
+  /* Cells (heatmap squares, language segments): each pops in from nothing on a spring, staggered by
+     column (--c) and row (--r), then a glint sweeps across the lit ones every few seconds. */
+  @keyframes cell-glint {
+    0%, 20%, 100% { opacity: 1; transform: scale(1); }
+    6% { opacity: 0.55; transform: scale(0.8); }
+    13% { opacity: 1; transform: scale(1.16); }
+  }
+  .reveal-cells .cell {
+    transition:
+      transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--c, 0) * 13ms + var(--r, 0) * 22ms),
+      opacity 260ms var(--ease-out-quick) calc(var(--c, 0) * 13ms + var(--r, 0) * 22ms);
+  }
+  .reveal-cells[data-rv='wait'] .cell { opacity: 0; transform: scale(0); }
+  .reveal-cells:not([data-rv='wait']) .cell.lit {
+    animation: cell-glint 7s ease-in-out calc(1600ms + var(--c, 0) * 70ms) infinite;
+  }
+  @supports (corner-shape: squircle) {
+    .reveal-cells .cell.sq { corner-shape: squircle; border-radius: 6px; }
+  }
+
+  /* Section index tick: a short olive/lime stroke on each section's hairline that draws in on reveal,
+     so the hairlines read as one ruled sheet the page is written on. */
+  .section-rule::before {
+    transition: transform 900ms var(--ease-out-quick) 120ms;
+  }
+  .section-rule[data-rv='wait']::before { transform: scaleX(0); }
+
+  @supports (animation-timeline: scroll()) {
+    @keyframes drift {
+      to { rotate: -6deg; translate: 0 36px; }
+    }
+    @keyframes field-drift {
+      to { transform: translate3d(0, -240px, 0); }
+    }
+
+    /* The hero dots tilt to -6deg and sink a little as the page scrolls away from the hero. */
+    .dots {
+      animation: drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 520px;
+    }
+
+    /* The background sheet moves at a fraction of the content speed: depth without a scroll listener. */
+    .field-dots {
+      animation: field-drift linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+
+.section-rule { position: relative; }
+.section-rule::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 56px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--brand-text);
+  transform-origin: left;
 }
 
 @media (prefers-reduced-motion: reduce) {

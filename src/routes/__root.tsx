@@ -14,7 +14,7 @@ import {
 } from '#/lib/seo'
 
 // Runs before paint: resolve stored theme (light | dark | system) onto <html data-theme>.
-const THEME_SCRIPT = `(()=>{try{var m=localStorage.getItem('theme')||'system';var d=m==='dark'||(m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';document.documentElement.dataset.themeMode=m}catch(e){}})()`
+const THEME_SCRIPT = `(()=>{try{var m=localStorage.getItem('theme')||'system';var d=m==='dark'||(m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';document.documentElement.dataset.themeMode=m;if(localStorage.getItem('admin-sidebar-collapsed')==='1')document.documentElement.dataset.sidebar='collapsed'}catch(e){}})()`
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => {
