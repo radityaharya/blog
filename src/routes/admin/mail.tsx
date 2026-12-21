@@ -153,9 +153,9 @@ function AdminMail() {
       </div>
 
       <div className="mt-5 flex min-h-0 flex-1 gap-5">
-        <section className={cn('min-h-0 w-full flex-col md:flex md:w-[380px] md:shrink-0', t ? 'hidden' : 'flex')}>
+        <section className={cn('min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-border bg-panel md:flex md:w-[380px] md:shrink-0', t ? 'hidden' : 'flex')}>
           {picked.size ? (
-            <div className="mb-1 flex items-center gap-1 rounded-lg bg-muted px-2 py-1 text-xs">
+            <div className="flex items-center gap-1 border-b border-border bg-muted px-2 py-1 text-xs">
               <span className="mr-1 text-text-2">{picked.size} selected</span>
               <Button size="sm" variant="ghost" onClick={() => bulk('read')}>
                 <MailOpen /> Read
@@ -177,21 +177,21 @@ function AdminMail() {
             </div>
           ) : null}
 
-          <ul className="-mr-2 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pr-2">
+          <ul className="flex min-h-0 flex-1 flex-col overflow-y-auto">
             {list.rows.map((r) => {
               const unread = r.unread > 0
               const name = r.direction === 'out' ? (r.to[0] ?? '') : who(r)
               const on = t === r.threadId
               const checked = picked.has(r.threadId)
               return (
-                <li key={r.threadId} className="group relative">
+                <li key={r.threadId} className="group relative border-b border-border last:border-b-0">
                   <button
                     type="button"
                     onClick={() => go({ t: r.threadId })}
                     aria-current={on ? 'true' : undefined}
                     className={cn(
-                      'flex w-full cursor-pointer gap-3 rounded-xl border p-3 text-left transition-colors',
-                      on ? 'border-border bg-card' : 'border-transparent hover:bg-muted/60',
+                      'flex w-full cursor-pointer gap-3 p-3 pl-3.5 text-left transition-colors',
+                      on ? 'bg-card' : 'hover:bg-muted/60',
                     )}
                   >
                     <span className="size-9 shrink-0" aria-hidden />
@@ -214,7 +214,7 @@ function AdminMail() {
                       </span>
                     </span>
                   </button>
-                  <span className="absolute top-3 left-3 size-9">
+                  <span className="absolute top-3 left-3.5 size-9">
                     <Avatar name={name} out={r.direction === 'out'} className={cn('absolute inset-0 transition-opacity', checked ? 'opacity-0' : 'group-hover:opacity-0')} />
                     <label
                       className={cn(
@@ -253,7 +253,7 @@ function AdminMail() {
           </ul>
 
           {p > 0 || list.more ? (
-            <div className="flex items-center justify-between pt-2 text-xs">
+            <div className="flex items-center justify-between border-t border-border p-2 text-xs">
               <Button size="sm" variant="ghost" disabled={p === 0} onClick={() => go({ p: p - 1 })}>
                 Newer
               </Button>
