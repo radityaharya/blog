@@ -267,14 +267,19 @@ export interface NowPlaying {
   isPlaying: boolean
   title: string
   artist: string
+  album?: string
+  /** Epoch ms the last track was played; null while playing. */
+  playedAt?: number | null
   url: string
   image: string | null
 }
 
 export interface SpotifyTop {
   artists: { name: string; url: string; image: string | null; genre: string | null }[]
-  tracks: { title: string; artist: string; url: string; image: string | null }[]
+  tracks: { title: string; artist: string; album?: string; url: string; image: string | null }[]
   genres: { name: string; count: number }[]
+  /** How many top artists the genre counts were taken from. */
+  sample?: number
 }
 
 export interface DashboardStats {

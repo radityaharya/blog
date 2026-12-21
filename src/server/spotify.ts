@@ -85,14 +85,16 @@ export async function spotifyAccessToken(): Promise<string | null> {
 interface Track {
   name: string
   artists: { name: string }[]
-  album: { images: { url: string }[] }
+  album: { name?: string; images: { url: string }[] }
   external_urls: { spotify: string }
 }
 
-const toNowPlaying = (t: Track, isPlaying: boolean): NowPlaying => ({
+const toNowPlaying = (t: Track, isPlaying: boolean, playedAt: number | null = null): NowPlaying => ({
   isPlaying,
   title: t.name,
   artist: t.artists.map((a) => a.name).join(', '),
+  album: t.album.name,
+  playedAt,
   url: t.external_urls.spotify,
   image: t.album.images.at(-2)?.url ?? t.album.images.at(-1)?.url ?? null,
 })
@@ -115,8 +117,8 @@ export async function fetchNowPlaying(): Promise<NowPlaying | null> {
 
     const recent = await fetch('https://api.spotify.com/v1/me/player/recently-played?limit=1', { headers })
     if (!recent.ok) throw new Error(`Spotify recent ${recent.status}`)
-    const r = (await recent.json()) as { items: { track: Track }[] }
-    const last = r.items[0]?.track
-    return last ? toNowPlaying(last, false) : null
+    const r = (await recent.json()) as { items: { track: Track; played_at?: string }[] }
+    const last = r.items[0]
+    return last ? toNowPlaying(last.track, false, last.played_at ? Date.parse(last.played_at) : null) : null
   })
 }

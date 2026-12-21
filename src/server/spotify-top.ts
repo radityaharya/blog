@@ -17,7 +17,7 @@ interface Artist {
 interface Track {
   name: string
   artists: { name: string }[]
-  album: { images: Img[] }
+  album: { name?: string; images: Img[] }
   external_urls: { spotify: string }
 }
 
@@ -47,12 +47,12 @@ export async function fetchSpotifyTop(): Promise<SpotifyTop | null> {
     for (const a of artists) for (const g of a.genres) counts.set(g, (counts.get(g) ?? 0) + 1)
     const genres = [...counts]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .slice(0, 8)
+      .slice(0, 5)
       .map(([name, count]) => ({ name, count }))
 
     if (!artists.length && !tracks.length) return null
     return {
-      artists: artists.slice(0, 6).map((a) => ({
+      artists: artists.slice(0, 5).map((a) => ({
         name: a.name,
         url: a.external_urls.spotify,
         image: pick(a.images),
@@ -61,10 +61,12 @@ export async function fetchSpotifyTop(): Promise<SpotifyTop | null> {
       tracks: tracks.map((t) => ({
         title: t.name,
         artist: t.artists.map((a) => a.name).join(', '),
+        album: t.album.name,
         url: t.external_urls.spotify,
         image: pick(t.album.images),
       })),
       genres,
+      sample: artists.length,
     }
   })
 }
