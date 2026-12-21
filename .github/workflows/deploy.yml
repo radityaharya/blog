@@ -42,3 +42,7 @@ jobs:
 
       - name: Deploy to Cloudflare Workers
         run: bunx wrangler deploy
+
+      # wrangler deploy resets custom domains to wrangler.jsonc's list, which drops page subdomains attached via the API.
+      - name: Re-attach page subdomains
+        run: bun scripts/sync-domains.mjs

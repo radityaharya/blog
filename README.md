@@ -174,10 +174,13 @@ dispatch):
 3. `bun run build`
 4. `bunx wrangler d1 migrations apply DB --remote`
 5. `bunx wrangler deploy`
+6. `bun scripts/sync-domains.mjs` (re-attaches page subdomains)
 
 Required GitHub repository secrets: `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID`. The Worker is configured as `radityaharya-v4` with the
-custom domain `v4.radityaharya.com` in `wrangler.jsonc`.
+custom domain `v4.radityaharya.com` in `wrangler.jsonc`. The API token needs
+*Account · Workers Scripts · Edit* and *Account · D1 · Edit*, plus *Zone · Zone ·
+Read* so the page subdomain sync can look up the zone.
 
 ## License
 
