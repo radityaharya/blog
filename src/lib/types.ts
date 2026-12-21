@@ -72,6 +72,8 @@ export interface Page {
   seoDescription: string | null
   showInNav: boolean
   navOrder: number
+  /** Label of `<subdomain>.radityaharya.com`, which serves this page at its root. */
+  subdomain: string | null
   updatedAt: number
 }
 

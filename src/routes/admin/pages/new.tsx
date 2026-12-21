@@ -53,6 +53,7 @@ function NewPage() {
           seoDescription: null,
           showInNav: false,
           navOrder,
+          subdomain: null,
           updatedAt: Date.now(),
         }
         queryClient.setQueryData(adminPageQuery(slug).queryKey, page)

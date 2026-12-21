@@ -7,6 +7,9 @@ import { renderMarkdown, slugify } from '../markdown'
 import { mediaUrl } from '../media-url'
 import type { AboutContent, AboutPageData, DashboardStats, MediaItem, Page, Project, ProjectDetail, SiteSettings } from '#/lib/types'
 import { fetchRepos } from '../github'
+import { RESERVED_SUBDOMAINS, ROOT_DOMAIN, cleanSubdomain, isValidSubdomain } from '#/lib/subdomain'
+import { attachSubdomain, detachSubdomain, subdomainStatus } from '../cloudflare'
+import type { DomainResult } from '../cloudflare'
 
 // ───────────────────────────── settings ─────────────────────────────
 
@@ -199,6 +202,7 @@ interface PageRow {
   seo_description: string | null
   show_in_nav: number
   nav_order: number
+  subdomain: string | null
   updated_at: number
 }
 const toPage = (r: PageRow): Page => ({
@@ -208,6 +212,7 @@ const toPage = (r: PageRow): Page => ({
   seoDescription: r.seo_description,
   showInNav: !!r.show_in_nav,
   navOrder: r.nav_order,
+  subdomain: r.subdomain,
   updatedAt: r.updated_at,
 })
 
@@ -216,6 +221,16 @@ export const getPage = createServerFn({ method: 'GET' })
   .handler(async ({ data }): Promise<Page> => {
     const row = await env.DB.prepare('SELECT * FROM pages WHERE slug = ?').bind(data.slug).first<PageRow>()
     if (!row) throw notFound()
+    const { html } = await renderMarkdown(row.body)
+    return { ...toPage(row), html }
+  })
+
+/** The page served at the root of `<subdomain>.radityaharya.com`, or null. */
+export const getPageBySubdomain = createServerFn({ method: 'GET' })
+  .validator(z.object({ subdomain: z.string() }))
+  .handler(async ({ data }): Promise<Page | null> => {
+    const row = await env.DB.prepare('SELECT * FROM pages WHERE subdomain = ?').bind(data.subdomain).first<PageRow>()
+    if (!row) return null
     const { html } = await renderMarkdown(row.body)
     return { ...toPage(row), html }
   })
@@ -246,28 +261,80 @@ export const pageInput = z.object({
   seoDescription: z.string().max(300).nullable().optional().describe('Meta description for search results. Null clears it.'),
   showInNav: z.boolean().default(false).describe('Add a link to this page in the site navigation.'),
   navOrder: z.number().int().default(0).describe('Position in the navigation; lower numbers come first.'),
+  subdomain: z
+    .string()
+    .max(63)
+    .nullable()
+    .optional()
+    .describe(
+      'Serve this page at the root of its own subdomain, e.g. "vaulty" serves it at vaulty.radityaharya.com. A single lowercase label (letters, digits, hyphens). Null or empty removes the subdomain. The hostname is attached to the Worker automatically.',
+    ),
 })
 
-export async function savePage(data: z.output<typeof pageInput>) {
+export interface SavePageResult {
+  slug: string
+  subdomain: string | null
+  /** Outcome of attaching or detaching the hostname with Cloudflare. Absent when the subdomain did not change. */
+  domain?: DomainResult
+}
+
+export async function savePage(data: z.output<typeof pageInput>): Promise<SavePageResult> {
   const slug = slugify(data.slug)
   const now = Date.now()
+  const requested = data.subdomain === undefined ? undefined : data.subdomain ? cleanSubdomain(data.subdomain) : null
+  if (requested && !isValidSubdomain(requested)) {
+    throw new Error(
+      RESERVED_SUBDOMAINS.has(requested)
+        ? `"${requested}" is reserved. Pick another subdomain.`
+        : `"${requested}" is not a valid subdomain. Use lowercase letters, digits and hyphens.`,
+    )
+  }
+
+  const existing = await env.DB.prepare('SELECT subdomain FROM pages WHERE slug = ?')
+    .bind(data.originalSlug ?? slug)
+    .first<{ subdomain: string | null }>()
+  const previous = existing?.subdomain ?? null
+  // Omitted means keep what the page has now.
+  const next = requested === undefined ? previous : requested
+
+  if (next) {
+    const taken = await env.DB.prepare('SELECT slug FROM pages WHERE subdomain = ? AND slug != ?')
+      .bind(next, data.originalSlug ?? slug)
+      .first<{ slug: string }>()
+    if (taken) throw new Error(`${next}.${ROOT_DOMAIN} is already used by the page "${taken.slug}".`)
+  }
+
   const stmts = []
   if (data.originalSlug && data.originalSlug !== slug) {
     stmts.push(env.DB.prepare('DELETE FROM pages WHERE slug = ?').bind(data.originalSlug))
   }
   stmts.push(
     env.DB.prepare(
-      `INSERT INTO pages (slug, title, body, seo_description, show_in_nav, nav_order, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-       ON CONFLICT (slug) DO UPDATE SET title = ?2, body = ?3, seo_description = ?4, show_in_nav = ?5, nav_order = ?6, updated_at = ?7`,
-    ).bind(slug, data.title, data.body, data.seoDescription ?? null, data.showInNav ? 1 : 0, data.navOrder, now),
+      `INSERT INTO pages (slug, title, body, seo_description, show_in_nav, nav_order, subdomain, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+       ON CONFLICT (slug) DO UPDATE SET title = ?2, body = ?3, seo_description = ?4, show_in_nav = ?5, nav_order = ?6, subdomain = ?7, updated_at = ?8`,
+    ).bind(slug, data.title, data.body, data.seoDescription ?? null, data.showInNav ? 1 : 0, data.navOrder, next, now),
   )
   await env.DB.batch(stmts)
-  return { slug }
+
+  let domain: DomainResult | undefined
+  if (next !== previous) {
+    if (previous) await detachSubdomain(previous)
+    if (next) domain = await attachSubdomain(next)
+    else domain = { state: 'detached' }
+  } else if (next) {
+    // Unchanged subdomain: retry the attach if an earlier one failed. PUT is idempotent.
+    const status = await subdomainStatus(next)
+    if (status.state === 'unchanged') domain = await attachSubdomain(next)
+    else if (status.state === 'error') domain = status
+  }
+  return { slug, subdomain: next, domain }
 }
 
 export async function deletePage(slug: string) {
+  const row = await env.DB.prepare('SELECT subdomain FROM pages WHERE slug = ?').bind(slug).first<{ subdomain: string | null }>()
   await env.DB.prepare('DELETE FROM pages WHERE slug = ?').bind(slug).run()
-  return { ok: true }
+  const domain = row?.subdomain ? await detachSubdomain(row.subdomain) : undefined
+  return { ok: true, domain }
 }
 
 export const adminListPages = createServerFn({ method: 'GET' }).middleware([adminOnly]).handler(listPagesAdmin)

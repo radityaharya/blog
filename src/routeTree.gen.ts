@@ -31,6 +31,7 @@ import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
 import { Route as MediaSplatRouteImport } from './routes/media/$'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as OgSplatRouteImport } from './routes/og/$'
+import { Route as SubLabelRouteImport } from './routes/sub.$label'
 import { Route as DotwellKnownOauthAuthorizationServerSplatRouteImport } from './routes/[.]well-known.oauth-authorization-server.$'
 import { Route as DotwellKnownOauthProtectedResourceSplatRouteImport } from './routes/[.]well-known.oauth-protected-resource.$'
 import { Route as SiteBlogIndexRouteImport } from './routes/_site/blog/index'
@@ -161,6 +162,11 @@ const OgSplatRoute = OgSplatRouteImport.update({
   path: '/og/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SubLabelRoute = SubLabelRouteImport.update({
+  id: '/sub/$label',
+  path: '/sub/$label',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DotwellKnownOauthAuthorizationServerSplatRoute =
   DotwellKnownOauthAuthorizationServerSplatRouteImport.update({
     id: '/.well-known/oauth-authorization-server/$',
@@ -275,6 +281,7 @@ export interface FileRoutesByFullPath {
   '/media/$': typeof MediaSplatRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/og/$': typeof OgSplatRoute
+  '/sub/$label': typeof SubLabelRoute
   '/admin/': typeof AdminIndexRoute
   '/.well-known/oauth-authorization-server/$': typeof DotwellKnownOauthAuthorizationServerSplatRoute
   '/.well-known/oauth-protected-resource/$': typeof DotwellKnownOauthProtectedResourceSplatRoute
@@ -314,6 +321,7 @@ export interface FileRoutesByTo {
   '/media/$': typeof MediaSplatRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/og/$': typeof OgSplatRoute
+  '/sub/$label': typeof SubLabelRoute
   '/': typeof SiteIndexRoute
   '/admin': typeof AdminIndexRoute
   '/.well-known/oauth-authorization-server/$': typeof DotwellKnownOauthAuthorizationServerSplatRoute
@@ -357,6 +365,7 @@ export interface FileRoutesById {
   '/media/$': typeof MediaSplatRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/og/$': typeof OgSplatRoute
+  '/sub/$label': typeof SubLabelRoute
   '/_site/': typeof SiteIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/.well-known/oauth-authorization-server/$': typeof DotwellKnownOauthAuthorizationServerSplatRoute
@@ -401,6 +410,7 @@ export interface FileRouteTypes {
     | '/media/$'
     | '/oauth/consent'
     | '/og/$'
+    | '/sub/$label'
     | '/admin/'
     | '/.well-known/oauth-authorization-server/$'
     | '/.well-known/oauth-protected-resource/$'
@@ -440,6 +450,7 @@ export interface FileRouteTypes {
     | '/media/$'
     | '/oauth/consent'
     | '/og/$'
+    | '/sub/$label'
     | '/'
     | '/admin'
     | '/.well-known/oauth-authorization-server/$'
@@ -482,6 +493,7 @@ export interface FileRouteTypes {
     | '/media/$'
     | '/oauth/consent'
     | '/og/$'
+    | '/sub/$label'
     | '/_site/'
     | '/admin/'
     | '/.well-known/oauth-authorization-server/$'
@@ -516,6 +528,7 @@ export interface RootRouteChildren {
   MediaSplatRoute: typeof MediaSplatRoute
   OauthConsentRoute: typeof OauthConsentRoute
   OgSplatRoute: typeof OgSplatRoute
+  SubLabelRoute: typeof SubLabelRoute
   DotwellKnownOauthAuthorizationServerSplatRoute: typeof DotwellKnownOauthAuthorizationServerSplatRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiAuthGithubCallbackRoute: typeof ApiAuthGithubCallbackRoute
@@ -678,6 +691,13 @@ declare module '@tanstack/react-router' {
       path: '/og/$'
       fullPath: '/og/$'
       preLoaderRoute: typeof OgSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sub/$label': {
+      id: '/sub/$label'
+      path: '/sub/$label'
+      fullPath: '/sub/$label'
+      preLoaderRoute: typeof SubLabelRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/oauth-authorization-server/$': {
@@ -899,6 +919,7 @@ const rootRouteChildren: RootRouteChildren = {
   MediaSplatRoute: MediaSplatRoute,
   OauthConsentRoute: OauthConsentRoute,
   OgSplatRoute: OgSplatRoute,
+  SubLabelRoute: SubLabelRoute,
   DotwellKnownOauthAuthorizationServerSplatRoute:
     DotwellKnownOauthAuthorizationServerSplatRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
@@ -912,10 +933,11 @@ export const routeTree = rootRouteImport
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

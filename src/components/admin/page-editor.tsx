@@ -4,6 +4,7 @@ import { Check, CircleAlert, ExternalLink, Loader2, Save, SlidersHorizontal } fr
 import { useEffect, useRef, useState } from 'react'
 import { adminRenderMarkdown } from '#/server/fns/posts'
 import { adminSavePage } from '#/server/fns/site'
+import { ROOT_DOMAIN, cleanSubdomain, isValidSubdomain } from '#/lib/subdomain'
 import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
@@ -24,6 +25,7 @@ interface PageFormState {
   seoDescription: string
   showInNav: boolean
   navOrder: number
+  subdomain: string
 }
 
 function toFormState(p: Page): PageFormState {
@@ -34,6 +36,7 @@ function toFormState(p: Page): PageFormState {
     seoDescription: p.seoDescription ?? '',
     showInNav: p.showInNav,
     navOrder: p.navOrder,
+    subdomain: p.subdomain ?? '',
   }
 }
 
@@ -87,6 +90,7 @@ export function PageEditor({ initial }: { initial: Page }) {
       const originalSlug = savedSlugRef.current
       const navOrder = Number.isFinite(vars.form.navOrder) ? Math.max(0, Math.trunc(vars.form.navOrder)) : 0
       const seoDescription = vars.form.seoDescription.trim() || null
+      const subdomain = cleanSubdomain(vars.form.subdomain) || null
       const res = await adminSavePage({
         data: {
           originalSlug,
@@ -96,6 +100,7 @@ export function PageEditor({ initial }: { initial: Page }) {
           seoDescription,
           showInNav: vars.form.showInNav,
           navOrder,
+          subdomain,
         },
       })
       return {
@@ -105,12 +110,13 @@ export function PageEditor({ initial }: { initial: Page }) {
         title,
         seoDescription,
         navOrder,
+        subdomain,
         message: vars.message,
       }
     },
-    onSuccess: async ({ originalSlug, res, payload, title, seoDescription, navOrder, message }) => {
+    onSuccess: async ({ originalSlug, res, payload, title, seoDescription, navOrder, subdomain, message }) => {
       const savedAt = Date.now()
-      const savedForm: PageFormState = { ...payload, slug: res.slug }
+      const savedForm: PageFormState = { ...payload, slug: res.slug, subdomain: subdomain ?? '' }
       const savedSnapshot = snap(savedForm)
 
       savedSlugRef.current = res.slug
@@ -130,6 +136,7 @@ export function PageEditor({ initial }: { initial: Page }) {
         seoDescription,
         showInNav: payload.showInNav,
         navOrder,
+        subdomain,
         updatedAt: savedAt,
       }
       queryClient.setQueryData(adminPageQuery(res.slug).queryKey, savedPage)
@@ -154,7 +161,9 @@ export function PageEditor({ initial }: { initial: Page }) {
         queryClient.removeQueries({ queryKey: pageQuery(originalSlug).queryKey, exact: true })
       }
 
-      if (message) toast.success(message)
+      if (res.domain?.state === 'error' || res.domain?.state === 'unconfigured') {
+        toast.error('Saved, but the subdomain is not live', res.domain.message ?? 'Attach it from the Cloudflare dashboard (Workers → radityaharya-v4 → Domains).')
+      } else if (message) toast.success(res.domain?.state === 'attached' ? `${message}. ${subdomain}.${ROOT_DOMAIN} is attached` : message)
 
       void Promise.all([
         queryClient.invalidateQueries({ queryKey: qk.admin }),
@@ -178,6 +187,11 @@ export function PageEditor({ initial }: { initial: Page }) {
     }
     if (!slugifyClient(formToSave.slug.trim() || formToSave.title.trim())) {
       toast.error('Add a slug first', 'The page URL needs at least one letter or number.')
+      return
+    }
+    const sub = cleanSubdomain(formToSave.subdomain)
+    if (sub && !isValidSubdomain(sub)) {
+      toast.error('Subdomain not allowed', `"${sub}" is reserved or not a valid hostname label.`)
       return
     }
     if (savingRef.current) return
@@ -397,6 +411,29 @@ export function PageEditor({ initial }: { initial: Page }) {
                   {seoTitleValue}
                 </p>
                 <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-text-2">{seoDescValue}</p>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="page-subdomain" className="text-xs font-semibold text-text-2">
+                  Subdomain
+                </label>
+                <div className="flex overflow-hidden rounded-md border border-border bg-surface focus-within:">
+                  <input
+                    id="page-subdomain"
+                    value={form.subdomain}
+                    onChange={(e) => setField('subdomain', e.target.value.toLowerCase())}
+                    placeholder="vaulty"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    className="h-9 min-w-0 flex-1 bg-transparent px-2 font-mono text-xs font-semibold text-text outline-none placeholder:font-medium placeholder:text-text-3"
+                  />
+                  <span className="flex shrink-0 items-center border-l border-border bg-surface-2 px-2 font-mono text-[11px] font-semibold text-text-3">
+                    .{ROOT_DOMAIN}
+                  </span>
+                </div>
+                <p className="text-[11px] font-medium text-text-3">
+                  Optional. Serves this page at the root of its own hostname, and attaches it to the site automatically. Leave empty to serve it at /{previewSlug} only.
+                </p>
               </div>
 
               <div className="h-0.5 bg-border" aria-hidden="true" />

@@ -437,7 +437,7 @@ function buildServer(scopes: ReadonlySet<string>) {
   const createPage = pageInput.omit({ originalSlug: true })
   tool(
     'create_page',
-    { title: 'Create page', description: 'Create a standalone markdown page served at /<slug>. Fails if a page with that slug already exists; use update_page to change it.', inputSchema: createPage, annotations: create },
+    { title: 'Create page', description: 'Create a standalone markdown page served at /<slug>, and optionally at the root of its own subdomain. Fails if a page with that slug already exists; use update_page to change it.', inputSchema: createPage, annotations: create },
     async (data: z.output<typeof createPage>) => {
       const exists = await getPageRaw(slugify(data.slug)).then(
         () => true,
@@ -472,6 +472,7 @@ function buildServer(scopes: ReadonlySet<string>) {
           seoDescription: cur.seoDescription,
           showInNav: cur.showInNav,
           navOrder: cur.navOrder,
+          subdomain: cur.subdomain,
           ...defined(patch),
         }),
       )

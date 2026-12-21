@@ -7,6 +7,8 @@ export type AppEnv = Cloudflare.Env & {
   GITHUB_ACCESS_TOKEN?: string
   GITHUB_CLIENT_ID?: string
   GITHUB_CLIENT_SECRET?: string
+  /** Workers Scripts Edit + Zone Read. Attaches page subdomains to the Worker. */
+  CLOUDFLARE_API_TOKEN?: string
   SPOTIFY_CLIENT_ID?: string
   SPOTIFY_CLIENT_SECRET?: string
 }

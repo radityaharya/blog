@@ -4,6 +4,7 @@ import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query
 import { routeTree } from './routeTree.gen'
 import { NotFound } from './components/not-found'
 import { ErrorView } from './components/error-view'
+import { subdomainFromHost } from './lib/subdomain'
 
 export function getRouter() {
   const queryClient = new QueryClient({
@@ -28,6 +29,19 @@ export function getRouter() {
     defaultPendingMs: 400,
     defaultPendingMinMs: 200,
     defaultViewTransition: true,
+    // `<label>.radityaharya.com/` serves the CMS page that owns that subdomain.
+    rewrite: {
+      input: ({ url }) => {
+        const label = subdomainFromHost(url.hostname)
+        if (label && url.pathname === '/') url.pathname = `/sub/${label}`
+        return url
+      },
+      output: ({ url }) => {
+        const label = subdomainFromHost(url.hostname)
+        if (label && url.pathname === `/sub/${label}`) url.pathname = '/'
+        return url
+      },
+    },
     defaultNotFoundComponent: NotFound,
     defaultErrorComponent: ErrorView,
   })
