@@ -44,9 +44,11 @@ interface IntegrationRow {
   name: string | null
   avatar_url: string | null
   created_at: number
+  hidden: number
 }
 
 const toAccount = (r: IntegrationRow): IntegrationAccount => ({
+  hidden: !!r.hidden,
   id: r.id,
   provider: r.provider,
   login: r.login,
@@ -57,7 +59,7 @@ const toAccount = (r: IntegrationRow): IntegrationAccount => ({
 
 export async function integrationsState(): Promise<IntegrationsState> {
   const { results } = await env.DB.prepare(
-    'SELECT id, provider, login, name, avatar_url, created_at FROM integrations ORDER BY created_at',
+    'SELECT id, provider, login, name, avatar_url, created_at, hidden FROM integrations ORDER BY created_at',
   ).all<IntegrationRow>()
   const accounts = results.map(toAccount)
   const github = accounts.filter((a) => a.provider === 'github')
@@ -86,6 +88,17 @@ export const adminDisconnectIntegration = createServerFn({ method: 'POST' })
   .validator(z.object({ id: z.string().min(1) }))
   .handler(async ({ data }) => {
     await env.DB.prepare('DELETE FROM integrations WHERE id = ?').bind(data.id).run()
+    await Promise.all(Object.values(CACHE_KEYS).map((k) => env.BLOG_KV.delete(k)))
+    return { ok: true }
+  })
+
+export const adminSetAccountHidden = createServerFn({ method: 'POST' })
+  .middleware([adminOnly])
+  .validator(z.object({ id: z.string().min(1), hidden: z.boolean() }))
+  .handler(async ({ data }) => {
+    await env.DB.prepare("UPDATE integrations SET hidden = ? WHERE id = ? AND provider = 'github'")
+      .bind(data.hidden ? 1 : 0, data.id)
+      .run()
     await Promise.all(Object.values(CACHE_KEYS).map((k) => env.BLOG_KV.delete(k)))
     return { ok: true }
   })

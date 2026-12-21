@@ -192,6 +192,8 @@ export interface IntegrationAccount {
   name: string | null
   avatarUrl: string | null
   connectedAt: number
+  /** GitHub only: kept out of the public account list. Its numbers still count. */
+  hidden: boolean
 }
 
 export interface IntegrationsState {

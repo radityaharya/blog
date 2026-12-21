@@ -4,13 +4,24 @@ import { Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
+import { Switch } from '#/components/ui/switch'
 import { useToast } from '#/components/ui/toast'
 import { adminIntegrationsQuery, qk } from '#/lib/queries'
 import type { IntegrationAccount } from '#/lib/types'
-import { adminDisconnectIntegration, adminRefreshIntegrations } from '#/server/fns/github'
+import { adminDisconnectIntegration, adminRefreshIntegrations, adminSetAccountHidden } from '#/server/fns/github'
 import { errorMessage } from './utils'
 
-function Account({ account, onRemove, busy }: { account: IntegrationAccount; onRemove: () => void; busy: boolean }) {
+function Account({
+  account,
+  onRemove,
+  busy,
+  onToggleShown,
+}: {
+  account: IntegrationAccount
+  onRemove: () => void
+  busy: boolean
+  onToggleShown?: (shown: boolean) => void
+}) {
   return (
     <li className="flex items-center gap-3 py-2.5">
       {account.avatarUrl ? (
@@ -22,6 +33,17 @@ function Account({ account, onRemove, busy }: { account: IntegrationAccount; onR
         <p className="truncate text-sm font-semibold">{account.name ?? account.login}</p>
         <p className="truncate font-mono text-xs text-muted-foreground">@{account.login}</p>
       </div>
+      {onToggleShown ? (
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          Show on site
+          <Switch
+            checked={!account.hidden}
+            disabled={busy}
+            onCheckedChange={onToggleShown}
+            aria-label={`Show @${account.login} on the site`}
+          />
+        </label>
+      ) : null}
       <Button type="button" variant="ghost" size="icon" aria-label={`Disconnect ${account.login}`} disabled={busy} onClick={onRemove}>
         <Trash2 />
       </Button>
@@ -81,6 +103,11 @@ export function IntegrationsPanel() {
     },
     onError: (e) => toast.error('Could not disconnect', errorMessage(e)),
   })
+  const setShown = useMutation({
+    mutationFn: (v: { id: string; shown: boolean }) => adminSetAccountHidden({ data: { id: v.id, hidden: !v.shown } }),
+    onSuccess: done,
+    onError: (e) => toast.error('Could not update', errorMessage(e)),
+  })
   const refresh = useMutation({
     mutationFn: () => adminRefreshIntegrations(),
     onSuccess: () => {
@@ -121,9 +148,20 @@ export function IntegrationsPanel() {
           {data.github.accounts.length ? (
             <ul className="mb-3 divide-y divide-border">
               {data.github.accounts.map((a) => (
-                <Account key={a.id} account={a} busy={disconnect.isPending} onRemove={() => disconnect.mutate(a.id)} />
+                <Account
+                  key={a.id}
+                  account={a}
+                  busy={disconnect.isPending || setShown.isPending}
+                  onRemove={() => disconnect.mutate(a.id)}
+                  onToggleShown={(shown) => setShown.mutate({ id: a.id, shown })}
+                />
               ))}
             </ul>
+          ) : null}
+          {data.github.accounts.length ? (
+            <p className="mb-3 text-xs text-muted-foreground">
+              Turning “Show on site” off hides the handle and avatar. Its numbers still count in the totals.
+            </p>
           ) : null}
           {data.github.configured ? (
             <a href="/api/auth/github/start" className={buttonVariants({ size: 'sm' })}>

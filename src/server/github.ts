@@ -9,13 +9,15 @@ export interface GithubAccount {
   name: string | null
   avatarUrl: string | null
   token: string
+  /** Not named on the public site. Its numbers still count. */
+  hidden: boolean
 }
 
 /** Connected accounts, or the legacy personal token while nothing has been connected yet. */
 export async function githubAccounts(): Promise<GithubAccount[]> {
   const { results } = await env.DB.prepare(
-    "SELECT id, login, name, avatar_url, access_token FROM integrations WHERE provider = 'github' ORDER BY created_at",
-  ).all<{ id: string; login: string; name: string | null; avatar_url: string | null; access_token: string }>()
+    "SELECT id, login, name, avatar_url, access_token, hidden FROM integrations WHERE provider = 'github' ORDER BY created_at",
+  ).all<{ id: string; login: string; name: string | null; avatar_url: string | null; access_token: string; hidden: number }>()
   if (results.length)
     return results.map((r) => ({
       id: r.id,
@@ -23,6 +25,7 @@ export async function githubAccounts(): Promise<GithubAccount[]> {
       name: r.name,
       avatarUrl: r.avatar_url,
       token: r.access_token,
+      hidden: !!r.hidden,
     }))
   if (env.GITHUB_ACCESS_TOKEN)
     return [
@@ -32,6 +35,7 @@ export async function githubAccounts(): Promise<GithubAccount[]> {
         name: null,
         avatarUrl: null,
         token: env.GITHUB_ACCESS_TOKEN,
+        hidden: false,
       },
     ]
   return []
@@ -152,7 +156,7 @@ export async function fetchGithubStats(): Promise<GithubStats | null> {
     const langList = [...langs.values()].sort((a, b) => b.size - a.size).slice(0, 8)
     const langTotal = langList.reduce((n, l) => n + l.size, 0) || 1
     return {
-      accounts: ok.map(({ account }) => ({ login: account.login, avatarUrl: account.avatarUrl })),
+      accounts: ok.filter(({ account }) => !account.hidden).map(({ account }) => ({ login: account.login, avatarUrl: account.avatarUrl })),
       totals: { ...totals, contributions: dayList.reduce((n, d) => n + d.count, 0) },
       days: dayList,
       languages: langList.map((l) => ({ ...l, share: l.size / langTotal })),
