@@ -1,14 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react'
-import { useEffect } from 'react'
+import { Loader2, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Switch } from '#/components/ui/switch'
 import { useToast } from '#/components/ui/toast'
-import { adminIntegrationsQuery, qk } from '#/lib/queries'
+import { adminIntegrationsQuery, adminSpotifyStatusQuery, qk } from '#/lib/queries'
 import type { IntegrationAccount } from '#/lib/types'
 import { adminDisconnectIntegration, adminRefreshIntegrations, adminSetAccountHidden } from '#/server/fns/github'
+import { adminImportSpotifyHistory, adminSyncSpotify } from '#/server/fns/spotify'
 import { errorMessage } from './utils'
 
 function Account({
@@ -65,6 +66,97 @@ function Provider({
       <h3 className="text-base leading-tight font-semibold">{title}</h3>
       <p className="mt-1 text-xs text-muted-foreground">{description}</p>
       <div className="mt-3">{children}</div>
+    </div>
+  )
+}
+
+interface ExportRow {
+  ts?: string
+  ms_played?: number
+  spotify_track_uri?: string | null
+  master_metadata_track_name?: string | null
+  master_metadata_album_artist_name?: string | null
+  master_metadata_album_album_name?: string | null
+}
+
+/** Listening log: sync the latest plays now, or import the "Extended streaming history" export to fill in the past. */
+function ListeningLog() {
+  const { data } = useQuery(adminSpotifyStatusQuery())
+  const queryClient = useQueryClient()
+  const toast = useToast()
+  const input = useRef<HTMLInputElement>(null)
+  const [progress, setProgress] = useState<string | null>(null)
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: qk.admin })
+    void queryClient.invalidateQueries({ queryKey: ['spotify'] })
+  }
+
+  const sync = useMutation({
+    mutationFn: () => adminSyncSpotify(),
+    onSuccess: (r) => {
+      toast.success(r.added ? `Logged ${r.added} plays` : 'Nothing new to log')
+      refresh()
+    },
+    onError: (e) => toast.error('Could not sync', errorMessage(e)),
+  })
+
+  const importFiles = async (files: FileList) => {
+    try {
+      // Spotify's files are Streaming_History_Audio_*.json. Only real tracks of at least 30s count (podcasts, video and skips do not).
+      const plays: { ts: number; ms: number; id: string; title: string; artist: string; album: string | null }[] = []
+      for (const file of Array.from(files)) {
+        const rows = JSON.parse(await file.text()) as ExportRow[]
+        if (!Array.isArray(rows)) throw new Error(`${file.name} is not a streaming history file`)
+        for (const r of rows) {
+          const id = r.spotify_track_uri?.split(':').at(-1)
+          if (!id || !r.ts || !r.master_metadata_track_name || (r.ms_played ?? 0) < 30_000) continue
+          plays.push({
+            ts: Date.parse(r.ts),
+            ms: r.ms_played!,
+            id,
+            title: r.master_metadata_track_name,
+            artist: r.master_metadata_album_artist_name ?? '',
+            album: r.master_metadata_album_album_name ?? null,
+          })
+        }
+      }
+      if (!plays.length) throw new Error('No track plays found in those files.')
+      let kept = 0
+      for (let i = 0; i < plays.length; i += 300) {
+        setProgress(`${Math.min(i + 300, plays.length).toLocaleString('en')} of ${plays.length.toLocaleString('en')}`)
+        kept += (await adminImportSpotifyHistory({ data: { plays: plays.slice(i, i + 300) } })).kept
+      }
+      toast.success(`Imported ${kept.toLocaleString('en')} plays`)
+      refresh()
+    } catch (e) {
+      toast.error('Import failed', errorMessage(e))
+    } finally {
+      setProgress(null)
+      if (input.current) input.current.value = ''
+    }
+  }
+
+  return (
+    <div className="mt-4 border-t border-border pt-4">
+      <p className="text-sm font-semibold">Listening time</p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {data?.plays
+          ? `${data.plays.toLocaleString('en')} plays logged since ${new Date(data.since!).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}. `
+          : 'Nothing logged yet. '}
+        A cron adds new plays every 20 minutes. Spotify only lists the last 50, so older history comes from your data export
+        (Account → Privacy → Extended streaming history).
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button size="sm" disabled={sync.isPending || !!progress} onClick={() => sync.mutate()}>
+          {sync.isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+          Sync now
+        </Button>
+        <Button size="sm" disabled={!!progress} onClick={() => input.current?.click()}>
+          {progress ? <Loader2 className="animate-spin" /> : <Upload />}
+          {progress ? `Importing ${progress}` : 'Import history'}
+        </Button>
+        <input ref={input} type="file" accept="application/json,.json" multiple hidden onChange={(e) => e.target.files?.length && void importFiles(e.target.files)} />
+      </div>
     </div>
   )
 }
@@ -197,6 +289,7 @@ export function IntegrationsPanel() {
             </p>
           )}
           {data.spotify.account ? <Badge tone="green" className="ml-2">Connected</Badge> : null}
+          {data.spotify.account ? <ListeningLog /> : null}
         </Provider>
       </div>
     </section>

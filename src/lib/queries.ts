@@ -27,6 +27,7 @@ import { adminVisitStats } from '#/server/fns/visits'
 import type { MailOnly, MailSort } from '#/lib/mail'
 import { adminMailCounts, adminMailList, adminMailSettings, adminMailThread } from '#/server/fns/mail'
 import { adminListSubmissions, adminNotifyState, getTurnstileKey } from '#/server/fns/forms'
+import { adminSpotifyStatus } from '#/server/fns/spotify'
 import { adminIntegrations, getGithubStats, getNowPlaying, getSpotifyListening, getSpotifyTop, listRepos } from '#/server/fns/github'
 import { getAuthState } from '#/server/auth'
 
@@ -152,6 +153,9 @@ export const adminProjectsQuery = () =>
 
 export const adminMediaQuery = () =>
   queryOptions({ queryKey: [...qk.admin, 'media'], queryFn: () => adminListMedia(), staleTime: 10_000 })
+
+export const adminSpotifyStatusQuery = () =>
+  queryOptions({ queryKey: [...qk.admin, 'spotify-status'], queryFn: () => adminSpotifyStatus(), staleTime: 10_000 })
 
 export const adminIntegrationsQuery = () =>
   queryOptions({ queryKey: [...qk.admin, 'integrations'], queryFn: () => adminIntegrations(), staleTime: 10_000 })
