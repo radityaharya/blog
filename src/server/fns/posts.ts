@@ -331,5 +331,5 @@ export const adminGetRevision = createServerFn({ method: 'GET' })
 /** Live preview for the editor. */
 export const adminRenderMarkdown = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
-  .validator(z.object({ body: z.string().max(500_000) }))
-  .handler(async ({ data }) => renderMarkdown(data.body))
+  .validator(z.object({ body: z.string().max(500_000), editor: z.boolean().optional() }))
+  .handler(async ({ data }) => renderMarkdown(data.body, { editor: data.editor }))

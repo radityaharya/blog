@@ -8,6 +8,7 @@ import { SmartLink } from '#/components/site/smart-link'
 import { buttonVariants } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 import { seo, pageJsonLd } from '#/lib/seo'
+import { Prose } from '#/components/site/prose'
 
 export const Route = createFileRoute('/_site/about')({
   loader: ({ context: { queryClient } }) =>
@@ -69,7 +70,7 @@ function AboutPage() {
           <h1 className="mt-6 mb-7 font-display text-[clamp(2.75rem,1.5rem+5vw,4.5rem)] leading-none font-bold tracking-[-0.035em] text-balance">
             {a.headline}
           </h1>
-          <div className="prose prose-rh max-w-[620px]" dangerouslySetInnerHTML={{ __html: a.introHtml }} />
+          <Prose html={a.introHtml} page="about" className="prose prose-rh max-w-[620px]" />
           <div className="mt-8 flex flex-wrap gap-2.5">
             <Cta link={a.primaryCta} variant="ink" />
             <Cta link={a.secondaryCta} variant="default" />

@@ -11,6 +11,7 @@ import { qk } from '#/lib/queries'
 import { ROOT_DOMAIN } from '#/lib/subdomain'
 import { ogImagePath, pageJsonLd, seo } from '#/lib/seo'
 import type { Page, PageSite } from '#/lib/types'
+import { Prose } from '#/components/site/prose'
 
 /**
  * Internal route behind `<label>.radityaharya.com/` (see the `rewrite` in router.tsx).
@@ -156,10 +157,11 @@ function SubdomainPage() {
                 </h1>
               </header>
             )}
-            <div
+            {/* Markdown is rendered to HTML on the server (src/server/markdown.ts). */}
+            <Prose
+              html={page.html ?? ''}
+              page={page.slug}
               className="prose prose-rh rise [--d:200ms] [&_h2]:scroll-mt-24 [&_h3]:scroll-mt-24"
-              // Markdown is rendered to HTML on the server (src/server/markdown.ts).
-              dangerouslySetInnerHTML={{ __html: page.html ?? '' }}
             />
           </article>
         </Container>

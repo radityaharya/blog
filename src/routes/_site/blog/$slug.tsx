@@ -13,6 +13,7 @@ import { PostPending } from '#/components/site/pending'
 import { Container, Monogram, StaticChip, monoMeta } from '#/components/site/layout'
 import { Button } from '#/components/ui/button'
 import { seo, ogImagePath, articleJsonLd, breadcrumbJsonLd } from '#/lib/seo'
+import { Prose } from '#/components/site/prose'
 
 const previewSchema = z.object({
   preview: z.union([z.literal('1'), z.literal(1), z.literal(true)]).optional(),
@@ -66,9 +67,7 @@ function BlogPost() {
   const { data: post } = useSuspenseQuery(postQuery(slug, preview))
 
   const queryClient = useQueryClient()
-  const articleRef = useRef<HTMLDivElement>(null)
   const progressRef = useRef<HTMLDivElement>(null)
-  const copyTimers = useRef(new Map<Element, number>())
 
   const [activeId, setActiveId] = useState<string | null>(post.toc[0]?.id ?? null)
   const tocKey = post.toc.map((item) => item.id).join('|')
@@ -150,55 +149,6 @@ function BlogPost() {
     }
   }, [tocKey, slug])
 
-  // Clean up pending copy-button timers on unmount.
-  useEffect(() => {
-    const timers = copyTimers.current
-    return () => {
-      timers.forEach((timer) => window.clearTimeout(timer))
-      timers.clear()
-    }
-  }, [])
-
-  const handleArticleClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    const target = event.target as Element | null
-    const button = target?.closest?.('[data-copy]') as HTMLButtonElement | null
-    if (!button) return
-    const pre = button.closest('figure.code-block')?.querySelector('pre')
-    if (!pre) return
-    const text = pre.textContent ?? ''
-    const markCopied = () => {
-      button.setAttribute('data-copied', 'true')
-      button.textContent = 'Copied'
-      const previous = copyTimers.current.get(button)
-      if (previous) window.clearTimeout(previous)
-      const timer = window.setTimeout(() => {
-        if (button.isConnected) {
-          button.removeAttribute('data-copied')
-          button.textContent = 'Copy'
-        }
-        copyTimers.current.delete(button)
-      }, 1500)
-      copyTimers.current.set(button, timer)
-    }
-    const copyWithFallback = async () => {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text)
-        return
-      }
-      const area = document.createElement('textarea')
-      area.value = text
-      area.setAttribute('readonly', '')
-      area.style.position = 'fixed'
-      area.style.opacity = '0'
-      document.body.appendChild(area)
-      area.select()
-      const ok = document.execCommand('copy')
-      area.remove()
-      if (!ok) throw new Error('copy failed')
-    }
-    void copyWithFallback().then(markCopied).catch(() => {})
-  }
-
   const hasToc = post.toc.length > 0
   const { data: settings } = useSuspenseQuery(settingsQuery())
   const [linkCopied, setLinkCopied] = useState(false)
@@ -264,12 +214,7 @@ function BlogPost() {
               ) : null}
             </header>
 
-            <div
-              ref={articleRef}
-              onClick={handleArticleClick}
-              className="prose prose-rh mt-10"
-              dangerouslySetInnerHTML={{ __html: post.html }}
-            />
+            <Prose html={post.html} page={`blog/${post.slug}`} className="prose prose-rh mt-10" />
 
             {post.tags.length ? (
               <div className="reveal mt-12 flex flex-wrap items-center gap-2">

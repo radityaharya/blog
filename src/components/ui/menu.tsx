@@ -63,6 +63,8 @@ export function MenuSeparator({ className }: { className?: string }) {
   return <BaseMenu.Separator className={cn('-mx-1.5 my-1.5 h-px bg-border', className)} />
 }
 
+export const MenuGroup = BaseMenu.Group
+
 export function MenuLabel({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <BaseMenu.GroupLabel className={cn('px-2.5 pt-1.5 pb-1 text-[11.5px] font-semibold text-muted-foreground', className)}>

@@ -16,7 +16,7 @@ export const Route = createFileRoute('/rss.xml')({
         ).all<{ slug: string; title: string; excerpt: string | null; body: string; published_at: number }>()
         const items = await Promise.all(
           results.map(async (p) => {
-            const { html } = await renderMarkdown(p.body)
+            const { html } = await renderMarkdown(p.body, { widgets: false })
             return `<item><title>${esc(p.title)}</title><link>${site}/blog/${p.slug}</link><guid>${site}/blog/${p.slug}</guid><pubDate>${new Date(p.published_at).toUTCString()}</pubDate>${p.excerpt ? `<description>${esc(p.excerpt)}</description>` : ''}<content:encoded><![CDATA[${html.replaceAll(']]>', ']]]]><![CDATA[>')}]]></content:encoded></item>`
           }),
         )

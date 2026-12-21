@@ -10,6 +10,7 @@ import {
   FileText,
   FolderGit2,
   Image as ImageIcon,
+  Inbox,
   LayoutDashboard,
   LogOut,
   Plus,
@@ -114,6 +115,14 @@ export function CommandPalette({
         icon: ImageIcon,
         keywords: 'images uploads files',
         run: go(() => router.history.push('/admin/media')),
+      },
+      {
+        id: 'nav-inbox',
+        label: 'Inbox',
+        group: 'Go to',
+        icon: Inbox,
+        keywords: 'forms replies messages contact waitlist',
+        run: go(() => router.history.push('/admin/inbox')),
       },
       {
         id: 'nav-mcp',

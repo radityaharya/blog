@@ -10,6 +10,7 @@ import {
   Italic,
   Link2,
   List,
+  Blocks,
   PenLine,
   Quote,
   SquareCode,
@@ -20,10 +21,13 @@ import { adminRenderMarkdown } from '#/server/fns/posts'
 import { adminUploadMedia } from '#/server/fns/site'
 import { Button } from '#/components/ui/button'
 import { Dialog, DialogContent, DialogFooter } from '#/components/ui/dialog'
+import { Menu, MenuContent, MenuGroup, MenuItem, MenuLabel, MenuTrigger } from '#/components/ui/menu'
 import { Input } from '#/components/ui/input'
 import { useToast } from '#/components/ui/toast'
 import { qk } from '#/lib/queries'
 import { cn } from '#/lib/utils'
+import { BLOCKS, blockDef, topLevelBlocks, valuesFromNode, type BlockDef, type BlockValues } from '#/lib/blocks'
+import { BlockDialog } from './block-dialog'
 import { MediaPickerDialog } from './media-picker'
 import {
   insertMarkdownLink,
@@ -136,6 +140,12 @@ export function MarkdownEditor({
   const [mediaOpen, setMediaOpen] = useState(false)
   const [preview, setPreview] = useState<{ html: string; body: string }>({ html: '', body: '' })
   const [rendering, setRendering] = useState(false)
+  const [blockEdit, setBlockEdit] = useState<{
+    def: BlockDef
+    values: BlockValues
+    /** Source range being replaced, or null when inserting at the cursor. */
+    range: { from: number; to: number } | null
+  } | null>(null)
   const viewRef = useRef<EditorView | null>(null)
   const linkRangeRef = useRef({ from: 0, to: 0 })
   const fileInputRef = useRef<HTMLInputElement | null>(null)
@@ -191,7 +201,7 @@ export function MarkdownEditor({
     const delay = preview.body === '' ? 0 : 300
     setRendering(true)
     const timer = window.setTimeout(() => {
-      adminRenderMarkdown({ data: { body: value } })
+      adminRenderMarkdown({ data: { body: value, editor: true } })
         .then((res) => {
           if (renderSeqRef.current !== seq) return
           setPreview({ html: res.html, body: value })
@@ -294,6 +304,41 @@ export function MarkdownEditor({
     }
   }
 
+  function startInsert(def: BlockDef) {
+    setBlockEdit({ def, values: def.sample, range: null })
+  }
+
+  function startEdit(index: number) {
+    const node = topLevelBlocks(value)[index]
+    const def = node && blockDef(node.name)
+    if (node && def) setBlockEdit({ def, values: valuesFromNode(def, node), range: { from: node.from, to: node.to } })
+  }
+
+  function applyBlock(source: string) {
+    const edit = blockEdit
+    if (!edit) return
+    if (edit.range) {
+      onChange(value.slice(0, edit.range.from) + source + value.slice(edit.range.to))
+    } else {
+      const view = viewRef.current
+      const text = `\n\n${source}\n\n`
+      if (view) insertText(view, text)
+      else onChange(value + text)
+    }
+    setBlockEdit(null)
+  }
+
+  function removeBlock() {
+    const range = blockEdit?.range
+    if (range) onChange((value.slice(0, range.from) + value.slice(range.to)).replace(/\n{3,}/g, '\n\n'))
+    setBlockEdit(null)
+  }
+
+  function onPreviewClick(e: React.MouseEvent) {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-block-index]')
+    if (el) startEdit(Number(el.dataset.blockIndex))
+  }
+
   const words = countWords(value)
   const minutes = words ? Math.max(1, Math.round(words / 220)) : 0
   const editing = mode !== 'preview'
@@ -332,6 +377,31 @@ export function MarkdownEditor({
           <ToolButton label="Bulleted list" disabled={formatDisabled} onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, '- ')}>
             <List />
           </ToolButton>
+          <span className="mx-1 h-5 w-0.5 shrink-0 bg-border" aria-hidden="true" />
+          <Menu>
+            <MenuTrigger
+              disabled={!editing}
+              aria-label="Insert a block"
+              title="Insert a block"
+              className="h-8 w-auto gap-1.5 px-2 text-xs font-semibold"
+            >
+              <Blocks className="size-4" />
+              <span className="hidden sm:inline">Insert</span>
+            </MenuTrigger>
+            <MenuContent align="start" className="max-h-[70dvh] w-72 overflow-y-auto">
+              {(['Content', 'Layout', 'Live'] as const).map((group) => (
+                <MenuGroup key={group}>
+                  <MenuLabel>{group === 'Live' ? 'Live data' : group}</MenuLabel>
+                  {BLOCKS.filter((b) => b.group === group).map((b) => (
+                    <MenuItem key={b.name} onClick={() => startInsert(b)} className="h-auto flex-col items-start gap-0 py-1.5">
+                      <span className="font-semibold">{b.label}</span>
+                      <span className="text-xs text-muted-foreground">{b.description}</span>
+                    </MenuItem>
+                  ))}
+                </MenuGroup>
+              ))}
+            </MenuContent>
+          </Menu>
           <span className="mx-1 h-5 w-0.5 shrink-0 bg-border" aria-hidden="true" />
           <ToolButton label="Insert from media library" disabled={!editing} onClick={() => setMediaOpen(true)}>
             <ImagePlus />
@@ -437,6 +507,7 @@ export function MarkdownEditor({
             {previewHtml ? (
               <article
                 className="prose prose-rh px-5 py-6 sm:px-8"
+                onClick={onPreviewClick}
                 // Server-rendered, sanitized markdown (same pipeline as the public article).
                 dangerouslySetInnerHTML={{ __html: previewHtml }}
               />
@@ -491,6 +562,15 @@ export function MarkdownEditor({
           </form>
         </DialogContent>
       </Dialog>
+
+      <BlockDialog
+        def={blockEdit?.def ?? null}
+        initial={blockEdit?.values ?? null}
+        mode={blockEdit?.range ? 'edit' : 'insert'}
+        onOpenChange={(open) => !open && setBlockEdit(null)}
+        onSubmit={applyBlock}
+        onDelete={blockEdit?.range ? removeBlock : undefined}
+      />
 
       <MediaPickerDialog
         open={mediaOpen}

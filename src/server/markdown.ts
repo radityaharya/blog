@@ -2,6 +2,7 @@ import { Marked, type Tokens } from 'marked'
 import { createHighlighterCore, type HighlighterCore } from 'shiki/core'
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
 import { PeleError, render as renderPele } from 'pele'
+import { BLOCKS, WIDGETS, blockDef, safeHref, splitBlocks, type Attrs, type BlockNode } from '#/lib/blocks'
 import type { TocItem } from '#/lib/types'
 
 const DIAGRAM_FONT = "'Instrument Sans', ui-sans-serif, system-ui, sans-serif"
@@ -80,16 +81,30 @@ export interface RenderResult {
   readingMinutes: number
 }
 
+export interface RenderOptions {
+  /** Wrap each top-level block so the CMS preview can attach controls to it. */
+  editor?: boolean
+  /** Leave live blocks (GitHub, forms…) out, for feeds and other places that cannot run React. */
+  widgets?: boolean
+}
+
+const pick = <T extends string>(value: string | true | undefined, allowed: readonly T[], fallback: T): T =>
+  allowed.includes(value as T) ? (value as T) : fallback
+const text = (value: string | true | undefined) => (typeof value === 'string' ? value : '')
+
+let tabsCount = 0
+
 /**
  * Markdown → HTML with shiki highlighting (dual theme via CSS vars),
- * heading anchors, a TOC, and lazy images. MDX-style import/JSX lines from the
- * legacy Astro content are stripped by the seeder, not here.
+ * heading anchors, a TOC, lazy images, and `:::block` directives (see src/lib/blocks.ts).
+ * MDX-style import/JSX lines from the legacy Astro content are stripped by the seeder, not here.
  */
-export async function renderMarkdown(source: string): Promise<RenderResult> {
+export async function renderMarkdown(source: string, options: RenderOptions = {}): Promise<RenderResult> {
   const highlighter = await getHighlighter()
   const loaded = new Set(highlighter.getLoadedLanguages())
   const toc: TocItem[] = []
   const seen = new Map<string, number>()
+  const widgets = options.widgets !== false
 
   const marked = new Marked({ gfm: true })
   marked.use({
@@ -135,7 +150,119 @@ export async function renderMarkdown(source: string): Promise<RenderResult> {
   })
 
   // Images are block-level figures; unwrap them from the <p> marked adds.
-  const html = (await marked.parse(source)).replace(/<p>(<figure class="prose-figure">[\s\S]*?<\/figure>)<\/p>/g, '$1')
+  const markdown = async (md: string) =>
+    (await marked.parse(md)).replace(/<p>(<figure class="prose-figure">[\s\S]*?<\/figure>)<\/p>/g, '$1')
+
+  // Live blocks only work at the top level of a page, where <Prose> can swap the placeholder for a component.
+  const widget = (node: BlockNode, top: boolean) => {
+    if (!top || !widgets || !(WIDGETS as readonly string[]).includes(node.name)) return ''
+    if (options.editor) {
+      const label = escapeHtml(blockDef(node.name)?.label ?? node.name)
+      return `<div class="blk blk-widget-preview"><span>${label}</span> shows live data on the published page.</div>\n`
+    }
+    return `<div class="blk blk-widget" data-widget="${node.name}" data-attrs="${escapeHtml(JSON.stringify(node.attrs))}"></div>\n`
+  }
+
+  const items = async (node: BlockNode, itemName: string) =>
+    Promise.all(
+      splitBlocks(node.inner ?? '').flatMap((s) =>
+        s.type === 'block' && s.node.name === itemName
+          ? [fragment(s.node.inner ?? '').then((html) => ({ attrs: s.node.attrs, html }))]
+          : [],
+      ),
+    )
+
+  async function block(node: BlockNode, top: boolean): Promise<string> {
+    const a: Attrs = node.attrs
+    const body = () => fragment(node.inner ?? '')
+    switch (node.name) {
+      case 'callout': {
+        const type = pick(a.type, ['note', 'tip', 'warning', 'danger'], 'note')
+        const label = text(a.title) || type[0]!.toUpperCase() + type.slice(1)
+        return `<aside class="blk blk-callout" data-type="${type}"><p class="blk-label">${escapeHtml(label)}</p><div class="blk-body">${await body()}</div></aside>\n`
+      }
+      case 'tabs': {
+        const tabs = (await items(node, 'tab')).slice(0, 8)
+        if (!tabs.length) return ''
+        const id = `tabs${tabsCount++}`
+        const radios = tabs.map((_, i) => `<input type="radio" name="${id}" id="${id}-${i}" class="blk-radio"${i === 0 ? ' checked' : ''}>`).join('')
+        const labels = tabs
+          .map((t, i) => `<label for="${id}-${i}">${escapeHtml(text(t.attrs.title) || `Tab ${i + 1}`)}</label>`)
+          .join('')
+        const panels = tabs.map((t) => `<section class="blk-panel">${t.html}</section>`).join('')
+        return `<div class="blk blk-tabs">${radios}<div class="blk-tablist">${labels}</div>${panels}</div>\n`
+      }
+      case 'faq': {
+        const qs = await items(node, 'question')
+        if (!qs.length) return ''
+        const rows = qs
+          .map((q) => `<details><summary>${escapeHtml(text(q.attrs.title) || 'Question')}</summary><div class="blk-body">${q.html}</div></details>`)
+          .join('')
+        return `<div class="blk blk-faq">${rows}</div>\n`
+      }
+      case 'steps': {
+        const steps = await items(node, 'step')
+        if (!steps.length) return ''
+        const rows = steps
+          .map((s) => `<li><p class="blk-step-title">${escapeHtml(text(s.attrs.title) || 'Step')}</p><div class="blk-body">${s.html}</div></li>`)
+          .join('')
+        return `<ol class="blk blk-steps">${rows}</ol>\n`
+      }
+      case 'features': {
+        const cols = pick(a.columns, ['2', '3'], '3')
+        const cards = (await items(node, 'feature'))
+          .map((f) => {
+            const tone = pick(f.attrs.tone, ['', 'peach', 'aqua', 'lilac'], '')
+            return `<div class="blk-feature"${tone ? ` data-tone="${tone}"` : ''}><p class="blk-feature-title">${escapeHtml(text(f.attrs.title))}</p><div class="blk-body">${f.html}</div></div>`
+          })
+          .join('')
+        return `<div class="blk blk-features" data-cols="${cols}">${cards}</div>\n`
+      }
+      case 'stats': {
+        const stats = splitBlocks(node.inner ?? '').flatMap((s) => (s.type === 'block' && s.node.name === 'stat' ? [s.node.attrs] : []))
+        const cells = stats
+          .map((s) => `<div class="blk-stat"><p class="blk-stat-value">${escapeHtml(text(s.value))}</p><p class="blk-stat-label">${escapeHtml(text(s.label))}</p></div>`)
+          .join('')
+        return `<div class="blk blk-stats">${cells}</div>\n`
+      }
+      case 'cta': {
+        const tone = pick(a.tone, ['ink', 'paper'], 'ink')
+        const inner = (node.inner ?? '').trim()
+        const label = text(a.label)
+        const button = label ? `<a class="blk-cta-btn" href="${escapeHtml(safeHref(a.href))}">${escapeHtml(label)}</a>` : ''
+        return `<div class="blk blk-cta" data-tone="${tone}"><div class="blk-cta-copy"><p class="blk-cta-title">${escapeHtml(text(a.title))}</p>${inner ? `<div class="blk-body">${await body()}</div>` : ''}</div>${button}</div>\n`
+      }
+      case 'gallery': {
+        const cols = pick(a.columns, ['2', '3'], '3')
+        return `<div class="blk blk-gallery" data-cols="${cols}">${await body()}</div>\n`
+      }
+      default:
+        return widget(node, top)
+    }
+  }
+
+  let blockIndex = 0
+  async function fragment(md: string, top = false): Promise<string> {
+    const segments = splitBlocks(md)
+    const parts = await Promise.all(
+      segments.map(async (seg) => {
+        if (seg.type === 'text') return seg.text.trim() ? markdown(seg.text) : ''
+        // Counted synchronously and for every top-level block, so it matches topLevelBlocks() in the editor.
+        const index = top ? blockIndex++ : -1
+        const def = blockDef(seg.node.name)
+        if (!def) return markdown(md.slice(seg.node.from, seg.node.to))
+        const html = await block(seg.node, top)
+        if (index < 0 || !options.editor) return html
+        return `<div class="blk-edit" data-block-index="${index}" data-block-name="${def.name}">${html || '<p class="blk-empty">This block is empty.</p>'}</div>`
+      }),
+    )
+    return parts.join('')
+  }
+
+  const html = await fragment(source, true)
   const words = source.replace(/```[\s\S]*?```/g, ' ').split(/\s+/).filter(Boolean).length
   return { html, toc, readingMinutes: Math.max(1, Math.round(words / 220)) }
 }
+
+/** Names of every block, for docs. */
+export const BLOCK_NAMES = BLOCKS.map((b) => b.name)

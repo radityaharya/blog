@@ -23,6 +23,7 @@ import { Route as SiteAboutRouteImport } from './routes/_site/about'
 import { Route as SiteContactRouteImport } from './routes/_site/contact'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAboutRouteImport } from './routes/admin/about'
+import { Route as AdminInboxRouteImport } from './routes/admin/inbox'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as AdminMcpRouteImport } from './routes/admin/mcp'
 import { Route as AdminMediaRouteImport } from './routes/admin/media'
@@ -120,6 +121,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
 const AdminAboutRoute = AdminAboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminInboxRoute = AdminInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
@@ -273,6 +279,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof SiteAboutRoute
   '/contact': typeof SiteContactRoute
   '/admin/about': typeof AdminAboutRoute
+  '/admin/inbox': typeof AdminInboxRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/mcp': typeof AdminMcpRoute
   '/admin/media': typeof AdminMediaRoute
@@ -313,6 +320,7 @@ export interface FileRoutesByTo {
   '/about': typeof SiteAboutRoute
   '/contact': typeof SiteContactRoute
   '/admin/about': typeof AdminAboutRoute
+  '/admin/inbox': typeof AdminInboxRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/mcp': typeof AdminMcpRoute
   '/admin/media': typeof AdminMediaRoute
@@ -357,6 +365,7 @@ export interface FileRoutesById {
   '/_site/about': typeof SiteAboutRoute
   '/_site/contact': typeof SiteContactRoute
   '/admin/about': typeof AdminAboutRoute
+  '/admin/inbox': typeof AdminInboxRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/mcp': typeof AdminMcpRoute
   '/admin/media': typeof AdminMediaRoute
@@ -402,6 +411,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/contact'
     | '/admin/about'
+    | '/admin/inbox'
     | '/admin/login'
     | '/admin/mcp'
     | '/admin/media'
@@ -442,6 +452,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/contact'
     | '/admin/about'
+    | '/admin/inbox'
     | '/admin/login'
     | '/admin/mcp'
     | '/admin/media'
@@ -485,6 +496,7 @@ export interface FileRouteTypes {
     | '/_site/about'
     | '/_site/contact'
     | '/admin/about'
+    | '/admin/inbox'
     | '/admin/login'
     | '/admin/mcp'
     | '/admin/media'
@@ -635,6 +647,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/admin/about'
       preLoaderRoute: typeof AdminAboutRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/inbox': {
+      id: '/admin/inbox'
+      path: '/inbox'
+      fullPath: '/admin/inbox'
+      preLoaderRoute: typeof AdminInboxRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/login': {
@@ -831,6 +850,7 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteRouteChildren {
   AdminAboutRoute: typeof AdminAboutRoute
+  AdminInboxRoute: typeof AdminInboxRoute
   AdminLoginRoute: typeof AdminLoginRoute
   AdminMcpRoute: typeof AdminMcpRoute
   AdminMediaRoute: typeof AdminMediaRoute
@@ -847,6 +867,7 @@ interface AdminRouteRouteChildren {
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminAboutRoute: AdminAboutRoute,
+  AdminInboxRoute: AdminInboxRoute,
   AdminLoginRoute: AdminLoginRoute,
   AdminMcpRoute: AdminMcpRoute,
   AdminMediaRoute: AdminMediaRoute,

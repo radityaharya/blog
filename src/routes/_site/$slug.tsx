@@ -5,6 +5,7 @@ import { formatDate } from '#/lib/utils'
 import { Container, monoMeta } from '#/components/site/layout'
 import { PagePending } from '#/components/site/pending'
 import { seo, ogImagePath, pageJsonLd } from '#/lib/seo'
+import { Prose } from '#/components/site/prose'
 
 export const Route = createFileRoute('/_site/$slug')({
   loader: ({ params: { slug }, context: { queryClient } }) =>
@@ -40,11 +41,8 @@ function CmsPage() {
             Updated <time dateTime={new Date(page.updatedAt).toISOString()}>{formatDate(page.updatedAt)}</time>
           </p>
         </header>
-        <div
-          className="prose prose-rh rise [--d:200ms]"
-          // Markdown is rendered to HTML on the server (src/server/markdown.ts).
-          dangerouslySetInnerHTML={{ __html: page.html ?? '' }}
-        />
+        {/* Markdown is rendered to HTML on the server (src/server/markdown.ts). */}
+        <Prose html={page.html ?? ''} page={page.slug} className="prose prose-rh rise [--d:200ms]" />
       </article>
     </Container>
   )

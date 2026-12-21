@@ -286,3 +286,16 @@ export interface DashboardStats {
   views: number
   topPosts: { slug: string; title: string; views: number; likes: number }[]
 }
+
+export interface FormSubmission {
+  id: string
+  /** The `id` of the `::form` block that sent it. */
+  form: string
+  /** Slug of the page it was sent from. */
+  page: string | null
+  name: string | null
+  email: string | null
+  message: string | null
+  read: boolean
+  createdAt: number
+}

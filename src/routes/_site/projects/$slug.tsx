@@ -8,6 +8,7 @@ import { ProjectArt } from '#/components/site/project-card'
 import { buttonVariants } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 import { seo, breadcrumbJsonLd } from '#/lib/seo'
+import { Prose } from '#/components/site/prose'
 
 export const Route = createFileRoute('/_site/projects/$slug')({
   loader: ({ params: { slug }, context: { queryClient } }) => queryClient.ensureQueryData(projectQuery(slug)),
@@ -114,7 +115,7 @@ function ProjectPage() {
               ) : (
                 <span />
               )}
-              <div className="prose prose-rh max-w-[680px]" dangerouslySetInnerHTML={{ __html: s.html }} />
+              <Prose html={s.html} page={`projects/${p.slug}`} className="prose prose-rh max-w-[680px]" />
             </section>
           ))}
         </div>

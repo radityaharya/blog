@@ -1,6 +1,7 @@
 // Server-only. The MCP server: one tool per content-management action, backed by the same
 // functions the admin UI uses. A fresh server is built per request (stateless), and only the
 // tools the token's scopes allow are registered.
+import { blockDocs } from '#/lib/blocks'
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server'
 import type { AuthInfo, CallToolResult } from '@modelcontextprotocol/server'
 import { z } from 'zod'
@@ -155,7 +156,9 @@ How to work:
 - Posts, pages, project bodies and the About intro are markdown. Use render_markdown to preview how markdown renders.
 - Images: upload_media (from a public URL) returns a media \`key\`. Use that key as coverKey, or embed the returned \`url\` in markdown with ![alt](url).
 - Posts are drafts until status is "published". The blog only appears on the public site when settings.blogEnabled is true.
-- delete_* tools are permanent.`
+- delete_* tools are permanent.
+
+${blockDocs()}`
 
 function buildServer(scopes: ReadonlySet<string>) {
   const server = new McpServer({ name: 'radityaharya-cms', version: '2.0.0' }, { instructions: INSTRUCTIONS })
@@ -326,7 +329,7 @@ function buildServer(scopes: ReadonlySet<string>) {
     'render_markdown',
     {
       title: 'Preview markdown',
-      description: 'Render markdown the way the site does. Returns the HTML, table of contents and estimated reading time. Nothing is saved.',
+      description: 'Render markdown the way the site does, including content blocks (:::callout, ::::tabs, ::github …; see the server instructions). Returns the HTML, table of contents and estimated reading time. Nothing is saved.',
       inputSchema: z.object({ markdown: z.string().max(500_000).describe('Markdown to render.') }),
       annotations: read,
     },
