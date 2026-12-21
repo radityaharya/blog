@@ -31,6 +31,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   ],
   now: '',
   blogEnabled: false,
+  cursorsEnabled: false,
 }
 
 async function readSettings(): Promise<SiteSettings> {
@@ -68,6 +69,7 @@ export const settingsInput = z.object({
     .describe('Social links, in display order. Replaces the whole list.'),
   now: z.string().max(5000).describe('The "now" blurb (what you are up to). Markdown allowed.'),
   blogEnabled: z.boolean().default(false).describe('Show the blog (list, posts, tags, RSS) on the public site.'),
+  cursorsEnabled: z.boolean().default(false).describe("Show other visitors' live cursors on public pages."),
 })
 
 export const readSiteSettings = readSettings

@@ -7,6 +7,7 @@ import { ThemeToggle } from '#/components/theme-toggle'
 import { CommandPalette, CommandPaletteTrigger } from '#/components/site/command-palette'
 import { Container, Monogram } from '#/components/site/layout'
 import { NavProgress } from '#/components/site/nav-progress'
+import { Cursors } from '#/components/site/cursors'
 import { Field, RevealController } from '#/components/site/ambient'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
@@ -38,6 +39,7 @@ function SiteLayout() {
       <Field />
       <RevealController />
       <NavProgress />
+      {s.cursorsEnabled ? <Cursors /> : null}
       <a
         href="#main"
         className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"

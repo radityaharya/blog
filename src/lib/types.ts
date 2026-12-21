@@ -232,6 +232,8 @@ export interface SiteSettings {
   now: string
   /** Show the blog (list, posts, tags, RSS) on the public site. */
   blogEnabled: boolean
+  /** Show other visitors' live cursors on public pages. */
+  cursorsEnabled: boolean
 }
 
 export interface AboutLink {

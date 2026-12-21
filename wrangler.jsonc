@@ -3,7 +3,8 @@
 	"name": "radityaharya-v4",
 	"compatibility_date": "2026-12-01",
 	"compatibility_flags": ["nodejs_compat"],
-	"main": "@tanstack/react-start/server-entry",
+	// Custom entry: wraps the TanStack Start handler and exports the Durable Object class.
+	"main": "src/server.ts",
 	"observability": { "enabled": true },
 	"upload_source_maps": true,
 	"workers_dev": true,
@@ -30,6 +31,11 @@
 	],
 	"r2_buckets": [{ "binding": "MEDIA", "bucket_name": "blog-media" }],
 	// Form notifications. Locked to one sender on the onboarded mail.radityaharya.com subdomain.
-	"send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["contact@mail.radityaharya.com"] }]
+	"send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["contact@mail.radityaharya.com"] }],
+	// Live cursors: one object per page, SQLite-backed (the only kind the free plan allows).
+	"durable_objects": { "bindings": [{ "name": "CURSORS", "class_name": "Cursors" }] },
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Cursors"] }],
+	// Caps new cursor connections per visitor, per location.
+	"ratelimits": [{ "name": "CURSOR_LIMIT", "namespace_id": "4101", "simple": { "limit": 20, "period": 60 } }]
 	// Secrets: ADMIN_PASSWORD, SESSION_SECRET, GITHUB_ACCESS_TOKEN (wrangler secret put …)
 }

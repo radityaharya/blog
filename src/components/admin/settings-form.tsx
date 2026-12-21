@@ -67,6 +67,7 @@ function snapshot(values: SiteSettings) {
     values.email,
     values.now,
     values.blogEnabled,
+    values.cursorsEnabled,
     values.socials.map((social) => [social.label, social.href]),
   ])
 }
@@ -150,6 +151,7 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
       socials: value.socials.map((social) => ({ label: social.label.trim(), href: social.href.trim() })),
       now: value.now,
       blogEnabled: value.blogEnabled,
+      cursorsEnabled: value.cursorsEnabled,
     }
     try {
       return await saveMutation.mutateAsync(payload)
@@ -601,6 +603,29 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
                   </div>
                   <Switch
                     id={`${uid}-blog`}
+                    checked={field.state.value}
+                    onCheckedChange={(checked) => field.handleChange(checked)}
+                  />
+                </div>
+              )}
+            </form.Field>
+          </section>
+
+          <section className="overflow-hidden rounded-lg border border-border bg-surface">
+            <form.Field name="cursorsEnabled">
+              {(field) => (
+                <div className="flex items-center justify-between gap-4 p-4 sm:p-5">
+                  <div>
+                    <label htmlFor={`${uid}-cursors`} className="text-base leading-tight font-semibold">
+                      Live cursors
+                    </label>
+                    <p className="mt-1 text-xs text-text-3">
+                      Visitors on the same page see each other's cursors, with a random name they can change. Nothing
+                      is stored. Desktop only.
+                    </p>
+                  </div>
+                  <Switch
+                    id={`${uid}-cursors`}
                     checked={field.state.value}
                     onCheckedChange={(checked) => field.handleChange(checked)}
                   />
