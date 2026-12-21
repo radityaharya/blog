@@ -51,7 +51,6 @@ const INK = '#16140f'
 const PAPER = '#f5f3ee'
 const LIME = '#c9f25d'
 const OLIVE = '#2e3a10'
-const MUTED = '#6b6759'
 
 const WIDTH = 1200
 const HEIGHT = 630
@@ -157,12 +156,21 @@ function truncateTitle(title: string): string {
   return `${clean.slice(0, 117).trimEnd()}…`
 }
 
+/** Sized for the 560px centre column, so the text survives a square centre-crop (WhatsApp, Telegram, iMessage). */
 function titleSize(title: string): number {
   const n = title.length
-  if (n <= 28) return 92
-  if (n <= 48) return 78
-  if (n <= 78) return 62
-  return 50
+  if (n <= 16) return 88
+  if (n <= 32) return 72
+  if (n <= 52) return 60
+  if (n <= 80) return 50
+  return 42
+}
+
+/** Small stable number from text, so a card's cache key changes when its words do. */
+function hash(text: string): number {
+  let h = 5381
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0
+  return h
 }
 
 // ───────────────────────────── card data ─────────────────────────────
@@ -199,7 +207,7 @@ async function loadCard(slug: string): Promise<OgCard | null> {
       badge: tagline,
       date: null,
       tag: null,
-      updatedAt: 0
+      updatedAt: hash(`${heroTitle}|${tagline}`)
     }
   }
 
@@ -250,7 +258,34 @@ async function loadCard(slug: string): Promise<OgCard | null> {
       updatedAt: page.updated_at
     }
   }
-  return null
+  return builtinCard(slug)
+}
+
+/** Cards for the app's own routes. Prefixed `site-` so they never collide with a CMS page of the same slug (e.g. the contact subdomain). */
+async function builtinCard(slug: string): Promise<OgCard | null> {
+  let title: string
+  let description: string | null
+  if (slug === 'site-about') {
+    title = 'About'
+    description = null
+    const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'about'").first<string>('value')
+    try {
+      const a = row ? (JSON.parse(row) as { seoTitle?: string; seoDescription?: string }) : {}
+      if (a.seoTitle) title = a.seoTitle.replace(/\s*[·|—-]\s*Raditya Harya$/, '') || title
+      description = a.seoDescription || null
+    } catch {
+      // keep the defaults
+    }
+  } else if (slug === 'site-work') {
+    title = 'Work'
+    description = 'Tools, side projects and experiments.'
+  } else if (slug === 'site-contact') {
+    title = 'Contact'
+    description = 'Got a project, a question or a messy problem? Send a note.'
+  } else {
+    return null
+  }
+  return { slug, kind: 'page', title, description, badge: '', date: null, tag: null, updatedAt: hash(`${title}|${description}`) }
 }
 
 // ───────────────────────────── card tree ─────────────────────────────
@@ -261,11 +296,13 @@ async function buildCard(card: OgCard): Promise<{ element: VNode; fonts: Awaited
   const size = titleSize(title)
   const meta = [card.badge, card.date, card.tag ? `#${card.tag}` : null].filter(Boolean).join('  ·  ')
   const sub = card.description
-    ? card.description.length > 110
-      ? `${card.description.slice(0, 107).trimEnd()}…`
+    ? card.description.length > 90
+      ? `${card.description.slice(0, 87).trimEnd()}…`
       : card.description
     : null
 
+  // Everything that matters sits in a centred 560px column: chat apps crop the card to a square
+  // around the middle, and the sides are only decoration.
   const element = h(
     'div',
     {
@@ -280,7 +317,6 @@ async function buildCard(card: OgCard): Promise<{ element: VNode; fonts: Awaited
         color: INK
       }
     },
-    // lime panel
     h(
       'div',
       {
@@ -288,35 +324,29 @@ async function buildCard(card: OgCard): Promise<{ element: VNode; fonts: Awaited
           position: 'relative',
           display: 'flex',
           flexDirection: 'column',
+          alignItems: 'center',
           justifyContent: 'center',
           flex: 1,
-          padding: '0 64px',
+          padding: '0 48px',
           backgroundColor: LIME,
           borderRadius: 28,
           overflow: 'hidden'
         }
       },
       h('div', {
-        style: {
-          position: 'absolute',
-          top: -170,
-          right: -150,
-          width: 460,
-          height: 460,
-          borderRadius: 460,
-          backgroundColor: INK,
-          opacity: 0.14
-        }
+        style: { position: 'absolute', top: -170, right: -150, width: 460, height: 460, borderRadius: 460, backgroundColor: INK, opacity: 0.14 }
+      }),
+      h('div', {
+        style: { position: 'absolute', bottom: -190, left: -170, width: 400, height: 400, borderRadius: 400, backgroundColor: INK, opacity: 0.08 }
       }),
       h(
         'div',
-        { style: { display: 'flex', flexDirection: 'column', gap: 26 } },
+        { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24, width: 560, textAlign: 'center' } },
         h(
           'div',
           {
             style: {
               display: 'flex',
-              alignSelf: 'flex-start',
               padding: '7px 14px',
               backgroundColor: INK,
               color: PAPER,
@@ -327,60 +357,34 @@ async function buildCard(card: OgCard): Promise<{ element: VNode; fonts: Awaited
               lineHeight: 1
             }
           },
-          card.kind === 'post' ? 'Writing' : card.kind === 'page' ? 'Page' : 'Raditya Harya'
+          card.kind === 'post' ? 'Writing' : card.kind === 'page' ? 'Page' : 'radityaharya.com'
         ),
         h(
           'div',
           {
             style: {
               display: 'flex',
+              justifyContent: 'center',
+              textAlign: 'center',
               fontFamily: 'Bricolage Grotesque',
               fontWeight: 700,
               fontSize: size,
-              lineHeight: 1.02,
+              lineHeight: 1.04,
               letterSpacing: '-0.035em',
               color: INK
             }
           },
           title
         ),
-        sub
-          ? h(
-              'div',
-              { style: { display: 'flex', fontSize: 28, lineHeight: 1.3, color: OLIVE, maxWidth: 860 } },
-              sub
-            )
-          : null
+        sub ? h('div', { style: { display: 'flex', justifyContent: 'center', textAlign: 'center', fontSize: 25, lineHeight: 1.3, color: OLIVE } }, sub) : null,
+        meta ? h('div', { style: { display: 'flex', fontFamily: 'JetBrains Mono', fontWeight: 500, fontSize: 21, color: OLIVE, opacity: 0.8 } }, meta) : null
       )
     ),
-    // footer
     h(
       'div',
-      {
-        style: {
-          display: 'flex',
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          height: 84,
-          padding: '0 12px 0 14px'
-        }
-      },
-      h(
-        'div',
-        { style: { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 14 } },
-        h('img', { src: markSrc, width: 44, height: 44 }),
-        h(
-          'div',
-          { style: { display: 'flex', fontFamily: 'Bricolage Grotesque', fontWeight: 700, fontSize: 28, color: INK } },
-          'Raditya Harya'
-        )
-      ),
-      h(
-        'div',
-        { style: { display: 'flex', fontFamily: 'JetBrains Mono', fontWeight: 500, fontSize: 22, color: MUTED } },
-        meta || 'radityaharya.com'
-      )
+      { style: { display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, height: 84 } },
+      h('img', { src: markSrc, width: 44, height: 44 }),
+      h('div', { style: { display: 'flex', fontFamily: 'Bricolage Grotesque', fontWeight: 700, fontSize: 28, color: INK } }, 'Raditya Harya')
     )
   )
 
@@ -411,7 +415,7 @@ export async function renderOgImage(rawSlug: string, origin = 'http://localhost'
   const card = await loadCard(slug)
   if (!card) return null
 
-  const key = card.kind === 'home' ? `og/${slug}-v4.png` : `og/${slug}-v4-${card.updatedAt}.png`
+  const key = `og/${slug}-v5-${card.updatedAt}.png`
   const existing = await env.MEDIA.get(key)
   if (existing) {
     const png = await existing.arrayBuffer()

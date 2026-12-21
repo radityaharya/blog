@@ -9,7 +9,7 @@ import { fieldClass } from '#/components/ui/input'
 import { cn } from '#/lib/utils'
 import { submitForm } from '#/server/fns/forms'
 import { useTurnstile } from '#/components/site/turnstile'
-import { seo, pageJsonLd } from '#/lib/seo'
+import { seo, pageJsonLd, ogImagePath } from '#/lib/seo'
 
 export const Route = createFileRoute('/_site/contact')({
   loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(settingsQuery()),
@@ -18,6 +18,7 @@ export const Route = createFileRoute('/_site/contact')({
       title: 'Contact',
       description: 'Get in touch through email or social media.',
       path: '/contact',
+      image: ogImagePath('site-contact'),
       jsonLd: [pageJsonLd({ title: 'Contact', description: 'Get in touch through email or social media.', path: '/contact' })],
     }),
   component: ContactPage,

@@ -7,7 +7,7 @@ import { Container, SectionHead, StaticChip, monoMeta, sectionGap } from '#/comp
 import { SmartLink } from '#/components/site/smart-link'
 import { buttonVariants } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
-import { seo, pageJsonLd } from '#/lib/seo'
+import { seo, pageJsonLd, ogImagePath } from '#/lib/seo'
 import { Prose } from '#/components/site/prose'
 
 export const Route = createFileRoute('/_site/about')({
@@ -20,6 +20,7 @@ export const Route = createFileRoute('/_site/about')({
       title: a.seoTitle,
       description: a.seoDescription,
       path: '/about',
+      image: ogImagePath('site-about'),
       type: 'profile',
       jsonLd: [pageJsonLd({ title: a.seoTitle, description: a.seoDescription, path: '/about' })],
     })

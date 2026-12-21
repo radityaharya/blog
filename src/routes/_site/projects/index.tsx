@@ -6,7 +6,7 @@ import { Container } from '#/components/site/layout'
 import { PageHeader } from '#/components/site/page-header'
 import { ProjectsPending } from '#/components/site/pending'
 import { ProjectCard } from '#/components/site/project-card'
-import { seo, pageJsonLd } from '#/lib/seo'
+import { seo, pageJsonLd, ogImagePath } from '#/lib/seo'
 
 export const Route = createFileRoute('/_site/projects/')({
   loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(projectsQuery()),
@@ -17,6 +17,7 @@ export const Route = createFileRoute('/_site/projects/')({
       title: 'Work',
       description,
       path: '/projects',
+      image: ogImagePath('site-work'),
       jsonLd: [pageJsonLd({ title: 'Work', description, path: '/projects' })],
     })
   },
