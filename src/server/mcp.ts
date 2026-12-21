@@ -6,6 +6,7 @@ import { McpServer, createMcpHandler } from '@modelcontextprotocol/server'
 import type { AuthInfo, CallToolResult } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { fetchGithubStats, fetchRepos } from './github'
+import { MAIL_INSTRUCTIONS, MAIL_SCOPE_READ, MAIL_SCOPE_SEND, MAIL_SCOPE_WRITE, registerMailTools } from './mcp-mail'
 import { renderMarkdown, slugify } from './markdown'
 import { fetchNowPlaying } from './spotify'
 import { fetchSpotifyTop } from './spotify-top'
@@ -158,7 +159,9 @@ How to work:
 - Posts are drafts until status is "published". The blog only appears on the public site when settings.blogEnabled is true.
 - delete_* tools are permanent.
 
-${blockDocs()}`
+${blockDocs()}
+
+${MAIL_INSTRUCTIONS}`
 
 function buildServer(scopes: ReadonlySet<string>) {
   const server = new McpServer({ name: 'radityaharya-cms', version: '2.0.0' }, { instructions: INSTRUCTIONS })
@@ -381,6 +384,9 @@ function buildServer(scopes: ReadonlySet<string>) {
       return { nowPlaying, top }
     },
   )
+
+  // Mail has its own scopes and is registered whether or not content writes are allowed.
+  if ([MAIL_SCOPE_READ, MAIL_SCOPE_WRITE, MAIL_SCOPE_SEND].some((s) => scopes.has(s))) registerMailTools(tool as never, scopes, { read, write, create })
 
   if (!canWrite) return server
 

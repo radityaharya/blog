@@ -97,8 +97,9 @@ export function McpPanel() {
           <CopyRow label="Authorization server" value={data.issuer} />
           <CopyRow label="Resource metadata" value={data.metadataUrl} />
           <p className="text-xs text-muted-foreground">
-            Clients get <code className="font-mono">mcp:read</code> and <code className="font-mono">mcp:write</code>. You choose on the
-            consent screen. A read-only grant never sees the write tools.
+            Content access is <code className="font-mono">mcp:read</code> and <code className="font-mono">mcp:write</code>. Mail has its own
+            switches on the consent screen (<code className="font-mono">mail:read</code>, <code className="font-mono">mail:write</code>,{' '}
+            <code className="font-mono">mail:send</code>), all off until you turn them on. A grant never sees tools for a scope it was not given.
           </p>
         </div>
       </Section>

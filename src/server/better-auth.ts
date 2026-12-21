@@ -14,7 +14,7 @@ import { safeEqual } from './safe-equal'
 export const MCP_ORIGIN = import.meta.env.DEV ? 'http://localhost:3000' : env.SITE_URL
 export const MCP_RESOURCE = `${MCP_ORIGIN}/mcp`
 export const MCP_ISSUER = `${MCP_ORIGIN}/api/auth`
-export const MCP_SCOPES = ['mcp:read', 'mcp:write']
+export const MCP_SCOPES = ['mcp:read', 'mcp:write', 'mail:read', 'mail:write', 'mail:send']
 
 const ADMIN_EMAIL = 'admin@radityaharya.local'
 const SESSION_DAYS = 30

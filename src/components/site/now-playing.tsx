@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, History } from 'lucide-react'
-import { nowPlayingQuery, spotifyTopQuery } from '#/lib/queries'
-import type { NowPlaying, SpotifyTop } from '#/lib/types'
+import { nowPlayingQuery, spotifyListeningQuery, spotifyTopQuery } from '#/lib/queries'
+import type { NowPlaying, SpotifyListening, SpotifyTop } from '#/lib/types'
 import { cn, timeAgo } from '#/lib/utils'
 import { SubHead } from './layout'
 
@@ -154,10 +154,41 @@ function Genres({ genres, sample }: { genres: SpotifyTop['genres']; sample?: num
   )
 }
 
+/** 125 minutes -> "2h 5m"; 30 hours -> "30h". */
+function duration(ms: number) {
+  const min = Math.round(ms / 60_000)
+  if (min < 60) return `${min}m`
+  const h = Math.floor(min / 60)
+  return h >= 10 ? `${h}h` : `${h}h ${min % 60}m`
+}
+
+function Listening({ data }: { data: SpotifyListening }) {
+  const since = new Date(data.since).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })
+  const rows: [string, number][] = [
+    ['Past 7 days', data.weekMs],
+    ['Past 30 days', data.monthMs],
+    ['Since I started counting', data.totalMs],
+  ]
+  return (
+    <div className={cn(CARD, 'p-5 md:p-6')}>
+      <CardTitle note={`${data.plays.toLocaleString('en')} plays since ${since}`}>Time listening</CardTitle>
+      <dl className="grid grid-cols-3 gap-4">
+        {rows.map(([label, ms]) => (
+          <div key={label} className="min-w-0">
+            <dd className="font-display text-3xl leading-none font-bold tracking-[-0.02em] tabular-nums md:text-4xl">{duration(ms)}</dd>
+            <dt className="mt-2 text-[13px] text-muted-foreground">{label}</dt>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
+
 /** Spotify: what's playing, plus top tracks, artists and genres. Renders nothing when Spotify isn't connected. */
 export function SpotifyBlock() {
   const { data: track } = useQuery(nowPlayingQuery())
   const { data: top } = useQuery(spotifyTopQuery())
+  const { data: listening } = useQuery(spotifyListeningQuery())
   if (!track && !top) return null
 
   return (
@@ -170,6 +201,7 @@ export function SpotifyBlock() {
           {track ? <NowPlayingCard track={track} /> : null}
           {top?.tracks.length ? <TopTracks tracks={top.tracks} /> : null}
         </div>
+        {listening ? <Listening data={listening} /> : null}
         {top && (top.artists.length || top.genres.length) ? (
           <div
             className={cn(

@@ -288,6 +288,15 @@ export interface SpotifyTop {
   sample?: number
 }
 
+export interface SpotifyListening {
+  weekMs: number
+  monthMs: number
+  totalMs: number
+  plays: number
+  /** Epoch ms of the first logged play: totals count from here. */
+  since: number
+}
+
 export interface DashboardStats {
   posts: { published: number; draft: number }
   pages: number

@@ -1,7 +1,7 @@
 // Server-only: top artists, tracks and genres (needs the user-top-read scope).
 import { CACHE_KEYS, cached } from './cache'
 import { env } from './env'
-import { spotifyAccessToken } from './spotify'
+import { spotifyAccessToken, spotifyApi } from './spotify'
 import type { SpotifyTop } from '#/lib/types'
 
 interface Img {
@@ -30,9 +30,7 @@ export async function fetchSpotifyTop(): Promise<SpotifyTop | null> {
   return cached(CACHE_KEYS.spotifyTop, 60 * 60 * 6, async () => {
     const token = await spotifyAccessToken()
     if (!token) return null
-    const headers = { Authorization: `Bearer ${token}` }
-    const get = (kind: 'artists' | 'tracks', limit: number) =>
-      fetch(`https://api.spotify.com/v1/me/top/${kind}?time_range=medium_term&limit=${limit}`, { headers })
+    const get = (kind: 'artists' | 'tracks', limit: number) => spotifyApi(`/me/top/${kind}?time_range=medium_term&limit=${limit}`, token)
 
     const [artistRes, trackRes] = await Promise.all([get('artists', 50), get('tracks', 5)])
     // 401/403: connected before the scope existed. Show nothing until Spotify is reconnected.

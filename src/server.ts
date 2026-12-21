@@ -2,6 +2,7 @@ import handler from '@tanstack/react-start/server-entry'
 import { handleCursors } from './server/cursors'
 import { handleVisit } from './server/visits'
 import { MAIL_IDENTITIES } from './lib/mail'
+import { ROOT_DOMAIN } from './lib/subdomain'
 
 // Durable Object classes must be exported from the Worker entry.
 export { Cursors } from './server/cursors'
@@ -9,10 +10,24 @@ export { Cursors } from './server/cursors'
 export default {
   fetch(request: Request, opts?: Parameters<typeof handler.fetch>[1]) {
     // These skip the framework: a WebSocket upgrade and a fire-and-forget beacon, neither of which render a page.
-    const { pathname } = new URL(request.url)
+    const url = new URL(request.url)
+    const { pathname } = url
+    // www is an alias: one canonical host keeps sessions, OAuth and search results on the apex.
+    if (url.hostname === `www.${ROOT_DOMAIN}`) return Response.redirect(`https://${ROOT_DOMAIN}${pathname}${url.search}`, 301)
     if (pathname === '/api/cursors') return handleCursors(request)
     if (pathname === '/api/visit') return handleVisit(request)
     return handler.fetch(request, opts)
+  },
+
+  // Cron (see `triggers` in wrangler.jsonc): log Spotify plays so listening time can be summed.
+  async scheduled() {
+    const { logRecentPlays } = await import('./server/spotify-plays')
+    try {
+      await logRecentPlays()
+    } catch (err) {
+      // A rate limit or an expired token is not worth a retry: the next run picks up from the same cursor.
+      console.warn('spotify log failed:', err instanceof Error ? err.message : err)
+    }
   },
 
   // Mail for the addresses routed to this Worker (Email Routing rules on mail.radityaharya.com).

@@ -6,7 +6,8 @@ import { env } from '../env'
 import { fetchGithubStats, fetchRepos, githubAccounts } from '../github'
 import { fetchNowPlaying } from '../spotify'
 import { fetchSpotifyTop } from '../spotify-top'
-import type { GithubRepo, GithubStats, IntegrationAccount, IntegrationsState, NowPlaying, SpotifyTop } from '#/lib/types'
+import { fetchListening } from '../spotify-plays'
+import type { GithubRepo, GithubStats, IntegrationAccount, IntegrationsState, NowPlaying, SpotifyListening, SpotifyTop } from '#/lib/types'
 
 export const getGithubStats = createServerFn({ method: 'GET' }).handler(async (): Promise<GithubStats | null> => {
   try {
@@ -32,6 +33,14 @@ export const getNowPlaying = createServerFn({ method: 'GET' }).handler(async ():
 export const getSpotifyTop = createServerFn({ method: 'GET' }).handler(async (): Promise<SpotifyTop | null> => {
   try {
     return await fetchSpotifyTop()
+  } catch {
+    return null
+  }
+})
+
+export const getSpotifyListening = createServerFn({ method: 'GET' }).handler(async (): Promise<SpotifyListening | null> => {
+  try {
+    return await fetchListening()
   } catch {
     return null
   }

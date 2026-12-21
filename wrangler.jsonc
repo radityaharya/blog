@@ -14,8 +14,11 @@
 	"assets": { "binding": "ASSETS" },
 	"routes": [
 		{ "pattern": "radityaharya.com", "custom_domain": true },
-		{ "pattern": "v4.radityaharya.com", "custom_domain": true }
+		{ "pattern": "v4.radityaharya.com", "custom_domain": true },
+		{ "pattern": "www.radityaharya.com", "custom_domain": true }
 	],
+	// Every 20 minutes: logs Spotify's recently-played into D1 (one API call a run, well inside the rate limit).
+	"triggers": { "crons": ["*/20 * * * *"] },
 	"vars": {
 		"SITE_URL": "https://radityaharya.com",
 		"GITHUB_USERNAME": "radityaharya"

@@ -8,15 +8,22 @@ import { Switch } from '#/components/ui/switch'
 import { errorMessage } from '#/components/admin/utils'
 import { authClient } from '#/lib/auth-client'
 
+const MAIL_SCOPES = ['mail:read', 'mail:write', 'mail:send']
+
 const SCOPE_COPY: Record<string, string> = {
   'mcp:read': 'Read your posts, pages, projects, media and settings',
   'mcp:write': 'Create, edit and delete content and settings',
+  'mail:read': 'Read your email',
+  'mail:write': 'Move, star and mark your email as read',
+  'mail:send': 'Send email as you (up to 25 a day)',
   openid: 'Identify you',
   offline_access: 'Stay connected without asking again',
 }
 
-// Scopes the user can switch off. They start on. mcp:read stays fixed: /mcp rejects a token without it.
-const OPTIONAL_SCOPES = new Set(['mcp:write'])
+// Scopes the user can switch off. mcp:read stays fixed: /mcp rejects a token without it.
+const OPTIONAL_SCOPES = new Set(['mcp:write', ...MAIL_SCOPES])
+// Content access starts on. Mail starts off: it is private, and what arrives in it was written by strangers.
+const DEFAULT_OFF = new Set(MAIL_SCOPES)
 
 export const Route = createFileRoute('/oauth/consent')({
   // Keep the signed authorization params in the URL: the auth client attaches them to the consent POST.
@@ -37,7 +44,7 @@ interface PublicClient {
 function Consent() {
   const { client_id: clientId, scope } = Route.useSearch()
   const scopes = (scope ?? '').split(' ').filter(Boolean)
-  const [off, setOff] = useState<ReadonlySet<string>>(new Set())
+  const [off, setOff] = useState<ReadonlySet<string>>(() => new Set(scopes.filter((s) => DEFAULT_OFF.has(s))))
   const toggle = (s: string, on: boolean) =>
     setOff((prev) => {
       const next = new Set(prev)

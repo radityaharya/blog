@@ -12,6 +12,24 @@ interface SpotifyRow {
   expires_at: number | null
 }
 
+const BACKOFF_KEY = 'v4:spotify:backoff'
+
+/**
+ * Every Spotify API call goes through here. A 429 stores Retry-After in KV and every caller (page loads and the
+ * cron alike) stays quiet until it passes, so one rate limit never turns into a stream of rejected requests.
+ */
+export async function spotifyApi(path: string, token: string): Promise<Response> {
+  if (await env.BLOG_KV.get(BACKOFF_KEY)) throw new Error('Spotify asked us to slow down; backing off')
+  const res = await fetch(`https://api.spotify.com/v1${path}`, { headers: { Authorization: `Bearer ${token}` } })
+  if (res.status === 429) {
+    const wait = Math.min(Math.max(Number(res.headers.get('retry-after')) || 60, 1), 6 * 3600)
+    // KV won't store a TTL under 60 seconds.
+    await env.BLOG_KV.put(BACKOFF_KEY, '1', { expirationTtl: Math.max(60, Math.ceil(wait)) })
+    throw new Error(`Spotify rate limit: retry in ${wait}s`)
+  }
+  return res
+}
+
 const basic = () => `Basic ${btoa(`${env.SPOTIFY_CLIENT_ID}:${env.SPOTIFY_CLIENT_SECRET}`)}`
 
 export function spotifyAuthorizeUrl(redirectUri: string, state: string) {
@@ -105,9 +123,7 @@ export async function fetchNowPlaying(): Promise<NowPlaying | null> {
   return cached(CACHE_KEYS.spotifyNow, 20, async () => {
     const token = await spotifyAccessToken()
     if (!token) return null
-    const headers = { Authorization: `Bearer ${token}` }
-
-    const now = await fetch('https://api.spotify.com/v1/me/player/currently-playing', { headers })
+    const now = await spotifyApi('/me/player/currently-playing', token)
     if (now.status === 200) {
       const d = (await now.json()) as { is_playing: boolean; item: Track | null; currently_playing_type?: string }
       if (d.item && d.currently_playing_type === 'track') return toNowPlaying(d.item, d.is_playing)
@@ -115,7 +131,7 @@ export async function fetchNowPlaying(): Promise<NowPlaying | null> {
       throw new Error(`Spotify now-playing ${now.status}`)
     }
 
-    const recent = await fetch('https://api.spotify.com/v1/me/player/recently-played?limit=1', { headers })
+    const recent = await spotifyApi('/me/player/recently-played?limit=1', token)
     if (!recent.ok) throw new Error(`Spotify recent ${recent.status}`)
     const r = (await recent.json()) as { items: { track: Track; played_at?: string }[] }
     const last = r.items[0]
