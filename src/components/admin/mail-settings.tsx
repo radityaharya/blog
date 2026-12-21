@@ -31,8 +31,8 @@ export function MailSettingsCard() {
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
-        <Settings2 /> Settings
+      <Button size="icon" aria-label="Mailbox settings" title="Mailbox settings" className="size-9" onClick={() => setOpen(true)}>
+        <Settings2 />
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent size="md" title="Mailbox settings" description="Mail to these addresses is stored here. You can also have a copy sent to your usual inbox.">

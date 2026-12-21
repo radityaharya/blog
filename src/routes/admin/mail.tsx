@@ -105,67 +105,57 @@ function AdminMail() {
   const unreadTotal = counts.unread.inbox
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full max-w-6xl flex-col px-4 py-6 sm:px-6 sm:py-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl leading-none sm:text-4xl">Mail</h1>
-          <p className="mt-2 max-w-xl text-sm text-text-2">
-            Everything sent to your addresses on mail.radityaharya.com. {unreadTotal ? `${unreadTotal} unread.` : 'All caught up.'}
-          </p>
+    <div className="flex h-[calc(100dvh-3.5rem)] flex-col px-4 py-5 sm:px-8">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <h1 className="font-display text-3xl leading-none" title={unreadTotal ? `${unreadTotal} unread` : 'All caught up'}>
+          Mail
+        </h1>
+        <div className="order-last -mx-1 flex w-full gap-1 overflow-x-auto px-1 lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:overflow-visible lg:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Folders">
+          {VIEWS.map((v) => {
+            const unread = v.id === 'starred' ? 0 : counts.unread[v.id]
+            return (
+              <button
+                key={v.id}
+                type="button"
+                aria-pressed={f === v.id}
+                onClick={() => go({ f: v.id, t: undefined, p: 0 })}
+                className={cn(
+                  'inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors',
+                  f === v.id ? 'bg-foreground text-background' : 'text-text-2 hover:bg-muted hover:text-foreground',
+                )}
+              >
+                {v.label}
+                {unread ? <span className={cn('font-mono text-[11px]', f === v.id ? 'opacity-70' : 'text-brand-text')}>{unread}</span> : null}
+              </button>
+            )
+          })}
         </div>
-        <div className="flex items-center gap-2">
-          <MailSettingsCard />
-          <Button variant="ink" onClick={() => setCompose({})}>
-            <PenSquare /> Compose
-          </Button>
-        </div>
+        <form
+          className="relative ml-auto w-full max-w-[220px] min-w-0 flex-1 sm:flex-none"
+          onSubmit={(e) => {
+            e.preventDefault()
+            go({ q: draft.trim(), t: undefined, p: 0 })
+          }}
+        >
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-3" strokeWidth={1.75} />
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="Search"
+            aria-label="Search mail"
+            className="h-9 w-full rounded-[10px] border border-border bg-card pr-3 pl-9 text-sm outline-0 placeholder:text-text-3 focus:border-ring"
+          />
+        </form>
+        <MailSettingsCard />
+        <Button variant="ink" onClick={() => setCompose({})}>
+          <PenSquare /> Compose
+        </Button>
       </div>
 
-      <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label="Folders">
-        {VIEWS.map((v) => {
-          const unread = v.id === 'starred' ? 0 : counts.unread[v.id]
-          return (
-            <button
-              key={v.id}
-              type="button"
-              aria-pressed={f === v.id}
-              onClick={() => go({ f: v.id, t: undefined, p: 0 })}
-              className={cn(
-                'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
-                f === v.id ? 'border-foreground bg-foreground text-background' : 'border-border text-text-2 hover:bg-muted',
-              )}
-            >
-              <v.icon className="size-3.5" strokeWidth={1.75} />
-              {v.label}
-              {unread ? <span className={cn('font-mono text-[10px]', f === v.id ? 'opacity-70' : 'text-brand-text')}>{unread}</span> : null}
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="mt-4 flex h-[calc(100dvh-17rem)] min-h-[420px] overflow-hidden rounded-xl border border-border bg-card">
-        <section className={cn('min-w-0 flex-col border-border md:w-[360px] md:shrink-0 md:border-r', t ? 'hidden md:flex' : 'flex flex-1 md:flex-none')}>
-          <div className="flex items-center gap-2 border-b border-border p-2">
-            <form
-              className="relative min-w-0 flex-1"
-              onSubmit={(e) => {
-                e.preventDefault()
-                go({ q: draft.trim(), t: undefined, p: 0 })
-              }}
-            >
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-text-3" strokeWidth={1.75} />
-              <input
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder="Search mail"
-                aria-label="Search mail"
-                className="h-9 w-full rounded-md border border-input bg-card pr-3 pl-8 text-sm outline-0 focus:border-ring"
-              />
-            </form>
-          </div>
-
+      <div className="mt-5 flex min-h-0 flex-1 gap-5">
+        <section className={cn('min-h-0 w-full flex-col md:flex md:w-[380px] md:shrink-0', t ? 'hidden' : 'flex')}>
           {picked.size ? (
-            <div className="flex items-center gap-1 border-b border-border bg-panel px-2 py-1.5 text-xs">
+            <div className="mb-1 flex items-center gap-1 rounded-lg bg-muted px-2 py-1 text-xs">
               <span className="mr-1 text-text-2">{picked.size} selected</span>
               <Button size="sm" variant="ghost" onClick={() => bulk('read')}>
                 <MailOpen /> Read
@@ -187,45 +177,67 @@ function AdminMail() {
             </div>
           ) : null}
 
-          <ul className="min-h-0 flex-1 overflow-y-auto">
+          <ul className="-mr-2 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pr-2">
             {list.rows.map((r) => {
               const unread = r.unread > 0
+              const name = r.direction === 'out' ? (r.to[0] ?? '') : who(r)
+              const on = t === r.threadId
+              const checked = picked.has(r.threadId)
               return (
-                <li key={r.threadId} className={cn('group flex border-b border-border', t === r.threadId && 'bg-muted')}>
-                  <label className="flex cursor-pointer items-start pt-3.5 pr-0 pl-3">
-                    <input
-                      type="checkbox"
-                      checked={picked.has(r.threadId)}
-                      onChange={(e) =>
-                        setPicked((cur) => {
-                          const next = new Set(cur)
-                          if (e.target.checked) next.add(r.threadId)
-                          else next.delete(r.threadId)
-                          return next
-                        })
-                      }
-                      aria-label={`Select ${r.subject || 'message'}`}
-                      className="size-3.5 cursor-pointer accent-[var(--primary)]"
-                    />
-                  </label>
-                  <button type="button" onClick={() => go({ t: r.threadId })} className="min-w-0 flex-1 cursor-pointer px-3 py-3 text-left">
-                    <div className="flex items-baseline gap-2">
-                      <span className={cn('min-w-0 flex-1 truncate text-sm', unread ? 'font-semibold' : 'text-text-2')}>
-                        {r.direction === 'out' ? `To: ${r.to[0] ?? ''}` : who(r)}
-                        {r.count > 1 ? <span className="ml-1.5 font-mono text-[11px] font-normal text-text-3">{r.count}</span> : null}
+                <li key={r.threadId} className="group relative">
+                  <button
+                    type="button"
+                    onClick={() => go({ t: r.threadId })}
+                    aria-current={on ? 'true' : undefined}
+                    className={cn(
+                      'flex w-full cursor-pointer gap-3 rounded-xl border p-3 text-left transition-colors',
+                      on ? 'border-border bg-card' : 'border-transparent hover:bg-muted/60',
+                    )}
+                  >
+                    <span className="size-9 shrink-0" aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline gap-2">
+                        <span className={cn('min-w-0 flex-1 truncate text-[15px]', unread ? 'font-semibold' : 'font-medium')}>
+                          {r.direction === 'out' ? `To ${name}` : name}
+                          {r.count > 1 ? <span className="ml-1.5 font-mono text-[11px] font-normal text-text-3">{r.count}</span> : null}
+                        </span>
+                        <span className="shrink-0 font-mono text-[11px] text-text-3">{short(r.createdAt)}</span>
                       </span>
-                      <span className="shrink-0 font-mono text-[11px] text-text-3">{short(r.createdAt)}</span>
-                    </div>
-                    <p className={cn('truncate text-sm', unread ? 'font-medium' : 'text-text-2')}>
-                      {unread ? <span className="mr-1.5 inline-block size-1.5 rounded-full bg-brand-text align-middle" /> : null}
-                      {r.subject || '(no subject)'}
-                    </p>
-                    <p className="flex items-center gap-1 truncate text-xs text-text-3">
-                      {r.hasAttachments ? <Paperclip className="size-3 shrink-0" strokeWidth={1.75} /> : null}
-                      {r.starred ? <Star className="size-3 shrink-0 fill-current" strokeWidth={1.75} /> : null}
-                      <span className="truncate">{r.snippet}</span>
-                    </p>
+                      <span className={cn('flex items-center gap-1.5 truncate text-sm', unread ? 'font-semibold' : '')}>
+                        {unread ? <span className="size-1.5 shrink-0 rounded-full bg-brand-text" /> : null}
+                        <span className="truncate">{r.subject || '(no subject)'}</span>
+                      </span>
+                      <span className="flex items-center gap-1 text-[13px] text-text-2">
+                        {r.starred ? <Star className="size-3 shrink-0 fill-current" strokeWidth={1.75} /> : null}
+                        {r.hasAttachments ? <Paperclip className="size-3 shrink-0" strokeWidth={1.75} /> : null}
+                        <span className="truncate">{r.snippet}</span>
+                      </span>
+                    </span>
                   </button>
+                  <span className="absolute top-3 left-3 size-9">
+                    <Avatar name={name} out={r.direction === 'out'} className={cn('absolute inset-0 transition-opacity', checked ? 'opacity-0' : 'group-hover:opacity-0')} />
+                    <label
+                      className={cn(
+                        'absolute inset-0 grid cursor-pointer place-items-center rounded-full border border-input bg-card transition-opacity',
+                        checked ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100',
+                      )}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) =>
+                          setPicked((cur) => {
+                            const next = new Set(cur)
+                            if (e.target.checked) next.add(r.threadId)
+                            else next.delete(r.threadId)
+                            return next
+                          })
+                        }
+                        aria-label={`Select ${r.subject || 'message'}`}
+                        className="size-4 cursor-pointer accent-[var(--primary)]"
+                      />
+                    </label>
+                  </span>
                 </li>
               )
             })}
@@ -241,7 +253,7 @@ function AdminMail() {
           </ul>
 
           {p > 0 || list.more ? (
-            <div className="flex items-center justify-between border-t border-border p-2 text-xs">
+            <div className="flex items-center justify-between pt-2 text-xs">
               <Button size="sm" variant="ghost" disabled={p === 0} onClick={() => go({ p: p - 1 })}>
                 Newer
               </Button>
@@ -253,7 +265,7 @@ function AdminMail() {
           ) : null}
         </section>
 
-        <section className={cn('min-w-0 flex-1 flex-col', t ? 'flex' : 'hidden md:flex')}>
+        <section className={cn('min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-card md:flex', t ? 'flex' : 'hidden')}>
           {t ? (
             <Thread
               key={t}
@@ -267,7 +279,7 @@ function AdminMail() {
           ) : (
             <div className="m-auto text-center text-sm text-text-3">
               <Mail className="mx-auto mb-3 size-7" strokeWidth={1.5} />
-              Select a conversation
+              {unreadTotal ? `${unreadTotal} unread. Pick a conversation.` : 'Pick a conversation'}
             </div>
           )}
         </section>
@@ -275,6 +287,25 @@ function AdminMail() {
 
       <ComposeDialog seed={compose} onClose={() => setCompose(null)} />
     </div>
+  )
+}
+
+/** Initials on a soft peach or lilac disc, chosen from the name so a sender always looks the same. Mail you sent is neutral. */
+function Avatar({ name, out, className }: { name: string; out?: boolean; className?: string }) {
+  let h = 0
+  for (const c of name.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) | 0
+  const letters = name.replace(/<.*>/, '').trim().split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '?'
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold',
+        out ? 'bg-muted text-text-2' : h % 2 ? 'bg-peach text-[#16140F]' : 'bg-lilac text-[#16140F]',
+        className,
+      )}
+    >
+      {letters}
+    </span>
   )
 }
 
@@ -337,22 +368,25 @@ function Thread({
     if (action !== 'star' && action !== 'unstar' && action !== 'unread') onGone()
   }
 
+  const replyTarget = who(inbound)
+
   return (
     <>
-      <div className="flex items-center gap-0.5 border-b border-border p-2">
+      <div className="flex items-center gap-0.5 px-3 py-2.5">
         <Button size="icon" variant="ghost" className="md:hidden" aria-label="Back" onClick={onBack}>
           <ArrowLeft />
         </Button>
         <Button size="sm" variant="ghost" onClick={() => onCompose(replySeed(last, false))}>
           <Reply /> Reply
         </Button>
-        <Button size="sm" variant="ghost" aria-label="Reply all" onClick={() => onCompose(replySeed(last, true))}>
-          <ReplyAll /> <span className="hidden xl:inline">Reply all</span>
+        <Button size="icon" variant="ghost" aria-label="Reply all" title="Reply all" onClick={() => onCompose(replySeed(last, true))}>
+          <ReplyAll />
         </Button>
         <Button
-          size="sm"
+          size="icon"
           variant="ghost"
           aria-label="Forward"
+          title="Forward"
           onClick={() =>
             onCompose({
               subject: /^fwd?:/i.test(last.subject) ? last.subject : `Fwd: ${last.subject}`,
@@ -360,13 +394,22 @@ function Thread({
             })
           }
         >
-          <Forward /> <span className="hidden xl:inline">Forward</span>
+          <Forward />
         </Button>
         <span className="flex-1" />
-        <Button size="icon" variant="ghost" aria-label={starred ? 'Unstar' : 'Star'} onClick={() => onAct(ids, starred ? 'unstar' : 'star')}>
+        <Button size="icon" variant="ghost" aria-label={starred ? 'Unstar' : 'Star'} title={starred ? 'Unstar' : 'Star'} onClick={() => onAct(ids, starred ? 'unstar' : 'star')}>
           <Star className={cn(starred && 'fill-current')} />
         </Button>
-        <Button size="icon" variant="ghost" aria-label="Mark unread" onClick={() => { onAct(ids, 'unread'); onGone() }}>
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label="Mark unread"
+          title="Mark unread"
+          onClick={() => {
+            onAct(ids, 'unread')
+            onGone()
+          }}
+        >
           <Mail />
         </Button>
         {folder === 'archive' || folder === 'spam' || folder === 'trash' ? (
@@ -374,12 +417,12 @@ function Thread({
             <Undo2 /> Move to inbox
           </Button>
         ) : folder !== 'sent' ? (
-          <Button size="sm" variant="ghost" aria-label="Archive" onClick={() => done('archive')}>
-            <Archive /> <span className="hidden xl:inline">Archive</span>
+          <Button size="icon" variant="ghost" aria-label="Archive" title="Archive" onClick={() => done('archive')}>
+            <Archive />
           </Button>
         ) : null}
         {folder === 'inbox' ? (
-          <Button size="icon" variant="ghost" aria-label="Report spam" onClick={() => done('spam')}>
+          <Button size="icon" variant="ghost" aria-label="Report spam" title="Report spam" onClick={() => done('spam')}>
             <OctagonAlert />
           </Button>
         ) : null}
@@ -388,65 +431,73 @@ function Thread({
             <Trash2 /> Delete forever
           </Button>
         ) : (
-          <Button size="icon" variant="ghost" aria-label="Move to trash" onClick={() => done('trash')}>
+          <Button size="icon" variant="ghost" aria-label="Move to trash" title="Move to trash" onClick={() => done('trash')}>
             <Trash2 />
           </Button>
         )}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <h2 className="px-5 pt-5 font-display text-2xl leading-tight break-words">{(messages[0]!.subject || '(no subject)').replace(/^((re|fwd?)\s*:\s*)+/i, '')}</h2>
-        <ol className="flex flex-col">
+        <h2 className="px-6 pt-3 font-display text-3xl leading-[1.1] break-words sm:px-10">
+          {(messages[0]!.subject || '(no subject)').replace(/^((re|fwd?)\s*:\s*)+/i, '')}
+        </h2>
+        <ol className="mt-3 flex flex-col">
           {messages.map((m, i) => (
-            <Message key={m.id} m={m} defaultOpen={i === messages.length - 1 || !m.read} />
+            <Message key={m.id} m={m} first={i === 0} defaultOpen={i === messages.length - 1 || !m.read} />
           ))}
         </ol>
-        <div className="flex gap-2 px-5 pb-6">
-          <Button onClick={() => onCompose(replySeed(inbound, false))}>
-            <Reply /> Reply
-          </Button>
-        </div>
       </div>
+
+      <button
+        type="button"
+        onClick={() => onCompose(replySeed(inbound, false))}
+        className="flex h-14 w-full shrink-0 cursor-pointer items-center gap-3 border-t border-border px-6 text-left text-text-2 transition-colors hover:bg-panel hover:text-foreground sm:px-10"
+      >
+        <Reply className="size-4" strokeWidth={1.75} />
+        Reply to {replyTarget}…
+      </button>
     </>
   )
 }
 
-function Message({ m, defaultOpen }: { m: MailMessage; defaultOpen: boolean }) {
+function Message({ m, defaultOpen, first }: { m: MailMessage; defaultOpen: boolean; first: boolean }) {
   const [open, setOpen] = useState(defaultOpen)
   const [images, setImages] = useState(false)
   return (
-    <li className="border-b border-border px-5 py-4">
-      <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full cursor-pointer items-baseline gap-2 text-left">
+    <li className={cn('px-6 py-5 sm:px-10', !first && 'border-t border-border')}>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full cursor-pointer items-center gap-3 text-left">
+        <Avatar name={who(m)} out={m.direction === 'out'} />
         <span className="min-w-0 flex-1">
-          <span className="text-sm font-semibold">{who(m)}</span>
-          <span className="ml-2 text-xs text-text-3">&lt;{m.fromAddr}&gt;</span>
+          <span className="flex items-baseline gap-2">
+            <span className="text-[15px] font-semibold">{m.direction === 'out' ? 'You' : who(m)}</span>
+            <span className="truncate font-mono text-[11px] text-text-3">&lt;{m.fromAddr}&gt;</span>
+          </span>
+          <span className="block font-mono text-[11px] break-words text-text-3 sm:truncate">
+            to {m.to.join(', ')}
+            {m.cc.length ? ` · cc ${m.cc.join(', ')}` : ''} · {long(m.createdAt)}
+            {m.auth ? ` · ${m.auth}` : ''}
+          </span>
         </span>
-        <span className="shrink-0 font-mono text-[11px] text-text-3">{long(m.createdAt)}</span>
       </button>
-      <p className="mt-0.5 truncate text-xs text-text-3">
-        to {m.to.join(', ')}
-        {m.cc.length ? ` · cc ${m.cc.join(', ')}` : ''}
-        {m.auth ? ` · ${m.auth}` : ''}
-      </p>
       {open ? (
-        <div className="mt-3">
+        <div className="mt-4 sm:pl-12">
           {m.html ? (
             <HtmlBody html={m.html} images={images} onLoadImages={() => setImages(true)} />
           ) : (
-            <p className="text-sm leading-6 break-words whitespace-pre-wrap">{m.text || '(empty message)'}</p>
+            <p className="max-w-[62ch] text-[15px] leading-7 break-words whitespace-pre-wrap">{m.text || '(empty message)'}</p>
           )}
           {m.attachments.length ? (
-            <ul className="mt-3 flex flex-wrap gap-2">
+            <ul className="mt-4 flex flex-wrap gap-2">
               {m.attachments.map((a) => (
                 <li key={a.n}>
                   <a
                     href={`/api/mail/att/${m.id}/${a.n}`}
                     download
-                    className="flex items-center gap-2 rounded-lg border border-border bg-panel px-3 py-2 text-xs no-underline hover:bg-muted"
+                    className="flex items-center gap-2 rounded-[10px] border border-border bg-panel px-3 py-2 text-xs no-underline hover:bg-muted"
                   >
                     <Download className="size-3.5" strokeWidth={1.75} />
                     <span className="max-w-48 truncate">{a.filename}</span>
-                    <span className="text-text-3">{size(a.size)}</span>
+                    <span className="font-mono text-text-3">{size(a.size)}</span>
                   </a>
                 </li>
               ))}
@@ -454,7 +505,7 @@ function Message({ m, defaultOpen }: { m: MailMessage; defaultOpen: boolean }) {
           ) : null}
         </div>
       ) : (
-        <p className="mt-1 truncate text-sm text-text-2">{m.text?.replace(/\s+/g, ' ').slice(0, 140)}</p>
+        <p className="mt-2 truncate text-sm text-text-2 sm:pl-12">{m.text?.replace(/\s+/g, ' ').slice(0, 140)}</p>
       )}
     </li>
   )
