@@ -167,11 +167,11 @@ function Listening({ data }: { data: SpotifyListening }) {
   const rows: [string, number][] = [
     ['Past 7 days', data.weekMs],
     ['Past 30 days', data.monthMs],
-    ['Since I started counting', data.totalMs],
+    ['All time so far', data.totalMs],
   ]
   return (
     <div className={cn(CARD, 'p-5 md:p-6')}>
-      <CardTitle note={`${data.plays.toLocaleString('en')} plays since ${since}`}>Time listening</CardTitle>
+      <CardTitle note={`${data.plays.toLocaleString('en')} ${data.plays === 1 ? 'play' : 'plays'} since ${since}`}>Time listening</CardTitle>
       <dl className="grid grid-cols-3 gap-4">
         {rows.map(([label, ms]) => (
           <div key={label} className="min-w-0">
@@ -196,8 +196,8 @@ export function SpotifyBlock() {
       <SubHead title="On Spotify">
         {top ? <p className="font-mono text-[13px] text-muted-foreground">Last six months</p> : null}
       </SubHead>
-      <div className="grid gap-5">
-        <div className={cn('grid items-stretch gap-5', track && top?.tracks.length && 'lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]')}>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+        <div className={cn('grid grid-cols-[minmax(0,1fr)] items-stretch gap-5', track && top?.tracks.length && 'lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]')}>
           {track ? <NowPlayingCard track={track} /> : null}
           {top?.tracks.length ? <TopTracks tracks={top.tracks} /> : null}
         </div>
@@ -206,7 +206,7 @@ export function SpotifyBlock() {
           <div
             className={cn(
               CARD,
-              'grid gap-8 p-5 md:p-6',
+              'grid grid-cols-[minmax(0,1fr)] gap-8 p-5 md:p-6',
               top.artists.length && top.genres.length && 'lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10',
             )}
           >
