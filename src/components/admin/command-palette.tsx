@@ -19,6 +19,7 @@ import {
   Settings,
   SunMoon,
   type LucideIcon,
+  Users,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from '@tanstack/react-router'
@@ -123,6 +124,14 @@ export function CommandPalette({
         icon: Inbox,
         keywords: 'forms replies messages contact waitlist',
         run: go(() => router.history.push('/admin/inbox')),
+      },
+      {
+        id: 'nav-visitors',
+        label: 'Visitors',
+        group: 'Go to',
+        icon: Users,
+        keywords: 'traffic analytics tracking ip location views',
+        run: go(() => router.history.push('/admin/visitors')),
       },
       {
         id: 'nav-mcp',

@@ -234,6 +234,8 @@ export interface SiteSettings {
   blogEnabled: boolean
   /** Show other visitors' live cursors on public pages. */
   cursorsEnabled: boolean
+  /** Record page views (IP, place, device) for the Visitors page. */
+  trackingEnabled: boolean
 }
 
 export interface AboutLink {
@@ -294,6 +296,50 @@ export interface DashboardStats {
   likes: number
   views: number
   topPosts: { slug: string; title: string; views: number; likes: number }[]
+}
+
+export interface VisitRow {
+  id: number
+  at: number
+  host: string
+  path: string
+  referrer: string | null
+  ip: string | null
+  country: string | null
+  region: string | null
+  city: string | null
+  lat: number | null
+  lon: number | null
+  tz: string | null
+  asn: number | null
+  org: string | null
+  colo: string | null
+  lang: string | null
+  browser: string | null
+  os: string | null
+  device: string | null
+  bot: number
+}
+
+export interface VisitCount {
+  label: string | null
+  n: number
+}
+
+export interface VisitStats {
+  days: number
+  views: number
+  visitors: number
+  /** Distinct visitors in the last five minutes. */
+  live: number
+  series: { day: number; n: number }[]
+  paths: VisitCount[]
+  countries: VisitCount[]
+  cities: VisitCount[]
+  referrers: VisitCount[]
+  browsers: VisitCount[]
+  devices: VisitCount[]
+  recent: VisitRow[]
 }
 
 export interface FormSubmission {

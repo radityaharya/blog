@@ -23,6 +23,7 @@ import {
   listProjects,
 } from '#/server/fns/site'
 import { adminMcpState } from '#/server/fns/mcp'
+import { adminVisitStats } from '#/server/fns/visits'
 import { adminListSubmissions, adminNotifyState, getTurnstileKey } from '#/server/fns/forms'
 import { adminIntegrations, getGithubStats, getNowPlaying, getSpotifyTop, listRepos } from '#/server/fns/github'
 import { getAuthState } from '#/server/auth'
@@ -149,6 +150,13 @@ export const adminMediaQuery = () =>
 
 export const adminIntegrationsQuery = () =>
   queryOptions({ queryKey: [...qk.admin, 'integrations'], queryFn: () => adminIntegrations(), staleTime: 10_000 })
+
+export const adminVisitsQuery = (days: number, bots: boolean) =>
+  queryOptions({
+    queryKey: [...qk.admin, 'visits', days, bots],
+    queryFn: () => adminVisitStats({ data: { days, bots } }),
+    staleTime: 15_000,
+  })
 
 export const adminInboxQuery = () =>
   queryOptions({ queryKey: [...qk.admin, 'inbox'], queryFn: () => adminListSubmissions(), staleTime: 10_000 })

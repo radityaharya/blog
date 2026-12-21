@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { notFound } from '@tanstack/react-router'
 import { z } from 'zod'
 import { env } from '../env'
+import { forgetFlags } from '../flags'
 import { adminOnly } from '../auth'
 import { renderMarkdown, slugify } from '../markdown'
 import { mediaUrl } from '../media-url'
@@ -32,6 +33,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   now: '',
   blogEnabled: false,
   cursorsEnabled: false,
+  trackingEnabled: false,
 }
 
 async function readSettings(): Promise<SiteSettings> {
@@ -70,11 +72,13 @@ export const settingsInput = z.object({
   now: z.string().max(5000).describe('The "now" blurb (what you are up to). Markdown allowed.'),
   blogEnabled: z.boolean().default(false).describe('Show the blog (list, posts, tags, RSS) on the public site.'),
   cursorsEnabled: z.boolean().default(false).describe("Show other visitors' live cursors on public pages."),
+  trackingEnabled: z.boolean().default(false).describe('Record page views (IP, place, device) for the admin Visitors page.'),
 })
 
 export const readSiteSettings = readSettings
 
 export async function saveSettings(data: z.output<typeof settingsInput>) {
+  forgetFlags()
   await env.DB.prepare(
     "INSERT INTO settings (key, value) VALUES ('site', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
   )

@@ -29,6 +29,7 @@ import { Route as AdminMcpRouteImport } from './routes/admin/mcp'
 import { Route as AdminMediaRouteImport } from './routes/admin/media'
 import { Route as AdminProjectsRouteImport } from './routes/admin/projects'
 import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
+import { Route as AdminVisitorsRouteImport } from './routes/admin/visitors'
 import { Route as MediaSplatRouteImport } from './routes/media/$'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as OgSplatRouteImport } from './routes/og/$'
@@ -151,6 +152,11 @@ const AdminProjectsRoute = AdminProjectsRouteImport.update({
 const AdminSettingsRoute = AdminSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminVisitorsRoute = AdminVisitorsRouteImport.update({
+  id: '/visitors',
+  path: '/visitors',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const MediaSplatRoute = MediaSplatRouteImport.update({
@@ -285,6 +291,7 @@ export interface FileRoutesByFullPath {
   '/admin/media': typeof AdminMediaRoute
   '/admin/projects': typeof AdminProjectsRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/visitors': typeof AdminVisitorsRoute
   '/media/$': typeof MediaSplatRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/og/$': typeof OgSplatRoute
@@ -326,6 +333,7 @@ export interface FileRoutesByTo {
   '/admin/media': typeof AdminMediaRoute
   '/admin/projects': typeof AdminProjectsRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/visitors': typeof AdminVisitorsRoute
   '/media/$': typeof MediaSplatRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/og/$': typeof OgSplatRoute
@@ -371,6 +379,7 @@ export interface FileRoutesById {
   '/admin/media': typeof AdminMediaRoute
   '/admin/projects': typeof AdminProjectsRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/visitors': typeof AdminVisitorsRoute
   '/media/$': typeof MediaSplatRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/og/$': typeof OgSplatRoute
@@ -417,6 +426,7 @@ export interface FileRouteTypes {
     | '/admin/media'
     | '/admin/projects'
     | '/admin/settings'
+    | '/admin/visitors'
     | '/media/$'
     | '/oauth/consent'
     | '/og/$'
@@ -458,6 +468,7 @@ export interface FileRouteTypes {
     | '/admin/media'
     | '/admin/projects'
     | '/admin/settings'
+    | '/admin/visitors'
     | '/media/$'
     | '/oauth/consent'
     | '/og/$'
@@ -502,6 +513,7 @@ export interface FileRouteTypes {
     | '/admin/media'
     | '/admin/projects'
     | '/admin/settings'
+    | '/admin/visitors'
     | '/media/$'
     | '/oauth/consent'
     | '/og/$'
@@ -691,6 +703,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSettingsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/visitors': {
+      id: '/admin/visitors'
+      path: '/visitors'
+      fullPath: '/admin/visitors'
+      preLoaderRoute: typeof AdminVisitorsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/media/$': {
       id: '/media/$'
       path: '/media/$'
@@ -856,6 +875,7 @@ interface AdminRouteRouteChildren {
   AdminMediaRoute: typeof AdminMediaRoute
   AdminProjectsRoute: typeof AdminProjectsRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
+  AdminVisitorsRoute: typeof AdminVisitorsRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminPagesSlugRoute: typeof AdminPagesSlugRoute
   AdminPagesNewRoute: typeof AdminPagesNewRoute
@@ -873,6 +893,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminMediaRoute: AdminMediaRoute,
   AdminProjectsRoute: AdminProjectsRoute,
   AdminSettingsRoute: AdminSettingsRoute,
+  AdminVisitorsRoute: AdminVisitorsRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminPagesSlugRoute: AdminPagesSlugRoute,
   AdminPagesNewRoute: AdminPagesNewRoute,

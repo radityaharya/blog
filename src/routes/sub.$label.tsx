@@ -12,6 +12,7 @@ import { ROOT_DOMAIN } from '#/lib/subdomain'
 import { ogImagePath, pageJsonLd, seo } from '#/lib/seo'
 import type { Page, PageSite } from '#/lib/types'
 import { Prose } from '#/components/site/prose'
+import { Beacon } from '#/components/site/beacon'
 
 /**
  * Internal route behind `<label>.radityaharya.com/` (see the `rewrite` in router.tsx).
@@ -88,6 +89,7 @@ function SubdomainPage() {
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <Beacon />
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
         <Container className="flex h-16 items-center gap-6">
           <a href="#top" aria-label={`${brand}, top`} className="flex items-center gap-2.5 text-foreground no-underline">

@@ -2,6 +2,7 @@
 // Nothing is stored: positions live in each socket's attachment and vanish when the visitor leaves.
 import { DurableObject } from 'cloudflare:workers'
 import { env } from './env'
+import { siteFlag } from './flags'
 
 const MAX_ROOM = 40
 const MAX_PER_VISITOR = 3
@@ -134,20 +135,6 @@ export class Cursors extends DurableObject {
 
 // ───────────────────────────── entry: the checks before a socket reaches a room ─────────────────────────────
 
-let enabledAt = 0
-let enabledValue = false
-async function cursorsEnabled(): Promise<boolean> {
-  if (Date.now() - enabledAt < 20_000) return enabledValue
-  const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'site'").first<string>('value')
-  try {
-    enabledValue = !!row && !!JSON.parse(row).cursorsEnabled
-  } catch {
-    enabledValue = false
-  }
-  enabledAt = Date.now()
-  return enabledValue
-}
-
 /** `/about/` -> `/about`. Only plain public page paths get a room, so nobody can mint rooms with junk names. */
 export function cleanRoom(input: string | null): string | null {
   const path = (input ?? '/').toLowerCase().replace(/\/+$/, '') || '/'
@@ -173,7 +160,7 @@ export async function handleCursors(request: Request): Promise<Response> {
     // no or bad Origin
   }
   if (!sameSite) return new Response('Forbidden', { status: 403 })
-  if (!(await cursorsEnabled())) return new Response('Cursors are off.', { status: 404 })
+  if (!(await siteFlag('cursorsEnabled'))) return new Response('Cursors are off.', { status: 404 })
 
   const room = cleanRoom(url.searchParams.get('room'))
   if (!room) return new Response('Bad room', { status: 400 })

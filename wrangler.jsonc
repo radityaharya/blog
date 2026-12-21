@@ -36,6 +36,10 @@
 	"durable_objects": { "bindings": [{ "name": "CURSORS", "class_name": "Cursors" }] },
 	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Cursors"] }],
 	// Caps new cursor connections per visitor, per location.
-	"ratelimits": [{ "name": "CURSOR_LIMIT", "namespace_id": "4101", "simple": { "limit": 20, "period": 60 } }]
+	"ratelimits": [
+		{ "name": "CURSOR_LIMIT", "namespace_id": "4101", "simple": { "limit": 20, "period": 60 } },
+		// Caps page-view beacons per visitor.
+		{ "name": "VISIT_LIMIT", "namespace_id": "4102", "simple": { "limit": 60, "period": 60 } }
+	]
 	// Secrets: ADMIN_PASSWORD, SESSION_SECRET, GITHUB_ACCESS_TOKEN (wrangler secret put …)
 }

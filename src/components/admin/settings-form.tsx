@@ -68,6 +68,7 @@ function snapshot(values: SiteSettings) {
     values.now,
     values.blogEnabled,
     values.cursorsEnabled,
+    values.trackingEnabled,
     values.socials.map((social) => [social.label, social.href]),
   ])
 }
@@ -152,6 +153,7 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
       now: value.now,
       blogEnabled: value.blogEnabled,
       cursorsEnabled: value.cursorsEnabled,
+      trackingEnabled: value.trackingEnabled,
     }
     try {
       return await saveMutation.mutateAsync(payload)
@@ -603,6 +605,30 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
                   </div>
                   <Switch
                     id={`${uid}-blog`}
+                    checked={field.state.value}
+                    onCheckedChange={(checked) => field.handleChange(checked)}
+                  />
+                </div>
+              )}
+            </form.Field>
+          </section>
+
+          <section className="overflow-hidden rounded-lg border border-border bg-surface">
+            <form.Field name="trackingEnabled">
+              {(field) => (
+                <div className="flex items-center justify-between gap-4 p-4 sm:p-5">
+                  <div>
+                    <label htmlFor={`${uid}-tracking`} className="text-base leading-tight font-semibold">
+                      Visitor tracking
+                    </label>
+                    <p className="mt-1 text-xs text-text-3">
+                      Saves each page view with the visitor&rsquo;s IP, place, device and referrer, and shows them on the Visitors
+                      page. Rows are deleted after 90 days. Your own signed-in visits and browsers that send Do Not
+                      Track are skipped.
+                    </p>
+                  </div>
+                  <Switch
+                    id={`${uid}-tracking`}
                     checked={field.state.value}
                     onCheckedChange={(checked) => field.handleChange(checked)}
                   />
