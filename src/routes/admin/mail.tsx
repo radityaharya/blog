@@ -3,7 +3,11 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
   Archive,
   ArrowLeft,
+  ArrowDownUp,
+  Check,
   Download,
+  ListFilter,
+  RefreshCw,
   Forward,
   Inbox,
   Loader2,
@@ -25,8 +29,9 @@ import { ComposeDialog, replySeed, type ComposeSeed } from '#/components/admin/m
 import { MailSettingsCard } from '#/components/admin/mail-settings'
 import { errorMessage } from '#/components/admin/utils'
 import { Button } from '#/components/ui/button'
+import { Menu, MenuContent, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '#/components/ui/menu'
 import { useToast } from '#/components/ui/toast'
-import type { MailAction, MailMessage, MailThreadRow } from '#/lib/mail'
+import type { MailAction, MailMessage, MailOnly, MailSort, MailThreadRow } from '#/lib/mail'
 import { adminMailCountsQuery, adminMailListQuery, adminMailThreadQuery, qk, type MailView } from '#/lib/queries'
 import { cn } from '#/lib/utils'
 import { adminMailAct } from '#/server/fns/mail'
@@ -46,11 +51,13 @@ export const Route = createFileRoute('/admin/mail')({
     f: IDS.includes(s.f as MailView) ? (s.f as MailView) : ('inbox' as MailView),
     t: typeof s.t === 'string' && s.t ? s.t.slice(0, 60) : undefined,
     q: typeof s.q === 'string' ? s.q.slice(0, 100) : '',
+    s: s.s === 'old' || s.s === 'unread' ? (s.s as MailSort) : ('new' as MailSort),
+    o: s.o === 'unread' || s.o === 'files' ? (s.o as MailOnly) : ('all' as MailOnly),
     p: typeof s.p === 'number' && s.p >= 0 && s.p < 500 ? Math.floor(s.p) : 0,
   }),
-  loaderDeps: ({ search }) => ({ f: search.f, q: search.q, p: search.p }),
+  loaderDeps: ({ search }) => ({ f: search.f, q: search.q, p: search.p, s: search.s, o: search.o }),
   loader: ({ context: { queryClient }, deps }) =>
-    Promise.all([queryClient.ensureQueryData(adminMailListQuery(deps.f, deps.q, deps.p)), queryClient.ensureQueryData(adminMailCountsQuery())]),
+    Promise.all([queryClient.ensureQueryData(adminMailListQuery(deps.f, deps.q, deps.p, deps.s, deps.o)), queryClient.ensureQueryData(adminMailCountsQuery())]),
   head: () => ({ meta: [{ title: 'Mail · Admin' }] }),
   component: AdminMail,
 })
@@ -71,15 +78,15 @@ function AdminMail() {
   const navigate = useNavigate({ from: Route.fullPath })
   const queryClient = useQueryClient()
   const toast = useToast()
-  const { f, t, q, p } = search
-  const { data: list } = useSuspenseQuery(adminMailListQuery(f, q, p))
+  const { f, t, q, p, s: sort, o: only } = search
+  const { data: list } = useSuspenseQuery(adminMailListQuery(f, q, p, sort, only))
   const { data: counts } = useSuspenseQuery(adminMailCountsQuery())
   const [compose, setCompose] = useState<ComposeSeed | null>(null)
   const [draft, setDraft] = useState(q)
   const [picked, setPicked] = useState<Set<string>>(new Set())
 
   useEffect(() => setDraft(q), [q])
-  useEffect(() => setPicked(new Set()), [f, q, p])
+  useEffect(() => setPicked(new Set()), [f, q, p, sort, only])
 
   const go = (next: Partial<typeof search>) => navigate({ search: (cur) => ({ ...cur, ...next }) })
   const refresh = () => queryClient.invalidateQueries({ queryKey: [...qk.admin, 'mail'] })
@@ -103,6 +110,7 @@ function AdminMail() {
   }
 
   const unreadTotal = counts.unread.inbox
+  const allPicked = list.rows.length > 0 && picked.size === list.rows.length
 
   return (
     <div className="flex h-[calc(100dvh-3.5rem)] flex-col px-4 py-5 sm:px-8">
@@ -154,28 +162,103 @@ function AdminMail() {
 
       <div className="mt-5 flex min-h-0 flex-1 gap-5">
         <section className={cn('min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-border bg-panel md:flex md:w-[380px] md:shrink-0', t ? 'hidden' : 'flex')}>
-          {picked.size ? (
-            <div className="flex items-center gap-1 border-b border-border bg-muted px-2 py-1 text-xs">
-              <span className="mr-1 text-text-2">{picked.size} selected</span>
-              <Button size="sm" variant="ghost" onClick={() => bulk('read')}>
-                <MailOpen /> Read
-              </Button>
-              {f !== 'archive' && f !== 'sent' ? (
-                <Button size="sm" variant="ghost" onClick={() => bulk('archive')}>
-                  <Archive /> Archive
+          <div className="flex h-11 shrink-0 items-center gap-1 border-b border-border px-2">
+            <label className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-sm hover:bg-muted" title="Select all">
+              <input
+                type="checkbox"
+                checked={allPicked}
+                ref={(el) => {
+                  if (el) el.indeterminate = picked.size > 0 && !allPicked
+                }}
+                disabled={!list.rows.length}
+                onChange={(e) => setPicked(e.target.checked ? new Set(list.rows.map((r) => r.threadId)) : new Set())}
+                aria-label="Select all"
+                className="size-3.5 cursor-pointer accent-[var(--primary)]"
+              />
+            </label>
+            {picked.size ? (
+              <>
+                <span className="mr-1 text-xs text-text-2">{picked.size} selected</span>
+                <Button size="sm" variant="ghost" onClick={() => bulk('read')}>
+                  <MailOpen /> Read
                 </Button>
-              ) : null}
-              {f === 'trash' ? (
-                <Button size="sm" variant="ghost" onClick={() => bulk('delete')}>
-                  <Trash2 /> Delete
+                {f !== 'archive' && f !== 'sent' ? (
+                  <Button size="sm" variant="ghost" onClick={() => bulk('archive')}>
+                    <Archive /> Archive
+                  </Button>
+                ) : null}
+                {f === 'trash' ? (
+                  <Button size="sm" variant="ghost" onClick={() => bulk('delete')}>
+                    <Trash2 /> Delete
+                  </Button>
+                ) : (
+                  <Button size="sm" variant="ghost" onClick={() => bulk('trash')}>
+                    <Trash2 /> Trash
+                  </Button>
+                )}
+              </>
+            ) : (
+              <>
+                <span className="min-w-0 flex-1 truncate text-xs text-text-2">
+                  {list.rows.length ? `${list.rows.length}${list.more ? '+' : ''} conversation${list.rows.length === 1 && !list.more ? '' : 's'}` : 'No conversations'}
+                  {only !== 'all' ? ` · ${only === 'unread' ? 'unread' : 'with files'}` : ''}
+                </span>
+                <Menu>
+                  <MenuTrigger aria-label="Filter" title="Filter" className={cn(only !== 'all' && 'bg-muted')}>
+                    <ListFilter />
+                  </MenuTrigger>
+                  <MenuContent>
+                    <MenuGroup>
+                    <MenuLabel>Show</MenuLabel>
+                    {(
+                      [
+                        ['all', 'All mail'],
+                        ['unread', 'Unread'],
+                        ['files', 'With attachments'],
+                      ] as [MailOnly, string][]
+                    ).map(([id, label]) => (
+                      <MenuItem key={id} onClick={() => go({ o: id, p: 0 })}>
+                        <Check className={cn(only !== id && 'opacity-0')} />
+                        {label}
+                      </MenuItem>
+                    ))}
+                    </MenuGroup>
+                  </MenuContent>
+                </Menu>
+                <Menu>
+                  <MenuTrigger aria-label="Sort" title="Sort" className={cn(sort !== 'new' && 'bg-muted')}>
+                    <ArrowDownUp />
+                  </MenuTrigger>
+                  <MenuContent>
+                    <MenuGroup>
+                    <MenuLabel>Sort by</MenuLabel>
+                    {(
+                      [
+                        ['new', 'Newest first'],
+                        ['old', 'Oldest first'],
+                        ['unread', 'Unread first'],
+                      ] as [MailSort, string][]
+                    ).map(([id, label]) => (
+                      <MenuItem key={id} onClick={() => go({ s: id, p: 0 })}>
+                        <Check className={cn(sort !== id && 'opacity-0')} />
+                        {label}
+                      </MenuItem>
+                    ))}
+                    </MenuGroup>
+                    {sort !== 'new' || only !== 'all' ? (
+                      <>
+                        <MenuSeparator />
+                        <MenuItem onClick={() => go({ s: 'new', o: 'all', p: 0 })}>Reset</MenuItem>
+                      </>
+                    ) : null}
+                  </MenuContent>
+                </Menu>
+                <Button size="icon" variant="ghost" aria-label="Refresh" title="Refresh" onClick={() => void refresh()}>
+                  <RefreshCw />
                 </Button>
-              ) : (
-                <Button size="sm" variant="ghost" onClick={() => bulk('trash')}>
-                  <Trash2 /> Trash
-                </Button>
-              )}
-            </div>
-          ) : null}
+              </>
+            )}
+          </div>
 
           <ul className="flex min-h-0 flex-1 flex-col overflow-y-auto">
             {list.rows.map((r) => {
@@ -215,11 +298,11 @@ function AdminMail() {
                     </span>
                   </button>
                   <span className="absolute top-3 left-3.5 size-9">
-                    <Avatar name={name} out={r.direction === 'out'} className={cn('absolute inset-0 transition-opacity', checked ? 'opacity-0' : 'group-hover:opacity-0')} />
+                    <Avatar name={name} out={r.direction === 'out'} className={cn('absolute inset-0 transition-opacity', checked || picked.size ? 'opacity-0' : 'group-hover:opacity-0')} />
                     <label
                       className={cn(
                         'absolute inset-0 grid cursor-pointer place-items-center rounded-full border border-input bg-card transition-opacity',
-                        checked ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100',
+                        checked || picked.size ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100',
                       )}
                     >
                       <input

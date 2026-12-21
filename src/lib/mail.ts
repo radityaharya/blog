@@ -8,6 +8,9 @@ export const MAIL_IDENTITIES = ['contact', 'hello', 'raditya', 'outreach'].map((
 export type MailFolder = 'inbox' | 'sent' | 'archive' | 'spam' | 'trash'
 export const MAIL_FOLDERS: MailFolder[] = ['inbox', 'sent', 'archive', 'spam', 'trash']
 
+export type MailSort = 'new' | 'old' | 'unread'
+export type MailOnly = 'all' | 'unread' | 'files'
+
 export type MailAction = 'read' | 'unread' | 'star' | 'unstar' | 'archive' | 'inbox' | 'spam' | 'trash' | 'delete'
 
 export interface MailAttachment {

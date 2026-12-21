@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { adminOnly } from '../auth'
 import { env } from '../env'
-import { MAIL_FOLDERS, type MailAction, type MailAttachment, type MailCounts, type MailFolder, type MailMessage, type MailThreadRow } from '#/lib/mail'
+import { MAIL_FOLDERS, type MailAction, type MailOnly, type MailSort, type MailAttachment, type MailCounts, type MailFolder, type MailMessage, type MailThreadRow } from '#/lib/mail'
 
 interface Row {
   id: string
@@ -65,7 +65,7 @@ const toMessage = (r: Row): MailMessage => ({
 const PAGE = 40
 const folderInput = z.enum(['inbox', 'sent', 'archive', 'spam', 'trash', 'starred'])
 
-export async function listThreads(folder: MailFolder | 'starred', q: string, page: number): Promise<{ rows: MailThreadRow[]; more: boolean }> {
+export async function listThreads(folder: MailFolder | 'starred', q: string, page: number, sort: MailSort = 'new', only: MailOnly = 'all'): Promise<{ rows: MailThreadRow[]; more: boolean }> {
   const where: string[] = []
   const args: unknown[] = []
   if (folder === 'starred') where.push("starred = 1 AND folder NOT IN ('trash','spam')")
@@ -73,6 +73,8 @@ export async function listThreads(folder: MailFolder | 'starred', q: string, pag
     where.push('folder = ?')
     args.push(folder)
   }
+  if (only === 'unread') where.push("read = 0 AND direction = 'in'")
+  if (only === 'files') where.push("attachments != '[]'")
   const term = q.trim().slice(0, 100)
   if (term) {
     const like = `%${term.replace(/[%_\\]/g, (c) => `\\${c}`)}%`
@@ -80,6 +82,7 @@ export async function listThreads(folder: MailFolder | 'starred', q: string, pag
     args.push(like, like, like, like, like)
   }
   const cond = where.join(' AND ')
+  const order = sort === 'old' ? 'm.created_at ASC' : sort === 'unread' ? '(t.unread > 0) DESC, m.created_at DESC' : 'm.created_at DESC'
   // One row per thread: its newest message in this view, plus counts across the whole thread.
   const { results } = await env.DB.prepare(
     `SELECT m.*, t.n AS n, t.unread AS unread, t.att AS att FROM mail_messages m
@@ -87,8 +90,8 @@ export async function listThreads(folder: MailFolder | 'starred', q: string, pag
                   MAX(CASE WHEN attachments != '[]' THEN 1 ELSE 0 END) AS att
            FROM mail_messages WHERE ${cond} GROUP BY thread_id) t
        ON t.thread_id = m.thread_id AND t.at = m.created_at
-     WHERE ${cond.replaceAll(/\b(subject|from_addr|from_name|to_addrs|snippet|folder|starred)\b/g, 'm.$1')}
-     GROUP BY m.thread_id ORDER BY m.created_at DESC LIMIT ? OFFSET ?`,
+     WHERE ${cond.replaceAll(/\b(subject|from_addr|from_name|to_addrs|snippet|folder|starred|read|direction|attachments)\b/g, 'm.$1')}
+     GROUP BY m.thread_id ORDER BY ${order} LIMIT ? OFFSET ?`,
   )
     .bind(...args, ...args, PAGE + 1, page * PAGE)
     .all<Row & { n: number; unread: number; att: number }>()
@@ -161,8 +164,8 @@ const ids = z.array(z.string().max(60)).min(1).max(100).describe('Message ids.')
 
 export const adminMailList = createServerFn({ method: 'GET' })
   .middleware([adminOnly])
-  .validator(z.object({ folder: folderInput, q: z.string().max(100).default(''), page: z.number().int().min(0).max(500).default(0) }))
-  .handler(({ data }) => listThreads(data.folder, data.q, data.page))
+  .validator(z.object({ folder: folderInput, q: z.string().max(100).default(''), page: z.number().int().min(0).max(500).default(0), sort: z.enum(['new', 'old', 'unread']).default('new'), only: z.enum(['all', 'unread', 'files']).default('all') }))
+  .handler(({ data }) => listThreads(data.folder, data.q, data.page, data.sort, data.only))
 
 export const adminMailCounts = createServerFn({ method: 'GET' }).middleware([adminOnly]).handler(mailCounts)
 

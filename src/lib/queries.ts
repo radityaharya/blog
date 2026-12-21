@@ -24,6 +24,7 @@ import {
 } from '#/server/fns/site'
 import { adminMcpState } from '#/server/fns/mcp'
 import { adminVisitStats } from '#/server/fns/visits'
+import type { MailOnly, MailSort } from '#/lib/mail'
 import { adminMailCounts, adminMailList, adminMailSettings, adminMailThread } from '#/server/fns/mail'
 import { adminListSubmissions, adminNotifyState, getTurnstileKey } from '#/server/fns/forms'
 import { adminIntegrations, getGithubStats, getNowPlaying, getSpotifyTop, listRepos } from '#/server/fns/github'
@@ -161,10 +162,10 @@ export const adminVisitsQuery = (days: number, bots: boolean) =>
 
 export type MailView = 'inbox' | 'sent' | 'archive' | 'spam' | 'trash' | 'starred'
 
-export const adminMailListQuery = (folder: MailView, q: string, page: number) =>
+export const adminMailListQuery = (folder: MailView, q: string, page: number, sort: MailSort = 'new', only: MailOnly = 'all') =>
   queryOptions({
-    queryKey: [...qk.admin, 'mail', 'list', folder, q, page],
-    queryFn: () => adminMailList({ data: { folder, q, page } }),
+    queryKey: [...qk.admin, 'mail', 'list', folder, q, page, sort, only],
+    queryFn: () => adminMailList({ data: { folder, q, page, sort, only } }),
     staleTime: 5_000,
   })
 
