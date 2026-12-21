@@ -1,5 +1,6 @@
 import handler from '@tanstack/react-start/server-entry'
 import { handleCursors } from './server/cursors'
+import { handleTerminal } from './server/terminal'
 import { handleVisit } from './server/visits'
 import { MAIL_IDENTITIES } from './lib/mail'
 import { ROOT_DOMAIN } from './lib/subdomain'
@@ -8,7 +9,7 @@ import { ROOT_DOMAIN } from './lib/subdomain'
 export { Cursors } from './server/cursors'
 
 export default {
-  fetch(request: Request, opts?: Parameters<typeof handler.fetch>[1]) {
+  async fetch(request: Request, opts?: Parameters<typeof handler.fetch>[1]) {
     // These skip the framework: a WebSocket upgrade and a fire-and-forget beacon, neither of which render a page.
     const url = new URL(request.url)
     const { pathname } = url
@@ -16,6 +17,11 @@ export default {
     if (url.hostname === `www.${ROOT_DOMAIN}`) return Response.redirect(`https://${ROOT_DOMAIN}${pathname}${url.search}`, 301)
     if (pathname === '/api/cursors') return handleCursors(request)
     if (pathname === '/api/visit') return handleVisit(request)
+    // `curl radityaharya.com` gets a plain-text summary instead of the HTML page (see terminal.ts).
+    if (pathname === '/') {
+      const summary = await handleTerminal(request)
+      if (summary) return summary
+    }
     return handler.fetch(request, opts)
   },
 
