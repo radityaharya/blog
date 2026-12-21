@@ -24,6 +24,7 @@ import {
 } from '#/server/fns/site'
 import { adminMcpState } from '#/server/fns/mcp'
 import { adminVisitStats } from '#/server/fns/visits'
+import { adminMailCounts, adminMailList, adminMailSettings, adminMailThread } from '#/server/fns/mail'
 import { adminListSubmissions, adminNotifyState, getTurnstileKey } from '#/server/fns/forms'
 import { adminIntegrations, getGithubStats, getNowPlaying, getSpotifyTop, listRepos } from '#/server/fns/github'
 import { getAuthState } from '#/server/auth'
@@ -157,6 +158,24 @@ export const adminVisitsQuery = (days: number, bots: boolean) =>
     queryFn: () => adminVisitStats({ data: { days, bots } }),
     staleTime: 15_000,
   })
+
+export type MailView = 'inbox' | 'sent' | 'archive' | 'spam' | 'trash' | 'starred'
+
+export const adminMailListQuery = (folder: MailView, q: string, page: number) =>
+  queryOptions({
+    queryKey: [...qk.admin, 'mail', 'list', folder, q, page],
+    queryFn: () => adminMailList({ data: { folder, q, page } }),
+    staleTime: 5_000,
+  })
+
+export const adminMailCountsQuery = () =>
+  queryOptions({ queryKey: [...qk.admin, 'mail', 'counts'], queryFn: () => adminMailCounts(), staleTime: 5_000, refetchInterval: 30_000 })
+
+export const adminMailThreadQuery = (threadId: string) =>
+  queryOptions({ queryKey: [...qk.admin, 'mail', 'thread', threadId], queryFn: () => adminMailThread({ data: { threadId } }), staleTime: 5_000 })
+
+export const adminMailSettingsQuery = () =>
+  queryOptions({ queryKey: [...qk.admin, 'mail', 'settings'], queryFn: () => adminMailSettings(), staleTime: 30_000 })
 
 export const adminInboxQuery = () =>
   queryOptions({ queryKey: [...qk.admin, 'inbox'], queryFn: () => adminListSubmissions(), staleTime: 10_000 })

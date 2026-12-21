@@ -30,8 +30,8 @@
 		}
 	],
 	"r2_buckets": [{ "binding": "MEDIA", "bucket_name": "blog-media" }],
-	// Form notifications. Locked to one sender on the onboarded mail.radityaharya.com subdomain.
-	"send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["contact@mail.radityaharya.com"] }],
+	// Form notifications and the mailbox. Locked to our own addresses on the onboarded mail.radityaharya.com subdomain.
+	"send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["contact@mail.radityaharya.com", "hello@mail.radityaharya.com", "raditya@mail.radityaharya.com", "outreach@mail.radityaharya.com"] }],
 	// Live cursors: one object per page, SQLite-backed (the only kind the free plan allows).
 	"durable_objects": { "bindings": [{ "name": "CURSORS", "class_name": "Cursors" }] },
 	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Cursors"] }],

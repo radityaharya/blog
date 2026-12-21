@@ -20,6 +20,7 @@ import {
   SunMoon,
   type LucideIcon,
   Users,
+  Mail,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from '@tanstack/react-router'
@@ -119,11 +120,19 @@ export function CommandPalette({
       },
       {
         id: 'nav-inbox',
-        label: 'Inbox',
+        label: 'Form replies',
         group: 'Go to',
         icon: Inbox,
         keywords: 'forms replies messages contact waitlist',
         run: go(() => router.history.push('/admin/inbox')),
+      },
+      {
+        id: 'nav-mail',
+        label: 'Mail',
+        group: 'Go to',
+        icon: Mail,
+        keywords: 'email compose inbox outreach send reply',
+        run: go(() => router.history.push('/admin/mail')),
       },
       {
         id: 'nav-visitors',

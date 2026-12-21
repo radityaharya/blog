@@ -25,6 +25,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAboutRouteImport } from './routes/admin/about'
 import { Route as AdminInboxRouteImport } from './routes/admin/inbox'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
+import { Route as AdminMailRouteImport } from './routes/admin/mail'
 import { Route as AdminMcpRouteImport } from './routes/admin/mcp'
 import { Route as AdminMediaRouteImport } from './routes/admin/media'
 import { Route as AdminProjectsRouteImport } from './routes/admin/projects'
@@ -52,6 +53,7 @@ import { Route as ApiAuthGithubCallbackRouteImport } from './routes/api.auth.git
 import { Route as ApiAuthGithubStartRouteImport } from './routes/api.auth.github.start'
 import { Route as ApiAuthSpotifyCallbackRouteImport } from './routes/api.auth.spotify.callback'
 import { Route as ApiAuthSpotifyStartRouteImport } from './routes/api.auth.spotify.start'
+import { Route as ApiMailAttIdNRouteImport } from './routes/api.mail.att.$id.$n'
 
 const SiteRoute = SiteRouteImport.update({
   id: '/_site',
@@ -132,6 +134,11 @@ const AdminInboxRoute = AdminInboxRouteImport.update({
 const AdminLoginRoute = AdminLoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminMailRoute = AdminMailRouteImport.update({
+  id: '/mail',
+  path: '/mail',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminMcpRoute = AdminMcpRouteImport.update({
@@ -271,6 +278,11 @@ const ApiAuthSpotifyStartRoute = ApiAuthSpotifyStartRouteImport.update({
   path: '/api/auth/spotify/start',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMailAttIdNRoute = ApiMailAttIdNRouteImport.update({
+  id: '/api/mail/att/$id/$n',
+  path: '/api/mail/att/$id/$n',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteRouteWithChildren
@@ -287,6 +299,7 @@ export interface FileRoutesByFullPath {
   '/admin/about': typeof AdminAboutRoute
   '/admin/inbox': typeof AdminInboxRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/mail': typeof AdminMailRoute
   '/admin/mcp': typeof AdminMcpRoute
   '/admin/media': typeof AdminMediaRoute
   '/admin/projects': typeof AdminProjectsRoute
@@ -315,6 +328,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/github/start': typeof ApiAuthGithubStartRoute
   '/api/auth/spotify/callback': typeof ApiAuthSpotifyCallbackRoute
   '/api/auth/spotify/start': typeof ApiAuthSpotifyStartRoute
+  '/api/mail/att/$id/$n': typeof ApiMailAttIdNRoute
 }
 export interface FileRoutesByTo {
   '/mcp': typeof McpRoute
@@ -329,6 +343,7 @@ export interface FileRoutesByTo {
   '/admin/about': typeof AdminAboutRoute
   '/admin/inbox': typeof AdminInboxRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/mail': typeof AdminMailRoute
   '/admin/mcp': typeof AdminMcpRoute
   '/admin/media': typeof AdminMediaRoute
   '/admin/projects': typeof AdminProjectsRoute
@@ -358,6 +373,7 @@ export interface FileRoutesByTo {
   '/api/auth/github/start': typeof ApiAuthGithubStartRoute
   '/api/auth/spotify/callback': typeof ApiAuthSpotifyCallbackRoute
   '/api/auth/spotify/start': typeof ApiAuthSpotifyStartRoute
+  '/api/mail/att/$id/$n': typeof ApiMailAttIdNRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -375,6 +391,7 @@ export interface FileRoutesById {
   '/admin/about': typeof AdminAboutRoute
   '/admin/inbox': typeof AdminInboxRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/mail': typeof AdminMailRoute
   '/admin/mcp': typeof AdminMcpRoute
   '/admin/media': typeof AdminMediaRoute
   '/admin/projects': typeof AdminProjectsRoute
@@ -404,6 +421,7 @@ export interface FileRoutesById {
   '/api/auth/github/start': typeof ApiAuthGithubStartRoute
   '/api/auth/spotify/callback': typeof ApiAuthSpotifyCallbackRoute
   '/api/auth/spotify/start': typeof ApiAuthSpotifyStartRoute
+  '/api/mail/att/$id/$n': typeof ApiMailAttIdNRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -422,6 +440,7 @@ export interface FileRouteTypes {
     | '/admin/about'
     | '/admin/inbox'
     | '/admin/login'
+    | '/admin/mail'
     | '/admin/mcp'
     | '/admin/media'
     | '/admin/projects'
@@ -450,6 +469,7 @@ export interface FileRouteTypes {
     | '/api/auth/github/start'
     | '/api/auth/spotify/callback'
     | '/api/auth/spotify/start'
+    | '/api/mail/att/$id/$n'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/mcp'
@@ -464,6 +484,7 @@ export interface FileRouteTypes {
     | '/admin/about'
     | '/admin/inbox'
     | '/admin/login'
+    | '/admin/mail'
     | '/admin/mcp'
     | '/admin/media'
     | '/admin/projects'
@@ -493,6 +514,7 @@ export interface FileRouteTypes {
     | '/api/auth/github/start'
     | '/api/auth/spotify/callback'
     | '/api/auth/spotify/start'
+    | '/api/mail/att/$id/$n'
   id:
     | '__root__'
     | '/admin'
@@ -509,6 +531,7 @@ export interface FileRouteTypes {
     | '/admin/about'
     | '/admin/inbox'
     | '/admin/login'
+    | '/admin/mail'
     | '/admin/mcp'
     | '/admin/media'
     | '/admin/projects'
@@ -538,6 +561,7 @@ export interface FileRouteTypes {
     | '/api/auth/github/start'
     | '/api/auth/spotify/callback'
     | '/api/auth/spotify/start'
+    | '/api/mail/att/$id/$n'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -559,6 +583,7 @@ export interface RootRouteChildren {
   ApiAuthGithubStartRoute: typeof ApiAuthGithubStartRoute
   ApiAuthSpotifyCallbackRoute: typeof ApiAuthSpotifyCallbackRoute
   ApiAuthSpotifyStartRoute: typeof ApiAuthSpotifyStartRoute
+  ApiMailAttIdNRoute: typeof ApiMailAttIdNRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -673,6 +698,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/admin/login'
       preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/mail': {
+      id: '/admin/mail'
+      path: '/mail'
+      fullPath: '/admin/mail'
+      preLoaderRoute: typeof AdminMailRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/mcp': {
@@ -864,6 +896,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSpotifyStartRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/mail/att/$id/$n': {
+      id: '/api/mail/att/$id/$n'
+      path: '/api/mail/att/$id/$n'
+      fullPath: '/api/mail/att/$id/$n'
+      preLoaderRoute: typeof ApiMailAttIdNRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -871,6 +910,7 @@ interface AdminRouteRouteChildren {
   AdminAboutRoute: typeof AdminAboutRoute
   AdminInboxRoute: typeof AdminInboxRoute
   AdminLoginRoute: typeof AdminLoginRoute
+  AdminMailRoute: typeof AdminMailRoute
   AdminMcpRoute: typeof AdminMcpRoute
   AdminMediaRoute: typeof AdminMediaRoute
   AdminProjectsRoute: typeof AdminProjectsRoute
@@ -889,6 +929,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminAboutRoute: AdminAboutRoute,
   AdminInboxRoute: AdminInboxRoute,
   AdminLoginRoute: AdminLoginRoute,
+  AdminMailRoute: AdminMailRoute,
   AdminMcpRoute: AdminMcpRoute,
   AdminMediaRoute: AdminMediaRoute,
   AdminProjectsRoute: AdminProjectsRoute,
@@ -969,6 +1010,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthGithubStartRoute: ApiAuthGithubStartRoute,
   ApiAuthSpotifyCallbackRoute: ApiAuthSpotifyCallbackRoute,
   ApiAuthSpotifyStartRoute: ApiAuthSpotifyStartRoute,
+  ApiMailAttIdNRoute: ApiMailAttIdNRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

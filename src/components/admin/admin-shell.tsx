@@ -21,6 +21,7 @@ import {
   X,
   type LucideIcon,
   Users,
+  Mail,
 } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { logout } from '#/server/auth'
@@ -47,7 +48,8 @@ const NAV: NavItem[] = [
   { to: '/admin/projects', label: 'Projects', icon: FolderGit2 },
   { to: '/admin/media', label: 'Media', icon: ImageIcon },
   { to: '/admin/visitors', label: 'Visitors', icon: Users },
-  { to: '/admin/inbox', label: 'Inbox', icon: Inbox },
+  { to: '/admin/mail', label: 'Mail', icon: Mail },
+  { to: '/admin/inbox', label: 'Form replies', icon: Inbox },
   { to: '/admin/mcp', label: 'MCP', icon: Plug },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
 ]
@@ -59,7 +61,8 @@ const crumbLabels: Record<string, string> = {
   projects: 'Projects',
   media: 'Media',
   visitors: 'Visitors',
-  inbox: 'Inbox',
+  mail: 'Mail',
+  inbox: 'Form replies',
   mcp: 'MCP',
   settings: 'Settings',
   new: 'New',
