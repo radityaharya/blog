@@ -9,6 +9,9 @@ export type AppEnv = Cloudflare.Env & {
   GITHUB_CLIENT_SECRET?: string
   /** Workers Scripts Edit + Zone Read. Attaches page subdomains to the Worker. */
   CLOUDFLARE_API_TOKEN?: string
+  /** Cloudflare Turnstile. The form check turns on once both are set. */
+  TURNSTILE_SITE_KEY?: string
+  TURNSTILE_SECRET_KEY?: string
   SPOTIFY_CLIENT_ID?: string
   SPOTIFY_CLIENT_SECRET?: string
 }

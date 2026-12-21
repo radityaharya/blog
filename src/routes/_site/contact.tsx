@@ -8,6 +8,7 @@ import { Button } from '#/components/ui/button'
 import { fieldClass } from '#/components/ui/input'
 import { cn } from '#/lib/utils'
 import { submitForm } from '#/server/fns/forms'
+import { useTurnstile } from '#/components/site/turnstile'
 import { seo, pageJsonLd } from '#/lib/seo'
 
 export const Route = createFileRoute('/_site/contact')({
@@ -36,6 +37,7 @@ function ContactPage() {
   const { data: s } = useSuspenseQuery(settingsQuery())
   const [topic, setTopic] = useState(TOPICS[0]!)
 
+  const ts = useTurnstile()
   const [shownAt] = useState(() => Date.now())
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle')
   const [error, setError] = useState('')
@@ -47,6 +49,8 @@ function ContactPage() {
     setState('sending')
     setError('')
     try {
+      const turnstile = ts.enabled ? await ts.getToken() : undefined
+      if (ts.enabled && !turnstile) throw new Error('Could not verify you are human. Reload the page and try again.')
       await submitForm({
         data: {
           form: 'contact',
@@ -56,12 +60,15 @@ function ContactPage() {
           message: `${topic}\n\n${text('message')}`,
           website: text('website') || undefined,
           took: Date.now() - shownAt,
+          turnstile: turnstile ?? undefined,
         },
       })
       setState('done')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Try again.')
       setState('idle')
+    } finally {
+      ts.reset()
     }
   }
 
@@ -165,6 +172,7 @@ function ContactPage() {
                   </p>
                 ) : null}
               </div>
+              <div ref={ts.box} />
               <Button type="submit" variant="primary" size="lg" disabled={state === 'sending'} className="mt-6 w-full">
                 {state === 'sending' ? 'Sending…' : 'Send message'} <ArrowRight />
               </Button>

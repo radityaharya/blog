@@ -23,7 +23,7 @@ import {
   listProjects,
 } from '#/server/fns/site'
 import { adminMcpState } from '#/server/fns/mcp'
-import { adminListSubmissions, adminNotifyState } from '#/server/fns/forms'
+import { adminListSubmissions, adminNotifyState, getTurnstileKey } from '#/server/fns/forms'
 import { adminIntegrations, getGithubStats, getNowPlaying, getSpotifyTop, listRepos } from '#/server/fns/github'
 import { getAuthState } from '#/server/auth'
 
@@ -46,6 +46,9 @@ const MIN = 60_000
 // ───────────── public ─────────────
 export const settingsQuery = () =>
   queryOptions({ queryKey: [...qk.content, 'settings'], queryFn: () => getSettings(), staleTime: 10 * MIN })
+
+export const turnstileQuery = () =>
+  queryOptions({ queryKey: [...qk.content, 'turnstile'], queryFn: () => getTurnstileKey(), staleTime: 60 * MIN })
 
 export const navPagesQuery = () =>
   queryOptions({ queryKey: [...qk.content, 'nav'], queryFn: () => listNavPages(), staleTime: 10 * MIN })

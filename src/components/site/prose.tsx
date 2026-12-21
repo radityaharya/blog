@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import { WIDGET_RE, parseWidgetTag } from '#/lib/blocks'
 import { githubStatsQuery, postsQuery, projectsQuery, settingsQuery } from '#/lib/queries'
 import { submitForm } from '#/server/fns/forms'
+import { useTurnstile } from './turnstile'
 import { Button } from '#/components/ui/button'
 import { fieldClass } from '#/components/ui/input'
 import { cn } from '#/lib/utils'
@@ -58,6 +59,7 @@ function FormWidget({ attrs, page }: { attrs: Attrs; page?: string }) {
   const kind = (str(attrs.kind) in KINDS ? str(attrs.kind) : 'contact') as keyof typeof KINDS
   const k = KINDS[kind]
   const form = str(attrs.id, 'contact').toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 40) || 'contact'
+  const ts = useTurnstile()
   const [shownAt] = useState(() => Date.now())
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle')
   const [error, setError] = useState('')
@@ -68,6 +70,8 @@ function FormWidget({ attrs, page }: { attrs: Attrs; page?: string }) {
     setState('sending')
     setError('')
     try {
+      const turnstile = ts.enabled ? await ts.getToken() : undefined
+      if (ts.enabled && !turnstile) throw new Error('Could not verify you are human. Reload the page and try again.')
       await submitForm({
         data: {
           form,
@@ -77,12 +81,15 @@ function FormWidget({ attrs, page }: { attrs: Attrs; page?: string }) {
           message: str(f.get('message')) || undefined,
           website: str(f.get('website')) || undefined,
           took: Date.now() - shownAt,
+          turnstile: turnstile ?? undefined,
         },
       })
       setState('done')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Try again.')
       setState('idle')
+    } finally {
+      ts.reset()
     }
   }
 
@@ -124,6 +131,7 @@ function FormWidget({ attrs, page }: { attrs: Attrs; page?: string }) {
               {error}
             </p>
           ) : null}
+          <div ref={ts.box} />
           <Button type="submit" variant="primary" size="lg" disabled={state === 'sending'} className="w-full sm:w-auto sm:justify-self-start">
             {state === 'sending' ? 'Sending…' : str(attrs.button, k.button)}
             <ArrowRight />
