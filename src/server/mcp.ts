@@ -69,6 +69,7 @@ function patchOf(schema: z.ZodObject): z.ZodObject {
   const shape: Record<string, z.ZodType> = {}
   for (const [key, field] of Object.entries(schema.shape) as [string, z.ZodType][]) {
     let inner: z.ZodType = field instanceof z.ZodDefault ? (field.def.innerType as z.ZodType) : field
+    if (inner instanceof z.ZodOptional) inner = inner.def.innerType as z.ZodType
     if (inner instanceof z.ZodObject) inner = patchOf(inner)
     let out: z.ZodType = inner instanceof z.ZodOptional ? inner : inner.optional()
     if (field.description) out = out.describe(field.description)
@@ -474,6 +475,7 @@ function buildServer(scopes: ReadonlySet<string>) {
           navOrder: cur.navOrder,
           subdomain: cur.subdomain,
           ...defined(patch),
+          site: patch.site ? mergeDeep(cur.site, patch.site as Record<string, unknown>) : cur.site,
         }),
       )
     },

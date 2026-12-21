@@ -5,6 +5,7 @@ import { env } from '../env'
 import { adminOnly } from '../auth'
 import { renderMarkdown, slugify } from '../markdown'
 import { mediaUrl } from '../media-url'
+import type { PageSite } from '#/lib/types'
 import type { AboutContent, AboutPageData, DashboardStats, MediaItem, Page, Project, ProjectDetail, SiteSettings } from '#/lib/types'
 import { fetchRepos } from '../github'
 import { RESERVED_SUBDOMAINS, ROOT_DOMAIN, cleanSubdomain, isValidSubdomain } from '#/lib/subdomain'
@@ -203,8 +204,46 @@ interface PageRow {
   show_in_nav: number
   nav_order: number
   subdomain: string | null
+  site: string | null
   updated_at: number
 }
+const linkField = z
+  .object({
+    label: z.string().max(60).describe('Link text. An empty label hides the link or button.'),
+    href: z
+      .string()
+      .max(500)
+      .refine((v) => v === '' || /^(https?:\/\/|mailto:|tel:|\/|#)/i.test(v), 'Use https://, mailto:, a /path or a #section')
+      .describe('Destination: https://…, mailto:…, a /path, or #heading-id to jump to a section of the page.'),
+  })
+  .describe('A link.')
+const noLink = { label: '', href: '' }
+
+export const pageSiteInput = z.object({
+  brand: z.string().max(60).default('').describe('Name shown in the header and footer. Empty uses the page title.'),
+  logoKey: z.string().max(500).nullable().default(null).describe('Media-library key (or https URL) of the logo. Null shows a lime tile with the first letter of the brand.'),
+  badge: z.string().max(60).default('').describe('Small label above the hero headline, e.g. "Open source". Empty hides it.'),
+  hero: z.boolean().default(true).describe('Show the lime hero panel at the top. When off, the page title is a plain heading.'),
+  heroTitle: z.string().max(200).default('').describe('Hero headline. Empty uses the page title.'),
+  heroBody: z.string().max(400).default('').describe("Hero paragraph under the headline. Empty uses the page's SEO description."),
+  primaryCta: linkField.default(noLink).describe('Main hero button, also shown in the header.'),
+  secondaryCta: linkField.default(noLink).describe('Secondary hero button.'),
+  nav: z.array(linkField).max(8).default([]).describe('Links in the header. Replaces the whole list.'),
+  footerText: z.string().max(200).default('').describe('Footer line. Empty shows "© <year> <brand>".'),
+  footerLinks: z.array(linkField).max(8).default([]).describe('Links in the footer. Replaces the whole list.'),
+  attribution: z.boolean().default(false).describe('Show a small "Made by Raditya Harya" link in the footer.'),
+  themeToggle: z.boolean().default(true).describe('Show the light/dark switch in the header.'),
+})
+
+function parseSite(json: string | null): PageSite {
+  let raw: unknown = {}
+  try {
+    raw = json ? JSON.parse(json) : {}
+  } catch {}
+  const parsed = pageSiteInput.safeParse(raw)
+  return parsed.success ? parsed.data : pageSiteInput.parse({})
+}
+
 const toPage = (r: PageRow): Page => ({
   slug: r.slug,
   title: r.title,
@@ -213,6 +252,7 @@ const toPage = (r: PageRow): Page => ({
   showInNav: !!r.show_in_nav,
   navOrder: r.nav_order,
   subdomain: r.subdomain,
+  site: parseSite(r.site),
   updatedAt: r.updated_at,
 })
 
@@ -269,6 +309,9 @@ export const pageInput = z.object({
     .describe(
       'Serve this page at the root of its own subdomain, e.g. "vaulty" serves it at vaulty.radityaharya.com. A single lowercase label (letters, digits, hyphens). Null or empty removes the subdomain. The hostname is attached to the Worker automatically.',
     ),
+  site: pageSiteInput
+    .optional()
+    .describe('Branding, hero, header links and footer for the page when it is served on its own subdomain. Ignored on the normal /<slug> URL. Omit to keep the current design.'),
 })
 
 export interface SavePageResult {
@@ -290,10 +333,11 @@ export async function savePage(data: z.output<typeof pageInput>): Promise<SavePa
     )
   }
 
-  const existing = await env.DB.prepare('SELECT subdomain FROM pages WHERE slug = ?')
+  const existing = await env.DB.prepare('SELECT subdomain, site FROM pages WHERE slug = ?')
     .bind(data.originalSlug ?? slug)
-    .first<{ subdomain: string | null }>()
+    .first<{ subdomain: string | null; site: string | null }>()
   const previous = existing?.subdomain ?? null
+  const siteJson = data.site ? JSON.stringify(data.site) : (existing?.site ?? null)
   // Omitted means keep what the page has now.
   const next = requested === undefined ? previous : requested
 
@@ -310,9 +354,9 @@ export async function savePage(data: z.output<typeof pageInput>): Promise<SavePa
   }
   stmts.push(
     env.DB.prepare(
-      `INSERT INTO pages (slug, title, body, seo_description, show_in_nav, nav_order, subdomain, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-       ON CONFLICT (slug) DO UPDATE SET title = ?2, body = ?3, seo_description = ?4, show_in_nav = ?5, nav_order = ?6, subdomain = ?7, updated_at = ?8`,
-    ).bind(slug, data.title, data.body, data.seoDescription ?? null, data.showInNav ? 1 : 0, data.navOrder, next, now),
+      `INSERT INTO pages (slug, title, body, seo_description, show_in_nav, nav_order, subdomain, site, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+       ON CONFLICT (slug) DO UPDATE SET title = ?2, body = ?3, seo_description = ?4, show_in_nav = ?5, nav_order = ?6, subdomain = ?7, site = ?8, updated_at = ?9`,
+    ).bind(slug, data.title, data.body, data.seoDescription ?? null, data.showInNav ? 1 : 0, data.navOrder, next, siteJson, now),
   )
   await env.DB.batch(stmts)
 

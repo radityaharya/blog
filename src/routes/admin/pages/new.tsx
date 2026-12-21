@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { errorMessage } from '#/components/admin/utils'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { adminPageQuery, qk } from '#/lib/queries'
-import type { Page } from '#/lib/types'
+import { DEFAULT_PAGE_SITE, type Page } from '#/lib/types'
 import { adminListPages, adminSavePage } from '#/server/fns/site'
 
 export const Route = createFileRoute('/admin/pages/new')({
@@ -54,6 +54,7 @@ function NewPage() {
           showInNav: false,
           navOrder,
           subdomain: null,
+          site: DEFAULT_PAGE_SITE,
           updatedAt: Date.now(),
         }
         queryClient.setQueryData(adminPageQuery(slug).queryKey, page)

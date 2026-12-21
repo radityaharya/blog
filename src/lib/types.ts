@@ -74,7 +74,52 @@ export interface Page {
   navOrder: number
   /** Label of `<subdomain>.radityaharya.com`, which serves this page at its root. */
   subdomain: string | null
+  /** Branding and layout used when the page is served on its own subdomain. */
+  site: PageSite
   updatedAt: number
+}
+
+/** A page served on `<subdomain>.radityaharya.com` is its own small site; empty strings fall back to the page's title and description. */
+export interface PageSite {
+  /** Name in the header and footer. Empty uses the page title. */
+  brand: string
+  /** Media key (or URL) of a logo. Null shows a lime tile with the brand's first letter. */
+  logoKey: string | null
+  /** Small label above the hero headline. */
+  badge: string
+  /** Show the lime hero panel. When off, the page title is a plain heading. */
+  hero: boolean
+  /** Hero headline. Empty uses the page title. */
+  heroTitle: string
+  /** Hero paragraph. Empty uses the page's SEO description. */
+  heroBody: string
+  primaryCta: SocialLink
+  secondaryCta: SocialLink
+  /** Links in the header. Use `#heading-id` to jump to a section of the page. */
+  nav: SocialLink[]
+  /** Footer line. Empty shows "© <year> <brand>". */
+  footerText: string
+  footerLinks: SocialLink[]
+  /** Show a small "Made by Raditya Harya" link in the footer. */
+  attribution: boolean
+  /** Show the light/dark switch. */
+  themeToggle: boolean
+}
+
+export const DEFAULT_PAGE_SITE: PageSite = {
+  brand: '',
+  logoKey: null,
+  badge: '',
+  hero: true,
+  heroTitle: '',
+  heroBody: '',
+  primaryCta: { label: '', href: '' },
+  secondaryCta: { label: '', href: '' },
+  nav: [],
+  footerText: '',
+  footerLinks: [],
+  attribution: false,
+  themeToggle: true,
 }
 
 export interface Project {

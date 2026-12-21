@@ -12,10 +12,11 @@ import { Switch } from '#/components/ui/switch'
 import { Textarea } from '#/components/ui/textarea'
 import { useToast } from '#/components/ui/toast'
 import { adminPageQuery, adminPagesQuery, pageQuery, qk } from '#/lib/queries'
-import type { Page } from '#/lib/types'
+import type { Page, PageSite } from '#/lib/types'
 import { cn, timeAgo } from '#/lib/utils'
 import { ConfirmDialog } from './confirm-dialog'
 import { MarkdownEditor } from './markdown-editor'
+import { PageSiteForm } from './page-site-form'
 import { errorMessage, slugifyClient } from './utils'
 
 interface PageFormState {
@@ -26,6 +27,7 @@ interface PageFormState {
   showInNav: boolean
   navOrder: number
   subdomain: string
+  site: PageSite
 }
 
 function toFormState(p: Page): PageFormState {
@@ -37,6 +39,23 @@ function toFormState(p: Page): PageFormState {
     showInNav: p.showInNav,
     navOrder: p.navOrder,
     subdomain: p.subdomain ?? '',
+    site: p.site,
+  }
+}
+
+const trimLink = (l: { label: string; href: string }) => ({ label: l.label.trim(), href: l.href.trim() })
+function cleanSite(site: PageSite): PageSite {
+  return {
+    ...site,
+    brand: site.brand.trim(),
+    badge: site.badge.trim(),
+    heroTitle: site.heroTitle.trim(),
+    heroBody: site.heroBody.trim(),
+    footerText: site.footerText.trim(),
+    primaryCta: trimLink(site.primaryCta),
+    secondaryCta: trimLink(site.secondaryCta),
+    nav: site.nav.map(trimLink).filter((l) => l.label),
+    footerLinks: site.footerLinks.map(trimLink).filter((l) => l.label),
   }
 }
 
@@ -101,6 +120,7 @@ export function PageEditor({ initial }: { initial: Page }) {
           showInNav: vars.form.showInNav,
           navOrder,
           subdomain,
+          site: cleanSite(vars.form.site),
         },
       })
       return {
@@ -137,6 +157,7 @@ export function PageEditor({ initial }: { initial: Page }) {
         showInNav: payload.showInNav,
         navOrder,
         subdomain,
+        site: cleanSite(payload.site),
         updatedAt: savedAt,
       }
       queryClient.setQueryData(adminPageQuery(res.slug).queryKey, savedPage)
@@ -473,6 +494,16 @@ export function PageEditor({ initial }: { initial: Page }) {
               </div>
             </div>
           </div>
+
+          {form.subdomain.trim() ? (
+            <PageSiteForm
+              className="mt-5"
+              site={form.site}
+              onChange={(site) => setField('site', site)}
+              fallbackName={form.title.trim() || 'Page title'}
+              host={`${cleanSubdomain(form.subdomain)}.${ROOT_DOMAIN}`}
+            />
+          ) : null}
         </aside>
       </div>
 
