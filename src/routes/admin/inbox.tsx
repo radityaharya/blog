@@ -2,17 +2,19 @@ import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-q
 import { createFileRoute } from '@tanstack/react-router'
 import { Mail, MailOpen, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { NotifyPanel } from '#/components/admin/notify-panel'
 import { ConfirmDialog } from '#/components/admin/confirm-dialog'
 import { errorMessage } from '#/components/admin/utils'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { useToast } from '#/components/ui/toast'
-import { adminInboxQuery, qk } from '#/lib/queries'
+import { adminInboxQuery, adminNotifyQuery, qk } from '#/lib/queries'
 import type { FormSubmission } from '#/lib/types'
 import { cn, timeAgo } from '#/lib/utils'
 import { adminDeleteSubmission, adminMarkSubmission } from '#/server/fns/forms'
 
 export const Route = createFileRoute('/admin/inbox')({
-  loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(adminInboxQuery()),
+  loader: ({ context: { queryClient } }) =>
+    Promise.all([queryClient.ensureQueryData(adminInboxQuery()), queryClient.ensureQueryData(adminNotifyQuery())]),
   head: () => ({ meta: [{ title: 'Inbox · Admin' }] }),
   component: AdminInbox,
 })
@@ -49,6 +51,8 @@ function AdminInbox() {
       <p className="mt-2 max-w-xl text-sm text-text-2">
         Replies from the forms you add to pages with Insert → Form. {unread ? `${unread} unread.` : 'All caught up.'}
       </p>
+
+      <NotifyPanel />
 
       {forms.length > 1 ? (
         <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label="Filter by form">

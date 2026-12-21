@@ -7,6 +7,7 @@ import { Chip, Container } from '#/components/site/layout'
 import { Button } from '#/components/ui/button'
 import { fieldClass } from '#/components/ui/input'
 import { cn } from '#/lib/utils'
+import { submitForm } from '#/server/fns/forms'
 import { seo, pageJsonLd } from '#/lib/seo'
 
 export const Route = createFileRoute('/_site/contact')({
@@ -35,12 +36,33 @@ function ContactPage() {
   const { data: s } = useSuspenseQuery(settingsQuery())
   const [topic, setTopic] = useState(TOPICS[0]!)
 
-  // No mail backend: the form composes a message in the visitor's mail client.
-  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const [shownAt] = useState(() => Date.now())
+  const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle')
+  const [error, setError] = useState('')
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
-    const body = `${f.get('message') ?? ''}\n\n${f.get('name') ?? ''}\n${f.get('email') ?? ''}`
-    window.location.href = `mailto:${s.email}?subject=${encodeURIComponent(topic)}&body=${encodeURIComponent(body)}`
+    const text = (k: string) => String(f.get(k) ?? '').trim()
+    setState('sending')
+    setError('')
+    try {
+      await submitForm({
+        data: {
+          form: 'contact',
+          page: 'contact',
+          name: text('name') || undefined,
+          email: text('email') || undefined,
+          message: `${topic}\n\n${text('message')}`,
+          website: text('website') || undefined,
+          took: Date.now() - shownAt,
+        },
+      })
+      setState('done')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong. Try again.')
+      setState('idle')
+    }
   }
 
   const rows = [
@@ -67,7 +89,11 @@ function ContactPage() {
           </p>
           <ul className="mt-10 max-w-[460px]">
             {rows.map((r, i) => (
-              <li key={r.href} className="rise border-t border-border last:border-b" style={{ '--d': `${320 + i * 70}ms` } as React.CSSProperties}>
+              <li
+                key={r.href}
+                className="rise border-t border-border last:border-b"
+                style={{ '--d': `${320 + i * 70}ms` } as React.CSSProperties}
+              >
                 <a
                   href={r.href}
                   target={r.href.startsWith('mailto:') ? undefined : '_blank'}
@@ -76,43 +102,75 @@ function ContactPage() {
                 >
                   <span className="text-sm text-muted-foreground">{r.label}</span>
                   <span className="truncate text-[15px] font-medium">{r.value}</span>
-                  <ArrowRight className="size-4 text-muted-foreground transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5" strokeWidth={1.75} aria-hidden />
+                  <ArrowRight
+                    className="size-4 text-muted-foreground transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5"
+                    strokeWidth={1.75}
+                    aria-hidden
+                  />
                 </a>
               </li>
             ))}
           </ul>
         </div>
 
-        <form onSubmit={onSubmit} className="rise rounded-3xl border border-border bg-card p-6 [--d:200ms] md:p-7">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="c-name">Name</Label>
-              <input id="c-name" name="name" required autoComplete="name" className={cn(fieldClass, 'h-10')} />
+        <div className="rise rounded-3xl border border-border bg-card p-6 [--d:200ms] md:p-7">
+          {state === 'done' ? (
+            <div className="rise py-16 text-center" role="status">
+              <p className="font-display text-3xl font-bold tracking-[-0.02em]">Thanks. Got it.</p>
+              <p className="mt-2 text-[15px] text-muted-foreground">I&rsquo;ll get back to you soon.</p>
             </div>
-            <div>
-              <Label htmlFor="c-email">Email</Label>
-              <input id="c-email" name="email" type="email" required autoComplete="email" className={cn(fieldClass, 'h-10')} />
-            </div>
-          </div>
-          <fieldset className="mt-5">
-            <legend className="mb-2 text-[13px] font-semibold">What is it about?</legend>
-            <div className="flex flex-wrap gap-2">
-              {TOPICS.map((t) => (
-                <Chip key={t} active={topic === t} onClick={() => setTopic(t)}>
-                  {t}
-                </Chip>
-              ))}
-            </div>
-          </fieldset>
-          <div className="mt-5">
-            <Label htmlFor="c-message">Message</Label>
-            <textarea id="c-message" name="message" required rows={6} className={cn(fieldClass, 'resize-y py-2.5 leading-6')} />
-            <p className="mt-1.5 text-[13px] text-muted-foreground">This opens your mail app with the message filled in.</p>
-          </div>
-          <Button type="submit" variant="primary" size="lg" className="mt-6 w-full">
-            Send message <ArrowRight />
-          </Button>
-        </form>
+          ) : (
+            <form onSubmit={onSubmit}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="c-name">Name</Label>
+                  <input id="c-name" name="name" required autoComplete="name" className={cn(fieldClass, 'h-10')} />
+                </div>
+                <div>
+                  <Label htmlFor="c-email">Email</Label>
+                  <input id="c-email" name="email" type="email" required autoComplete="email" className={cn(fieldClass, 'h-10')} />
+                </div>
+              </div>
+              <fieldset className="mt-5">
+                <legend className="mb-2 text-[13px] font-semibold">What is it about?</legend>
+                <div className="flex flex-wrap gap-2">
+                  {TOPICS.map((t) => (
+                    <Chip key={t} active={topic === t} onClick={() => setTopic(t)}>
+                      {t}
+                    </Chip>
+                  ))}
+                </div>
+              </fieldset>
+              <div className="mt-5">
+                <Label htmlFor="c-message">Message</Label>
+                <textarea
+                  id="c-message"
+                  name="message"
+                  required
+                  rows={6}
+                  maxLength={4900}
+                  className={cn(fieldClass, 'resize-y py-2.5 leading-6')}
+                />
+              </div>
+              <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                <label>
+                  Website
+                  <input name="website" tabIndex={-1} autoComplete="off" />
+                </label>
+              </div>
+              <div>
+                {error ? (
+                  <p role="alert" className="mt-4 text-sm text-destructive-text">
+                    {error}
+                  </p>
+                ) : null}
+              </div>
+              <Button type="submit" variant="primary" size="lg" disabled={state === 'sending'} className="mt-6 w-full">
+                {state === 'sending' ? 'Sending…' : 'Send message'} <ArrowRight />
+              </Button>
+            </form>
+          )}
+        </div>
       </div>
     </Container>
   )

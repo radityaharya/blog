@@ -23,7 +23,7 @@ import {
   listProjects,
 } from '#/server/fns/site'
 import { adminMcpState } from '#/server/fns/mcp'
-import { adminListSubmissions } from '#/server/fns/forms'
+import { adminListSubmissions, adminNotifyState } from '#/server/fns/forms'
 import { adminIntegrations, getGithubStats, getNowPlaying, getSpotifyTop, listRepos } from '#/server/fns/github'
 import { getAuthState } from '#/server/auth'
 
@@ -149,6 +149,9 @@ export const adminIntegrationsQuery = () =>
 
 export const adminInboxQuery = () =>
   queryOptions({ queryKey: [...qk.admin, 'inbox'], queryFn: () => adminListSubmissions(), staleTime: 10_000 })
+
+export const adminNotifyQuery = () =>
+  queryOptions({ queryKey: [...qk.admin, 'notify'], queryFn: () => adminNotifyState(), staleTime: 10_000 })
 
 export const adminMcpQuery = () =>
   queryOptions({ queryKey: [...qk.admin, 'mcp'], queryFn: () => adminMcpState(), staleTime: 10_000 })

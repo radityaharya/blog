@@ -1,5 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeaders } from '@tanstack/react-start/server'
+import { waitUntil } from 'cloudflare:workers'
 import { z } from 'zod'
 import { adminOnly } from '../auth'
 import { env } from '../env'
@@ -72,11 +73,14 @@ export const submitForm = createServerFn({ method: 'POST' })
       throw new Error('You have sent a few already. Try again in an hour.')
     }
 
+    const row = { form: data.form, page: data.page ?? null, name: data.name || null, email: data.email || null, message: data.message || null }
     await env.DB.prepare(
       'INSERT INTO form_submissions (id, form, page, name, email, message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
     )
-      .bind(crypto.randomUUID(), data.form, data.page ?? null, data.name || null, data.email || null, data.message || null, Date.now())
+      .bind(crypto.randomUUID(), row.form, row.page, row.name, row.email, row.message, Date.now())
       .run()
+    // After the response: the visitor never waits on mail, and a mail failure never loses the reply.
+    waitUntil(import('../notify').then((m) => m.notifySubmission(row)))
     return { ok: true }
   })
 
@@ -106,3 +110,39 @@ export const adminDeleteSubmission = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
   .validator(z.object({ id: z.string() }))
   .handler(({ data }) => deleteSubmission(data.id))
+
+
+const recipient = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .refine((v) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(v) && v.length <= 200, 'Not a valid email address.')
+
+export const adminNotifyState = createServerFn({ method: 'GET' })
+  .middleware([adminOnly])
+  .handler(async () => {
+    const { readNotify } = await import('../notify')
+    return readNotify()
+  })
+
+export const adminSaveNotify = createServerFn({ method: 'POST' })
+  .middleware([adminOnly])
+  .validator(
+    z.object({
+      enabled: z.boolean().describe('Email new form replies.'),
+      to: z.array(recipient).max(10).describe('Recipients. Empty uses the public contact email from Settings.'),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { writeNotify } = await import('../notify')
+    const value = { enabled: data.enabled, to: [...new Set(data.to)] }
+    await writeNotify(value)
+    return value
+  })
+
+export const adminSendTestEmail = createServerFn({ method: 'POST' })
+  .middleware([adminOnly])
+  .handler(async () => {
+    const { sendTestEmail } = await import('../notify')
+    return sendTestEmail()
+  })

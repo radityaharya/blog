@@ -28,6 +28,8 @@
 			"migrations_dir": "migrations"
 		}
 	],
-	"r2_buckets": [{ "binding": "MEDIA", "bucket_name": "blog-media" }]
+	"r2_buckets": [{ "binding": "MEDIA", "bucket_name": "blog-media" }],
+	// Form notifications. Locked to one sender on the onboarded mail.radityaharya.com subdomain.
+	"send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["contact@mail.radityaharya.com"] }]
 	// Secrets: ADMIN_PASSWORD, SESSION_SECRET, GITHUB_ACCESS_TOKEN (wrangler secret put …)
 }
