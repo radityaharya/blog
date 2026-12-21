@@ -102,52 +102,50 @@ function AdminMail() {
     setPicked(new Set())
   }
 
+  const unreadTotal = counts.unread.inbox
+
   return (
-    <div className="mx-auto flex h-[calc(100dvh-3.5rem)] w-full max-w-[1400px] flex-col px-3 py-4 sm:px-5">
-      <div className="flex min-h-0 flex-1 overflow-hidden rounded-xl border border-border bg-card">
-        <aside className={cn('w-52 shrink-0 flex-col border-r border-border bg-panel p-2', t ? 'hidden lg:flex' : 'hidden md:flex')}>
-          <Button variant="ink" className="mb-2 w-full" onClick={() => setCompose({})}>
+    <div className="mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full max-w-6xl flex-col px-4 py-6 sm:px-6 sm:py-8">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl leading-none sm:text-4xl">Mail</h1>
+          <p className="mt-2 max-w-xl text-sm text-text-2">
+            Everything sent to your addresses on mail.radityaharya.com. {unreadTotal ? `${unreadTotal} unread.` : 'All caught up.'}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <MailSettingsCard />
+          <Button variant="ink" onClick={() => setCompose({})}>
             <PenSquare /> Compose
           </Button>
-          <nav aria-label="Folders" className="flex flex-col gap-0.5">
-            {VIEWS.map((v) => {
-              const unread = v.id === 'starred' ? 0 : counts.unread[v.id]
-              return (
-                <button
-                  key={v.id}
-                  type="button"
-                  onClick={() => go({ f: v.id, t: undefined, p: 0 })}
-                  aria-current={f === v.id ? 'page' : undefined}
-                  className={cn(
-                    'flex h-9 cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-sm text-text-2 transition-colors hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-semibold aria-[current=page]:text-foreground',
-                  )}
-                >
-                  <v.icon className="size-4 shrink-0" strokeWidth={1.75} />
-                  <span className="flex-1 text-left">{v.label}</span>
-                  {unread ? <span className="rounded-full bg-brand px-1.5 py-0.5 font-mono text-[10px] text-brand-foreground">{unread}</span> : null}
-                </button>
-              )
-            })}
-          </nav>
-          <div className="mt-auto pt-3">
-            <MailSettingsCard />
-          </div>
-        </aside>
+        </div>
+      </div>
 
-        <section className={cn('min-w-0 flex-col border-r border-border md:w-[360px] md:shrink-0', t ? 'hidden lg:flex' : 'flex flex-1 md:flex-none')}>
-          <div className="flex items-center gap-2 border-b border-border p-2">
-            <select
-              aria-label="Folder"
-              value={f}
-              onChange={(e) => go({ f: e.target.value as MailView, t: undefined, p: 0 })}
-              className="h-9 rounded-md border border-input bg-card px-2 text-sm md:hidden"
+      <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label="Folders">
+        {VIEWS.map((v) => {
+          const unread = v.id === 'starred' ? 0 : counts.unread[v.id]
+          return (
+            <button
+              key={v.id}
+              type="button"
+              aria-pressed={f === v.id}
+              onClick={() => go({ f: v.id, t: undefined, p: 0 })}
+              className={cn(
+                'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+                f === v.id ? 'border-foreground bg-foreground text-background' : 'border-border text-text-2 hover:bg-muted',
+              )}
             >
-              {VIEWS.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.label}
-                </option>
-              ))}
-            </select>
+              <v.icon className="size-3.5" strokeWidth={1.75} />
+              {v.label}
+              {unread ? <span className={cn('font-mono text-[10px]', f === v.id ? 'opacity-70' : 'text-brand-text')}>{unread}</span> : null}
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="mt-4 flex h-[calc(100dvh-17rem)] min-h-[420px] overflow-hidden rounded-xl border border-border bg-card">
+        <section className={cn('min-w-0 flex-col border-border md:w-[360px] md:shrink-0 md:border-r', t ? 'hidden md:flex' : 'flex flex-1 md:flex-none')}>
+          <div className="flex items-center gap-2 border-b border-border p-2">
             <form
               className="relative min-w-0 flex-1"
               onSubmit={(e) => {
@@ -164,9 +162,6 @@ function AdminMail() {
                 className="h-9 w-full rounded-md border border-input bg-card pr-3 pl-8 text-sm outline-0 focus:border-ring"
               />
             </form>
-            <Button size="icon" variant="ink" className="md:hidden" aria-label="Compose" onClick={() => setCompose({})}>
-              <PenSquare />
-            </Button>
           </div>
 
           {picked.size ? (
@@ -258,7 +253,7 @@ function AdminMail() {
           ) : null}
         </section>
 
-        <section className={cn('min-w-0 flex-1 flex-col', t ? 'flex' : 'hidden lg:flex')}>
+        <section className={cn('min-w-0 flex-1 flex-col', t ? 'flex' : 'hidden md:flex')}>
           {t ? (
             <Thread
               key={t}
@@ -345,7 +340,7 @@ function Thread({
   return (
     <>
       <div className="flex items-center gap-0.5 border-b border-border p-2">
-        <Button size="icon" variant="ghost" className="lg:hidden" aria-label="Back" onClick={onBack}>
+        <Button size="icon" variant="ghost" className="md:hidden" aria-label="Back" onClick={onBack}>
           <ArrowLeft />
         </Button>
         <Button size="sm" variant="ghost" onClick={() => onCompose(replySeed(last, false))}>

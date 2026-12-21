@@ -31,14 +31,9 @@ export function MailSettingsCard() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-sm text-text-2 transition-colors hover:bg-muted"
-      >
-        <Settings2 className="size-4" strokeWidth={1.75} />
-        Mailbox settings
-      </button>
+      <Button onClick={() => setOpen(true)}>
+        <Settings2 /> Settings
+      </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent size="md" title="Mailbox settings" description="Mail to these addresses is stored here. You can also have a copy sent to your usual inbox.">
           <form
