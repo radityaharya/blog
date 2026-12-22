@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
 import {
   BookOpen,
@@ -7,13 +7,11 @@ import {
   FileText,
   FolderGit2,
   Image as ImageIcon,
-  Inbox,
   LayoutDashboard,
   LogOut,
   Menu as MenuIcon,
   Plug,
-  PanelLeftClose,
-  PanelLeftOpen,
+  PanelLeft,
   Plus,
   Search,
   Settings,
@@ -22,14 +20,16 @@ import {
   type LucideIcon,
   Users,
   Mail,
+  MessageSquare,
 } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { logout } from '#/server/auth'
 import { ThemeToggle } from '#/components/theme-toggle'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '#/components/ui/menu'
 import { AppToastProvider } from '#/components/ui/toast'
-import { authQuery } from '#/lib/queries'
+import { adminInboxQuery, adminMailCountsQuery, authQuery } from '#/lib/queries'
 import { cn } from '#/lib/utils'
 import { CommandPalette } from './command-palette'
 
@@ -38,129 +38,131 @@ interface NavItem {
   label: string
   icon: LucideIcon
   exact?: boolean
+  badge?: 'mail' | 'replies'
 }
 
-const NAV: NavItem[] = [
-  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
-  { to: '/admin/posts', label: 'Posts', icon: FileText },
-  { to: '/admin/pages', label: 'Pages', icon: BookOpen },
-  { to: '/admin/about', label: 'About', icon: UserRound },
-  { to: '/admin/projects', label: 'Projects', icon: FolderGit2 },
-  { to: '/admin/media', label: 'Media', icon: ImageIcon },
-  { to: '/admin/visitors', label: 'Visitors', icon: Users },
-  { to: '/admin/mail', label: 'Mail', icon: Mail },
-  { to: '/admin/inbox', label: 'Form replies', icon: Inbox },
-  { to: '/admin/mcp', label: 'MCP', icon: Plug },
-  { to: '/admin/settings', label: 'Settings', icon: Settings },
+const NAV: { label?: string; items: NavItem[] }[] = [
+  { items: [{ to: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true }] },
+  {
+    label: 'Content',
+    items: [
+      { to: '/admin/posts', label: 'Posts', icon: FileText },
+      { to: '/admin/pages', label: 'Pages', icon: BookOpen },
+      { to: '/admin/projects', label: 'Projects', icon: FolderGit2 },
+      { to: '/admin/media', label: 'Media', icon: ImageIcon },
+      { to: '/admin/about', label: 'About', icon: UserRound },
+    ],
+  },
+  {
+    label: 'Inbox',
+    items: [
+      { to: '/admin/mail', label: 'Mail', icon: Mail, badge: 'mail' },
+      { to: '/admin/inbox', label: 'Form replies', icon: MessageSquare, badge: 'replies' },
+    ],
+  },
+  {
+    label: 'Site',
+    items: [
+      { to: '/admin/visitors', label: 'Visitors', icon: Users },
+      { to: '/admin/mcp', label: 'MCP', icon: Plug },
+      { to: '/admin/settings', label: 'Settings', icon: Settings },
+    ],
+  },
 ]
 
-const crumbLabels: Record<string, string> = {
-  posts: 'Posts',
-  pages: 'Pages',
-  about: 'About',
-  projects: 'Projects',
-  media: 'Media',
-  visitors: 'Visitors',
-  mail: 'Mail',
-  inbox: 'Form replies',
-  mcp: 'MCP',
-  settings: 'Settings',
-  new: 'New',
+const SECTION: Record<string, string> = Object.fromEntries(NAV.flatMap((g) => g.items).map((i) => [i.to, i.label]))
+
+/** Where you are: the section, plus the open post or page when there is one. */
+function useCrumbs(pathname: string): { label: string; href?: string }[] {
+  const [section, child] = pathname.replace(/^\/admin\/?/, '').split('/').filter(Boolean)
+  if (!section) return [{ label: 'Dashboard' }]
+  const href = `/admin/${section}`
+  const crumb = { label: SECTION[href] ?? section }
+  if (!child) return [crumb]
+  const noun = section === 'posts' ? 'post' : 'page'
+  return [{ ...crumb, href }, { label: child === 'new' ? `New ${noun}` : `Edit ${noun}` }]
 }
 
-function useCrumbs(pathname: string) {
-  const segments = pathname.replace(/^\/admin\/?/, '').split('/').filter(Boolean)
-  const crumbs: { label: string; href?: string }[] = [{ label: 'Admin', href: '/admin' }]
-  if (!segments.length) return crumbs
-  let href = '/admin'
-  segments.forEach((seg, i) => {
-    href += `/${seg}`
-    const isLast = i === segments.length - 1
-    let label = crumbLabels[seg]
-    if (!label) {
-      if (segments[i - 1] === 'posts') label = 'Edit post'
-      else if (segments[i - 1] === 'pages') label = 'Edit page'
-      else label = decodeURIComponent(seg)
-    }
-    // Only link intermediate static sections; dynamic ids edit routes can link too.
-    crumbs.push({ label, href: isLast ? undefined : href })
-  })
-  return crumbs
+/** Unread mail and new form replies, from the same queries those pages use. */
+function useUnread() {
+  const { data: counts } = useQuery({ ...adminMailCountsQuery(), staleTime: 60_000, refetchInterval: 120_000 })
+  const { data: replies } = useQuery({ ...adminInboxQuery(), staleTime: 60_000 })
+  return { mail: counts?.unread.inbox ?? 0, replies: replies?.filter((r) => !r.read).length ?? 0 }
 }
 
 /** `rail` = desktop sidebar, which can collapse to icons via <html data-sidebar="collapsed"> (CSS only, no hydration jump). */
 function SidebarBody({
   rail,
+  unread,
   onNavigate,
   onLogout,
 }: {
   rail: boolean
+  unread: { mail: number; replies: number }
   onNavigate?: () => void
   onLogout: () => void
 }) {
+  const row = cn(
+    'group/nav relative flex h-9 touch:h-11 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground no-underline transition-colors hover:bg-muted hover:text-foreground',
+    rail && 'sb-collapsed:justify-center sb-collapsed:px-0',
+  )
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div
-        className={cn('flex h-14 shrink-0 items-center gap-2 border-b border-border px-3', rail && 'sb-collapsed:justify-center sb-collapsed:px-2')}
-      >
-        <Link
-          to="/admin"
-          onClick={onNavigate}
-          className="flex min-w-0 items-center gap-2 no-underline"
-          aria-label="Admin dashboard"
-        >
+      <div className={cn('flex h-14 shrink-0 items-center px-4', rail && 'sb-collapsed:justify-center sb-collapsed:px-2')}>
+        <Link to="/admin" onClick={onNavigate} className="flex min-w-0 items-center gap-2.5 no-underline" aria-label="Admin dashboard">
           <img src="/brand/mark-lime.svg" alt="" width={28} height={28} className="size-7 shrink-0" />
-          <span className={cn('truncate font-display text-base leading-none text-text', rail && 'sb-collapsed:hidden')}>Admin</span>
+          <span className={cn('type-sub truncate text-base', rail && 'sb-collapsed:hidden')}>Admin</span>
         </Link>
       </div>
 
-      <nav aria-label="Admin" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2">
-        {NAV.map((item) => {
-          const Icon = item.icon
-          return (
-            <Link
-              key={item.to}
-              to={item.to}
-              activeOptions={{ exact: !!item.exact }}
-              onClick={onNavigate}
-              title={item.label}
-              className={cn(
-                'flex h-10 items-center gap-2.5 rounded-md border border-transparent px-2.5 text-sm font-semibold text-text-2 no-underline transition-colors hover:border-border hover:bg-surface hover:text-text data-[status=active]:border-border data-[status=active]:bg-muted data-[status=active]:text-foreground',
-                rail && 'sb-collapsed:justify-center sb-collapsed:px-0',
-              )}
-            >
-              <Icon className="size-4 shrink-0" aria-hidden="true" />
-              <span className={cn('truncate', rail && 'sb-collapsed:hidden')}>{item.label}</span>
-            </Link>
-          )
-        })}
+      <nav aria-label="Admin" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 py-2">
+        {NAV.map((group) => (
+          <div key={group.label ?? 'home'} className="flex flex-col gap-0.5">
+            {group.label ? (
+              <p className={cn('px-2.5 pb-1 text-xs text-muted-foreground', rail && 'sb-collapsed:mx-auto sb-collapsed:mb-1 sb-collapsed:h-px sb-collapsed:w-6 sb-collapsed:overflow-hidden sb-collapsed:bg-border sb-collapsed:p-0 sb-collapsed:text-transparent')}>
+                {group.label}
+              </p>
+            ) : null}
+            {group.items.map((item) => {
+              const Icon = item.icon
+              const n = item.badge ? unread[item.badge] : 0
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  activeOptions={{ exact: !!item.exact }}
+                  onClick={onNavigate}
+                  title={rail ? item.label : undefined}
+                  className={cn(row, 'data-[status=active]:bg-muted data-[status=active]:font-semibold data-[status=active]:text-foreground')}
+                >
+                  <Icon className="size-4 shrink-0" aria-hidden />
+                  <span className={cn('truncate', rail && 'sb-collapsed:sr-only')}>{item.label}</span>
+                  {n ? (
+                    <span
+                      className={cn(
+                        'ml-auto min-w-5 rounded-full bg-brand px-1.5 text-center font-mono text-xs leading-5 font-semibold text-brand-foreground',
+                        rail && 'sb-collapsed:absolute sb-collapsed:top-1 sb-collapsed:right-1.5 sb-collapsed:size-2 sb-collapsed:min-w-0 sb-collapsed:overflow-hidden sb-collapsed:p-0 sb-collapsed:text-transparent',
+                      )}
+                    >
+                      {n > 99 ? '99+' : n}
+                      <span className="sr-only"> {item.badge === 'mail' ? 'unread' : 'new'}</span>
+                    </span>
+                  ) : null}
+                </Link>
+              )
+            })}
+          </div>
+        ))}
       </nav>
 
-      <div className="flex shrink-0 flex-col gap-1 border-t border-border p-2">
-        <a
-          href="/"
-          target="_blank"
-          rel="noopener noreferrer"
-          title="View site"
-          className={cn(
-            'flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-semibold text-text-2 no-underline transition-colors hover:bg-surface hover:text-text',
-            rail && 'sb-collapsed:justify-center sb-collapsed:px-0',
-          )}
-        >
-          <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
-          <span className={cn(rail && 'sb-collapsed:hidden')}>View site</span>
+      <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2">
+        <a href="/" target="_blank" rel="noopener noreferrer" title={rail ? 'View site' : undefined} className={row}>
+          <ExternalLink className="size-4 shrink-0" aria-hidden />
+          <span className={cn(rail && 'sb-collapsed:sr-only')}>View site</span>
         </a>
-        <button
-          type="button"
-          onClick={onLogout}
-          title="Log out"
-          className={cn(
-            'flex h-9 cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm font-semibold text-text-2 transition-colors hover:bg-destructive-soft hover:text-foreground',
-            rail && 'sb-collapsed:justify-center sb-collapsed:px-0',
-          )}
-        >
-          <LogOut className="size-4 shrink-0" aria-hidden="true" />
-          <span className={cn(rail && 'sb-collapsed:hidden')}>Log out</span>
+        <button type="button" onClick={onLogout} title={rail ? 'Log out' : undefined} className={cn(row, 'cursor-pointer text-left')}>
+          <LogOut className="size-4 shrink-0" aria-hidden />
+          <span className={cn(rail && 'sb-collapsed:sr-only')}>Log out</span>
         </button>
       </div>
     </div>
@@ -198,7 +200,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     }
   }, [navigate, queryClient])
 
-  // Global shortcuts: ⌘K palette, g d / g p / g m (plus g r, g s) navigation, n = new post.
+  // Global shortcuts: ⌘K palette, g d / g p / g m (plus g r, g s, g e mail, g v visitors) navigation, n = new post.
   useEffect(() => {
     let pendingG = 0
     const isTyping = (target: EventTarget | null) => {
@@ -236,6 +238,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
           r: '/admin/projects',
           s: '/admin/settings',
           a: '/admin/pages',
+          e: '/admin/mail',
+          v: '/admin/visitors',
         }
         const to = routes[key]
         if (to) {
@@ -253,101 +257,103 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }, [navigate, router])
 
   const crumbs = useCrumbs(pathname)
+  const unread = useUnread()
+  const editing = /^\/admin\/(posts|pages)\/./.test(pathname)
 
   return (
     <AppToastProvider>
-      <div className="flex min-h-dvh bg-bg text-text">
-        <aside
-          className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-border bg-surface-2 md:flex lg:w-60 sb-collapsed:w-16 sb-collapsed:lg:w-16"
-        >
-          <SidebarBody rail onLogout={handleLogout} />
-          <button
-            type="button"
-            onClick={toggleCollapsed}
-            aria-label="Toggle sidebar"
-            title="Toggle sidebar"
-            className="absolute top-[4.1rem] -right-3 z-20 grid size-6 cursor-pointer place-items-center rounded-md border border-border bg-surface text-text hover:bg-muted"
-          >
-            <PanelLeftClose className="size-3.5 sb-collapsed:hidden" />
-            <PanelLeftOpen className="hidden size-3.5 sb-collapsed:block" />
-          </button>
+      <a
+        href="#admin-main"
+        className="fixed top-2 left-2 z-[130] -translate-y-20 rounded-md bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground no-underline focus:translate-y-0"
+      >
+        Skip to content
+      </a>
+      <div className="flex min-h-dvh bg-background text-foreground">
+        <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-border bg-panel md:flex sb-collapsed:w-16">
+          <SidebarBody rail unread={unread} onLogout={handleLogout} />
         </aside>
 
         <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
           <DialogContent side="left" showClose={false} ariaLabel="Admin menu">
-            <div className="relative h-full">
-              <SidebarBody
-                rail={false}
-                onNavigate={() => setMobileOpen(false)}
-                onLogout={handleLogout}
-              />
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                aria-label="Close menu"
-                className="absolute top-3 right-3 grid size-8 cursor-pointer place-items-center rounded-md border border-border bg-surface text-text  hover:bg-muted"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
+            <SidebarBody rail={false} unread={unread} onNavigate={() => setMobileOpen(false)} onLogout={handleLogout} />
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close menu"
+              className="absolute top-1.5 right-1.5 grid size-11 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X className="size-5" />
+            </button>
           </DialogContent>
         </Dialog>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-bg px-3 sm:gap-3 sm:px-5">
+          {/* The editors have their own bar with Save in it, so on a phone this one scrolls away there. */}
+          <header className={cn('sticky top-0 z-30 flex h-14 shrink-0 items-center gap-1 border-b border-border bg-background px-1.5 md:gap-2 md:px-4', editing && 'max-md:static')}>
             <Button
-              variant="default"
+              variant="ghost"
               size="icon"
-              className="md:hidden"
-              aria-label="Open menu"
+              className="relative md:hidden"
+              aria-label={unread.mail + unread.replies ? `Open menu, ${unread.mail + unread.replies} unread` : 'Open menu'}
               onClick={() => setMobileOpen(true)}
             >
               <MenuIcon />
+              {unread.mail + unread.replies ? <span aria-hidden className="absolute top-2 right-2 size-2.5 rounded-full border-2 border-background bg-brand-text" /> : null}
+            </Button>
+            <Button variant="ghost" size="icon" className="max-md:hidden" aria-label="Toggle sidebar" title="Toggle sidebar" onClick={toggleCollapsed}>
+              <PanelLeft />
             </Button>
 
-            <nav aria-label="Breadcrumb" className="hidden min-w-0 sm:block">
-              <ol className="flex items-center gap-1.5 font-mono text-xs font-semibold text-text-2">
+            <nav aria-label="Breadcrumb" className="min-w-0">
+              <ol className="flex items-center gap-1.5 text-sm">
                 {crumbs.map((c, i) => (
-                  <li key={`${c.label}-${i}`} className="flex min-w-0 items-center gap-1.5">
-                    {i > 0 ? <ChevronRight className="size-3 shrink-0 text-text-3" aria-hidden="true" /> : null}
+                  <li key={c.label} className="flex min-w-0 items-center gap-1.5">
+                    {i > 0 ? <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden /> : null}
                     {c.href ? (
-                      <Link to={c.href} className="truncate no-underline hover:text-text hover:underline">
+                      <Link to={c.href} className="tap truncate text-muted-foreground no-underline hover:text-foreground">
                         {c.label}
                       </Link>
                     ) : (
-                      <span className="truncate text-text">{c.label}</span>
+                      <span aria-current="page" className="truncate font-medium">
+                        {c.label}
+                      </span>
                     )}
                   </li>
                 ))}
               </ol>
             </nav>
 
-            <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+            <div className="ml-auto flex items-center gap-0.5 md:gap-2">
               <button
                 type="button"
                 onClick={() => setPaletteOpen(true)}
-                aria-label="Open command palette"
-                className="pressable inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-border bg-surface px-2 text-sm font-semibold text-text-2  hover:bg-surface-2 sm:w-44 sm:px-3"
+                aria-label="Search and jump to"
+                className="pressable inline-flex size-11 cursor-pointer items-center justify-center gap-2 rounded-md text-sm text-muted-foreground hover:bg-muted md:h-9 md:w-52 md:justify-start md:border md:border-border md:bg-card md:px-3 md:hover:border-input md:hover:bg-card"
               >
-                <Search className="size-4 shrink-0" aria-hidden="true" />
-                <span className="hidden flex-1 text-left text-text-3 sm:inline">Jump to…</span>
-                <kbd className="hidden rounded-sm border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-text-2 sm:inline">
-                  ⌘K
-                </kbd>
+                <Search className="size-[18px] shrink-0 md:size-4" aria-hidden />
+                <span className="hidden flex-1 text-left md:inline">Jump to…</span>
+                <kbd className="hidden rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs md:inline">⌘K</kbd>
               </button>
-              <ThemeToggle />
-              <Link
-                to="/admin/posts/new"
-                aria-label="New post"
-                className={buttonVariants({ variant: 'primary', size: 'md', className: 'px-2.5 sm:px-4' })}
-              >
-                <Plus />
-                <span className="hidden sm:inline">New post</span>
-              </Link>
+              <ThemeToggle className="shadow-none" />
+              <Menu>
+                <MenuTrigger aria-label="Create new" className={buttonVariants({ variant: 'default', className: 'max-md:size-11 max-md:px-0 max-md:shadow-none md:h-9 md:w-auto md:px-3' })}>
+                  <Plus />
+                  <span className="hidden md:inline">New</span>
+                </MenuTrigger>
+                <MenuContent>
+                  <MenuItem onClick={() => navigate({ to: '/admin/posts/new' })}>
+                    <FileText /> Post
+                    <kbd className="ml-auto font-mono text-xs text-muted-foreground touch:hidden">N</kbd>
+                  </MenuItem>
+                  <MenuItem onClick={() => navigate({ to: '/admin/pages/new' })}>
+                    <BookOpen /> Page
+                  </MenuItem>
+                </MenuContent>
+              </Menu>
             </div>
           </header>
 
-          <main id="admin-main" className="min-w-0 flex-1">
+          <main id="admin-main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
             {children}
           </main>
         </div>

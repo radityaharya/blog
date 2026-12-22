@@ -1,6 +1,6 @@
 import { Outlet, createFileRoute, redirect, useRouterState } from '@tanstack/react-router'
 import { AdminShell } from '#/components/admin/admin-shell'
-import { authQuery } from '#/lib/queries'
+import { adminInboxQuery, adminMailCountsQuery, authQuery } from '#/lib/queries'
 
 export const Route = createFileRoute('/admin')({
   beforeLoad: async ({ context: { queryClient }, location }) => {
@@ -13,6 +13,14 @@ export const Route = createFileRoute('/admin')({
         search: { redirect: location.href },
       })
     }
+  },
+  // The unread badges in the menu. prefetchQuery never throws, so a failure only hides the badge.
+  loader: async ({ context: { queryClient }, location }) => {
+    if (location.pathname === '/admin/login') return
+    await Promise.all([
+      queryClient.prefetchQuery({ ...adminMailCountsQuery(), staleTime: 60_000 }),
+      queryClient.prefetchQuery({ ...adminInboxQuery(), staleTime: 60_000 }),
+    ])
   },
   head: () => ({
     meta: [

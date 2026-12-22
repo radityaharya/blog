@@ -10,12 +10,13 @@ import {
   FileText,
   FolderGit2,
   Image as ImageIcon,
-  Inbox,
+  MessageSquare,
   LayoutDashboard,
   LogOut,
   Plus,
   Search,
   Plug,
+  UserRound,
   Settings,
   SunMoon,
   type LucideIcon,
@@ -103,6 +104,14 @@ export function CommandPalette({
         run: go(() => router.history.push('/admin/pages')),
       },
       {
+        id: 'nav-about',
+        label: 'About page',
+        group: 'Go to',
+        icon: UserRound,
+        keywords: 'bio facts experience tools',
+        run: go(() => router.history.push('/admin/about')),
+      },
+      {
         id: 'nav-projects',
         label: 'Projects',
         group: 'Go to',
@@ -122,7 +131,7 @@ export function CommandPalette({
         id: 'nav-inbox',
         label: 'Form replies',
         group: 'Go to',
-        icon: Inbox,
+        icon: MessageSquare,
         keywords: 'forms replies messages contact waitlist',
         run: go(() => router.history.push('/admin/inbox')),
       },
@@ -269,12 +278,11 @@ export function CommandPalette({
   return (
     <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
       <BaseDialog.Portal>
-        <BaseDialog.Backdrop className="fixed inset-0 z-[110] bg-ink/50 transition-opacity duration-150 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 dark:bg-black/70" />
-        <BaseDialog.Popup className="fixed top-[10dvh] left-1/2 z-[115] flex max-h-[76dvh] w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 flex-col overflow-hidden rounded-lg border border-border bg-surface text-text  outline-hidden transition-[opacity,scale] duration-150 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
+        <BaseDialog.Backdrop className="fixed inset-0 z-[110] bg-[#16140f]/50 transition-opacity duration-150 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 dark:bg-black/70" />
+        <BaseDialog.Popup className="fixed inset-x-0 top-0 z-[115] mx-auto flex h-dvh w-full flex-col overflow-hidden bg-card text-foreground outline-hidden transition-[opacity,scale] duration-150 data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0 sm:top-[10dvh] sm:h-auto sm:max-h-[min(36rem,76dvh)] sm:max-w-xl sm:rounded-2xl sm:border sm:border-border sm:shadow-[var(--shadow-float)]">
           <BaseDialog.Title className="sr-only">Command palette</BaseDialog.Title>
-          <BaseDialog.Close className="sr-only">Close command palette</BaseDialog.Close>
-          <div className="flex items-center gap-2 border-b border-border bg-surface-2 px-3 py-2.5">
-            <Search className="size-4 shrink-0 text-text-2" aria-hidden="true" />
+          <div className="flex items-center gap-2.5 border-b border-border py-1.5 pr-1.5 pl-4 sm:pr-4">
+            <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             <input
               ref={inputRef}
               value={query}
@@ -283,20 +291,24 @@ export function CommandPalette({
                 setActive(0)
               }}
               onKeyDown={handleKeyDown}
-              placeholder="Jump to a post, page or action…"
+              placeholder="Jump to a post, page or action"
+              role="combobox"
+              aria-expanded
+              aria-controls="palette-list"
+              aria-activedescendant={flat.length ? `palette-item-${activeSafe}` : undefined}
               aria-label="Search commands"
-              className="h-8 min-w-0 flex-1 bg-transparent text-sm font-semibold text-text outline-none placeholder:font-medium placeholder:text-text-3"
+              className="h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground touch:text-base"
               autoFocus
             />
-            <kbd className="hidden rounded-sm border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold text-text-3 sm:inline">
-              Esc
-            </kbd>
+            <BaseDialog.Close className="h-11 shrink-0 cursor-pointer rounded-md px-3 text-sm font-medium text-muted-foreground hover:text-foreground sm:h-auto sm:px-0">
+              <span className="sm:hidden">Cancel</span>
+              <kbd className="hidden rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs font-medium sm:inline">Esc</kbd>
+              <span className="sr-only"> Close</span>
+            </BaseDialog.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-1.5" role="listbox" aria-label="Commands">
+          <div id="palette-list" className="min-h-0 flex-1 overflow-y-auto p-1.5" role="listbox" aria-label="Commands">
             {flat.length === 0 ? (
-              <p className="px-3 py-8 text-center text-sm font-semibold text-text-2">
-                No matches for “{query.trim()}”
-              </p>
+              <p className="px-3 py-10 text-center text-sm text-muted-foreground">No matches for “{query.trim()}”</p>
             ) : (
               flat.map((item, index) => {
                 const showGroup = item.group !== lastGroup
@@ -304,37 +316,32 @@ export function CommandPalette({
                 const isActive = index === activeSafe
                 const Icon = item.icon
                 return (
-                  <div key={item.id}>
+                  <div key={item.id} role="presentation">
                     {showGroup ? (
-                      <p className="px-2.5 pt-2.5 pb-1 text-xs font-semibold text-text-3">{item.group}</p>
+                      <p role="presentation" className="px-2.5 pt-3 pb-1 text-xs text-muted-foreground">
+                        {item.group}
+                      </p>
                     ) : null}
                     <button
                       id={`palette-item-${index}`}
                       type="button"
                       role="option"
+                      tabIndex={-1}
                       aria-selected={isActive}
-                      onMouseEnter={() => setActive(index)}
+                      onMouseMove={() => setActive(index)}
                       onClick={() => item.run()}
-                      className={cn( 'flex w-full cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-2 text-left text-sm font-semibold',
-                        isActive
-                          ? 'border-border bg-muted text-text '
-                          : 'border-transparent text-text hover:bg-surface-2',
-                      )}
+                      className={cn('flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm touch:min-h-11', isActive && 'bg-muted')}
                     >
-                      <Icon className="size-4 shrink-0 text-text-2" aria-hidden="true" />
+                      <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                       <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                      {item.hint ? (
-                        <span className="hidden max-w-40 truncate font-mono text-[11px] font-medium text-text-3 sm:inline">
-                          {item.hint}
-                        </span>
-                      ) : null}
+                      {item.hint ? <span className="hidden max-w-40 truncate font-mono text-xs text-muted-foreground sm:inline">{item.hint}</span> : null}
                     </button>
                   </div>
                 )
               })
             )}
           </div>
-          <div className="flex items-center gap-4 border-t border-border bg-surface-2 px-3 py-2 font-mono text-[11px] font-semibold text-text-3">
+          <div className="flex items-center gap-4 border-t border-border bg-panel px-4 py-2 text-xs text-muted-foreground touch:hidden">
             <span className="inline-flex items-center gap-1">
               <ArrowUp className="size-3" />
               <ArrowDown className="size-3" /> move
@@ -342,7 +349,7 @@ export function CommandPalette({
             <span className="inline-flex items-center gap-1">
               <CornerDownLeft className="size-3" /> open
             </span>
-            <span className="ml-auto hidden sm:inline">⌘K to toggle</span>
+            <span className="ml-auto font-mono">g then d p a r m e i v s</span>
           </div>
         </BaseDialog.Popup>
       </BaseDialog.Portal>
