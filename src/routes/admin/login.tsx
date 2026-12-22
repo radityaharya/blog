@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, Eye, EyeOff, LogIn, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, Loader2, LogIn, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
+import { labelClass } from '#/components/admin/kit'
 import { errorMessage } from '#/components/admin/utils'
 import { authClient } from '#/lib/auth-client'
 import { authQuery } from '#/lib/queries'
@@ -118,29 +119,29 @@ function AdminLogin() {
   }
 
   return (
-    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-bg px-4 py-14">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-20">
       <Link
         to="/"
-        className={buttonVariants({ variant: 'default', size: 'sm', className: 'absolute top-4 left-4 z-10' })}
+        className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'absolute top-4 left-4' })}
       >
         <ArrowLeft />
         Back to site
       </Link>
 
-      <div className="relative z-10 w-full max-w-sm">
+      <div className="w-full max-w-sm">
         <div
           ref={cardRef}
-          className="rounded-lg border border-border bg-surface p-6 text-text "
+          className="surface p-6 sm:p-8"
         >
           <img src="/brand/mark-lime.svg" alt="" width={40} height={40} className="size-10" />
-          <h1 className="mt-4 font-display text-2xl leading-tight">Sign in to edit</h1>
-          <p className="mt-2 text-sm text-text-2">
-            Enter the admin password to manage posts, pages and media.
+          <h1 className="type-title mt-5">Sign in to edit</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            For the owner of this site.
           </p>
 
           {!configured ? (
-            <div role="status" className="mt-4 flex items-start gap-2 rounded-lg bg-warning-soft p-3 text-sm text-warning">
-              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <div role="status" className="mt-4 flex items-start gap-2 rounded-md bg-warning-soft p-3 text-sm">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
               <span>
                 ADMIN_PASSWORD isn&rsquo;t configured. Add it to <code className="font-mono">.dev.vars</code> or
                 your Worker secrets, then restart the server.
@@ -150,7 +151,7 @@ function AdminLogin() {
 
           <form onSubmit={onSubmit} className="mt-5 flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="admin-password" className="text-xs font-semibold text-text-2">
+              <label htmlFor="admin-password" className={labelClass}>
                 Password
               </label>
               <div className="relative">
@@ -166,7 +167,6 @@ function AdminLogin() {
                     setPassword(e.target.value)
                     if (error) setError(null)
                   }}
-                  placeholder="Your admin password"
                   aria-invalid={shownError ? true : undefined}
                   aria-describedby={shownError ? 'admin-login-error' : undefined}
                   className="h-11 pr-11"
@@ -177,7 +177,7 @@ function AdminLogin() {
                   onClick={() => setShow((s) => !s)}
                   aria-label={show ? 'Hide password' : 'Show password'}
                   aria-pressed={show}
-                  className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-text-2 hover:bg-surface-2 hover:text-text"
+                  className="absolute top-1/2 right-1 grid size-9 touch:right-0 touch:size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-sm text-muted-foreground hover:text-foreground"
                 >
                   {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
@@ -188,7 +188,7 @@ function AdminLogin() {
               <p
                 id="admin-login-error"
                 role="alert"
-                className="flex items-center gap-2 rounded-lg bg-destructive-soft px-3 py-2 text-sm text-destructive-text"
+                className="flex items-center gap-2 rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive-text"
               >
                 <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
                 {shownError}
@@ -202,14 +202,14 @@ function AdminLogin() {
               className="w-full"
               disabled={!password || mutation.isPending || !configured}
             >
-              <LogIn />
-              {mutation.isPending ? 'Checking…' : 'Sign in'}
+              {mutation.isPending ? <Loader2 className="animate-spin" /> : <LogIn />}
+              Sign in
             </Button>
           </form>
 
           {githubReady ? (
             <>
-              <div className="my-5 flex items-center gap-3 text-xs text-text-2">
+              <div className="my-5 flex items-center gap-3 text-[13px] text-muted-foreground">
                 <span className="h-px flex-1 bg-border" />
                 or
                 <span className="h-px flex-1 bg-border" />

@@ -1,56 +1,55 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { Check, Copy, Loader2, Plus, Save, Trash2, X } from 'lucide-react'
-import { useState } from 'react'
-import { Badge } from '#/components/ui/badge'
+import { Check, ChevronRight, Copy, Loader2, Plus, Trash2, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { useToast } from '#/components/ui/toast'
 import { adminMcpQuery, qk } from '#/lib/queries'
 import { adminDeleteMcpClient, adminSaveMcpOrigins, type McpClientRow } from '#/server/fns/mcp'
 import { ConfirmDialog } from './confirm-dialog'
-import { errorMessage } from './utils'
-
-function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
-  return (
-    <section className="overflow-hidden rounded-lg border border-border bg-card">
-      <header className="border-b border-border bg-panel px-4 py-3">
-        <h2 className="text-base leading-tight font-semibold">{title}</h2>
-        <p className="mt-1 text-xs text-muted-foreground">{description}</p>
-      </header>
-      <div className="p-4">{children}</div>
-    </section>
-  )
-}
+import { Ago, hintClass, labelClass, LeaveGuard, LocalTime, SaveStatus, Section, Status } from './kit'
+import { copyText, errorMessage } from './utils'
 
 function CopyRow({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false)
+  const toast = useToast()
+  useEffect(() => {
+    if (!copied) return
+    const t = setTimeout(() => setCopied(false), 1500)
+    return () => clearTimeout(t)
+  }, [copied])
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-xs font-semibold text-text-2">{label}</span>
-      <div className="flex items-center gap-2">
-        <code className="min-w-0 flex-1 truncate rounded-md border border-border bg-muted px-3 py-2 font-mono text-xs">{value}</code>
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <span className={labelClass}>{label}</span>
+      <div className="flex min-w-0 items-center rounded-lg border border-border bg-panel pl-3">
+        <code className="min-w-0 flex-1 py-2.5 font-mono text-[13px] [overflow-wrap:anywhere]">{value}</code>
         <Button
           type="button"
+          variant="ghost"
           size="icon"
-          aria-label={`Copy ${label}`}
-          onClick={() => {
-            void navigator.clipboard.writeText(value)
-            setCopied(true)
-            setTimeout(() => setCopied(false), 1500)
-          }}
+          className="mx-1"
+          aria-label={copied ? `${label} copied` : `Copy ${label.toLowerCase()}`}
+          title="Copy"
+          onClick={() =>
+            copyText(value).then(
+              () => setCopied(true),
+              () => toast.error('Could not copy', 'Select the text and copy it by hand.'),
+            )
+          }
         >
-          {copied ? <Check /> : <Copy />}
+          {copied ? <Check className="text-success" /> : <Copy />}
         </Button>
       </div>
     </div>
   )
 }
 
-function when(value: string | null) {
-  if (!value) return 'never'
-  const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? 'never' : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+const ms = (value: string | null) => {
+  const t = value ? new Date(value).getTime() : NaN
+  return Number.isNaN(t) ? null : t
 }
+
+const code = (text: string) => <code className="font-mono text-[0.95em] text-foreground">{text}</code>
 
 export function McpPanel() {
   const { data } = useSuspenseQuery(adminMcpQuery())
@@ -90,100 +89,144 @@ export function McpPanel() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <Section title="Connect a client" description="Point an MCP client at the server URL. It registers itself and asks you to approve access.">
-        <div className="grid gap-4">
-          <CopyRow label="Server URL" value={data.resource} />
-          <CopyRow label="Authorization server" value={data.issuer} />
-          <CopyRow label="Resource metadata" value={data.metadataUrl} />
-          <p className="text-xs text-muted-foreground">
-            Content access is <code className="font-mono">mcp:read</code> and <code className="font-mono">mcp:write</code>. Mail has its own
-            switches on the consent screen (<code className="font-mono">mail:read</code>, <code className="font-mono">mail:write</code>,{' '}
-            <code className="font-mono">mail:send</code>), all off until you turn them on. A grant never sees tools for a scope it was not given.
-          </p>
-        </div>
+    <div className="mt-6 flex flex-col gap-4">
+      <Section id="connect" title="Connect a client" description="Give a client the server URL. It registers itself, then asks you to approve access.">
+        <CopyRow label="Server URL" value={data.resource} />
+        <details className="group">
+          <summary className="inline-flex min-h-8 touch:min-h-11 cursor-pointer list-none items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+            <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
+            Addresses for clients that ask for more
+          </summary>
+          <div className="mt-3 flex flex-col gap-4">
+            <CopyRow label="Authorization server" value={data.issuer} />
+            <CopyRow label="Resource metadata" value={data.metadataUrl} />
+          </div>
+        </details>
+        <p className={hintClass}>
+          You choose what each client gets when you approve it: {code('mcp:read')} and {code('mcp:write')} for content, and {code('mail:read')},{' '}
+          {code('mail:write')} and {code('mail:send')} for mail. Mail starts off. A client never sees tools it was not given.
+        </p>
       </Section>
 
       <Section
-        title="Allowed browser origins"
-        description="Redirect URIs need no setup: clients register their own. This list is for browser-based clients that call the server from a web page (CORS), for example https://hm.radityaharya.com."
+        id="clients"
+        title="Clients"
+        description="Every app that has registered. Removing one ends its access right away."
+        action={data.clients.length ? <span className="font-mono text-xs text-muted-foreground">{data.clients.length}</span> : null}
+        flush
+      >
+        {data.clients.length ? (
+          <ul className="divide-y divide-border border-t border-border">
+            {data.clients.map((c) => {
+              const created = ms(c.createdAt)
+              const used = ms(c.lastUsed)
+              return (
+                <li key={c.clientId} className="flex items-start gap-3 px-4 py-3 sm:px-5">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                      <p className="min-w-0 truncate text-sm font-medium">{c.name || 'Unnamed client'}</p>
+                      <Status tone={c.consents ? 'on' : 'off'}>{c.consents ? 'Approved' : 'Not approved'}</Status>
+                    </div>
+                    <p className="mt-0.5 text-[13px] text-muted-foreground">
+                      {used ? (
+                        <>
+                          Last used <Ago ms={used} />
+                        </>
+                      ) : (
+                        'Never used'
+                      )}
+                      {created ? (
+                        <>
+                          , registered <LocalTime ms={created} format={{ dateStyle: 'medium' }} />
+                        </>
+                      ) : null}
+                    </p>
+                    <div className="mt-1.5 flex flex-col gap-0.5 font-mono text-xs text-muted-foreground">
+                      <p className="truncate" title={c.clientId}>
+                        {c.clientId}
+                      </p>
+                      {c.redirectUris.map((u) => (
+                        <p key={u} className="truncate" title={u}>
+                          {u}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:bg-destructive-soft hover:text-destructive-text"
+                    aria-label={`Remove ${c.name || c.clientId}`}
+                    title="Remove"
+                    onClick={() => setRemoving(c)}
+                  >
+                    <Trash2 />
+                  </Button>
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <p className="border-t border-border px-4 py-8 text-center text-sm text-muted-foreground sm:px-5">No clients yet. They appear here once they connect.</p>
+        )}
+      </Section>
+
+      <Section
+        id="origins"
+        title="Browser origins"
+        description="Only for clients that run in a web page and call the server from it. Desktop and command-line clients need nothing here."
       >
         {origins.length ? (
-          <ul className="mb-3 divide-y divide-border rounded-md border border-border">
+          <ul className="flex flex-wrap gap-2">
             {origins.map((o) => (
-              <li key={o} className="flex items-center gap-2 px-3 py-2">
-                <code className="min-w-0 flex-1 truncate font-mono text-xs">{o}</code>
-                <Button
+              <li key={o} className="flex min-w-0 max-w-full items-center rounded-full border border-border pl-3">
+                <code className="min-w-0 truncate font-mono text-xs">{o}</code>
+                <button
                   type="button"
-                  variant="ghost"
-                  size="icon-sm"
                   aria-label={`Remove ${o}`}
                   onClick={() => setOrigins((prev) => prev.filter((x) => x !== o))}
+                  className="grid size-8 touch:size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:text-foreground"
                 >
-                  <X />
-                </Button>
+                  <X className="size-3.5" />
+                </button>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mb-3 text-xs text-muted-foreground">No browser origins allowed. Desktop and CLI clients are unaffected.</p>
+          <p className="text-sm text-muted-foreground">None allowed.</p>
         )}
         <form
-          className="flex flex-wrap items-center gap-2"
+          className="flex items-center gap-2"
           onSubmit={(e) => {
             e.preventDefault()
             addDraft()
           }}
         >
           <Input
-            aria-label="Origin"
-            className="min-w-0 flex-1 basis-64"
-            placeholder="https://hm.radityaharya.com"
+            aria-label="Origin to allow"
+            className="min-w-0 flex-1 sm:max-w-sm"
+            inputMode="url"
+            autoComplete="off"
+            placeholder="https://app.example.com"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
           />
-          <Button type="submit" disabled={!draft.trim()}>
+          <Button type="submit" className="h-10" disabled={!draft.trim()}>
             <Plus />
             Add
           </Button>
+        </form>
+        <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
+          <SaveStatus state={saveOrigins.isPending ? 'saving' : dirty ? (saveOrigins.isError ? 'error' : 'dirty') : 'saved'} />
           <Button type="button" variant="primary" disabled={!dirty || saveOrigins.isPending} onClick={() => saveOrigins.mutate(origins)}>
-            {saveOrigins.isPending ? <Loader2 className="animate-spin" /> : <Save />}
+            {saveOrigins.isPending ? <Loader2 className="animate-spin" /> : null}
             Save
           </Button>
-        </form>
+        </div>
       </Section>
 
-      <Section title="Registered clients" description="Every app that has registered itself. Removing one revokes its tokens and consent.">
-        {data.clients.length ? (
-          <ul className="divide-y divide-border">
-            {data.clients.map((c) => (
-              <li key={c.clientId} className="flex items-start gap-3 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                    <span className="truncate">{c.name || 'Unnamed client'}</span>
-                    {c.consents ? <Badge tone="green">Approved</Badge> : <Badge tone="outline">Not approved</Badge>}
-                  </p>
-                  <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">{c.clientId}</p>
-                  {c.redirectUris.map((u) => (
-                    <p key={u} className="truncate font-mono text-xs text-text-2">
-                      {u}
-                    </p>
-                  ))}
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Registered {when(c.createdAt)} · last token {when(c.lastUsed)}
-                  </p>
-                </div>
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${c.name ?? c.clientId}`} onClick={() => setRemoving(c)}>
-                  <Trash2 />
-                </Button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-xs text-muted-foreground">No clients yet.</p>
-        )}
-      </Section>
-
+      <LeaveGuard when={() => dirty} />
       <ConfirmDialog
         open={!!removing}
         onOpenChange={(open) => !open && setRemoving(null)}

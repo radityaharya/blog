@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { RefreshCw } from 'lucide-react'
+import { Loader2, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { errorMessage } from '#/components/admin/utils'
@@ -81,8 +81,8 @@ function NewPost() {
     <div className="mx-auto flex min-h-[70dvh] w-full max-w-md flex-col items-center justify-center gap-4 px-4 py-10 text-center">
       {error ? (
         <>
-          <h1 className="font-display text-2xl">Couldn&rsquo;t create the draft</h1>
-          <p className="text-sm text-text-2">{error}</p>
+          <h1 className="type-title">Could not create the draft</h1>
+          <p className="text-sm text-muted-foreground">{error}</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button
               variant="primary"
@@ -100,10 +100,10 @@ function NewPost() {
           </div>
         </>
       ) : (
-        <>
-          <h1 className="font-display text-2xl">Starting a fresh draft…</h1>
-          <p className="text-sm text-text-2">Setting up a blank post so nothing gets lost.</p>
-        </>
+        <p role="status" className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" aria-hidden />
+          Creating a blank post…
+        </p>
       )}
     </div>
   )
