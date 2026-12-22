@@ -95,6 +95,8 @@ function AdminProjects() {
           repo: vars.project.repo,
           url: vars.project.url,
           description: vars.project.description,
+          // The server writes every field it is sent and defaults a missing body to '', which erased the case study.
+          body: vars.project.body,
           coverKey: vars.project.coverKey,
           featured: vars.patch.featured ?? vars.project.featured,
           hidden: vars.patch.hidden ?? vars.project.hidden,
