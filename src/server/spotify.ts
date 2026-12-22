@@ -120,13 +120,13 @@ const toNowPlaying = (t: Track, isPlaying: boolean, playedAt: number | null = nu
 /** The current track, or the last one played (isPlaying false). Null if Spotify isn't connected. */
 export async function fetchNowPlaying(): Promise<NowPlaying | null> {
   if (!env.SPOTIFY_CLIENT_ID || !env.SPOTIFY_CLIENT_SECRET) return null
-  return cached(CACHE_KEYS.spotifyNow, 20, async () => {
+  const track = await cached(CACHE_KEYS.spotifyNow, 20, async (): Promise<(NowPlaying & { checkedAt: number }) | null> => {
     const token = await spotifyAccessToken()
     if (!token) return null
     const now = await spotifyApi('/me/player/currently-playing', token)
     if (now.status === 200) {
       const d = (await now.json()) as { is_playing: boolean; item: Track | null; currently_playing_type?: string }
-      if (d.item && d.currently_playing_type === 'track') return toNowPlaying(d.item, d.is_playing)
+      if (d.item && d.currently_playing_type === 'track') return { ...toNowPlaying(d.item, d.is_playing), checkedAt: Date.now() }
     } else if (now.status !== 204) {
       throw new Error(`Spotify now-playing ${now.status}`)
     }
@@ -135,6 +135,10 @@ export async function fetchNowPlaying(): Promise<NowPlaying | null> {
     if (!recent.ok) throw new Error(`Spotify recent ${recent.status}`)
     const r = (await recent.json()) as { items: { track: Track; played_at?: string }[] }
     const last = r.items[0]
-    return last ? toNowPlaying(last.track, false, last.played_at ? Date.parse(last.played_at) : null) : null
+    return last ? { ...toNowPlaying(last.track, false, last.played_at ? Date.parse(last.played_at) : null), checkedAt: Date.now() } : null
   })
+  if (!track) return null
+  const { checkedAt, ...rest } = track
+  // The cache can hand back an old answer while it refreshes: don't claim a track is still playing on the strength of it.
+  return rest.isPlaying && !(Date.now() - checkedAt < 5 * 60_000) ? { ...rest, isPlaying: false } : rest
 }

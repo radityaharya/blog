@@ -16,7 +16,22 @@ function stubWorkersForClient(): Plugin {
     enforce: 'pre',
     applyToEnvironment: (env) => env.name === 'client',
     resolveId: (id) => (id === 'cloudflare:workers' ? ID : undefined),
-    load: (id) => (id === ID ? 'export const env = new Proxy({}, { get() { throw new Error("cloudflare:workers is server-only") } })' : undefined),
+    load: (id) => (id === ID ? 'export const env = new Proxy({}, { get() { throw new Error("cloudflare:workers is server-only") } }); export const waitUntil = () => {}' : undefined),
+  }
+}
+
+/**
+ * Server fn modules also export plain server helpers. Those are unused in the client build, but the libraries behind them
+ * only drop out if the bundler knows importing them does nothing.
+ */
+function serverModulesArePure(): Plugin {
+  return {
+    name: 'server-modules-are-pure-in-client',
+    applyToEnvironment: (env) => env.name === 'client',
+    transform: {
+      filter: { id: /\/src\/server\/|node_modules\/(zod|marked|pele)\// },
+      handler: () => ({ moduleSideEffects: false }),
+    },
   }
 }
 
@@ -50,6 +65,7 @@ export default defineConfig({
   },
   plugins: [
     stubWorkersForClient(),
+    serverModulesArePure(),
     cloudflare({ viteEnvironment: { name: 'ssr' } }),
     tailwindcss(),
     tanstackStart(),

@@ -50,7 +50,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { rel: 'icon', href: '/favicon-32.png', sizes: '32x32', type: 'image/png' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
         { rel: 'manifest', href: '/site.webmanifest' },
-        { rel: 'preload', href: '/fonts/bricolage-grotesque.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
+        { rel: 'preload', href: '/fonts/bricolage-grotesque-600-700.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
         { rel: 'preload', href: '/fonts/instrument-sans-400.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' }
       ],
       scripts: [

@@ -3,9 +3,14 @@ import { notFound } from '@tanstack/react-router'
 import { z } from 'zod'
 import { env } from '../env'
 import { adminOnly } from '../auth'
-import { renderMarkdown, slugify } from '../markdown'
+import { postInput } from '../schemas'
+import { slugify } from '../slug'
 import { mediaUrl } from '../media-url'
 import type { PostDetail, PostEditable, PostRevision, PostSummary, Tag } from '#/lib/types'
+
+// Loaded on demand: the markdown renderer (with its diagram engine) must never be reachable from the client bundle.
+const renderMarkdown = async (...args: Parameters<typeof import('../markdown').renderMarkdown>) =>
+  (await import('../markdown')).renderMarkdown(...args)
 
 interface PostRow {
   id: string
@@ -200,28 +205,6 @@ export const adminGetPost = createServerFn({ method: 'GET' })
   .validator(z.object({ id: z.string() }))
   .handler(({ data }) => getPostEditable(data.id))
 
-export const postInput = z.object({
-  id: z.string().optional().describe('Post id. Omit to create a new post; pass an existing id to overwrite that post.'),
-  slug: z
-    .string()
-    .max(200)
-    .optional()
-    .describe('URL slug, e.g. "my-first-post" (lowercased and cleaned automatically). Defaults to a slug made from the title. Must be unique.'),
-  title: z.string().min(1).max(300).describe('Post title, shown as the page heading and in lists.'),
-  excerpt: z.string().max(500).nullable().optional().describe('One or two sentence summary shown in lists and link previews. Null clears it.'),
-  body: z.string().max(500_000).describe('Post content as markdown. Fenced code blocks are syntax-highlighted. "## " headings build the table of contents.'),
-  coverKey: z
-    .string()
-    .nullable()
-    .optional()
-    .describe('Media `key` of the cover image (from list_media or upload_media), e.g. "uploads/2026/12/cover-ab12cd34.png". Null removes the cover.'),
-  status: z.enum(['draft', 'published']).describe('"draft" is hidden from the public site; "published" is live. Publishing sets the publish date if none exists.'),
-  featured: z.boolean().default(false).describe('Pin the post as featured.'),
-  seoTitle: z.string().max(200).nullable().optional().describe('Overrides the <title> tag. Null falls back to the post title.'),
-  seoDescription: z.string().max(300).nullable().optional().describe('Meta description for search results. Null falls back to the excerpt.'),
-  publishedAt: z.number().nullable().optional().describe('Publish date as a Unix timestamp in milliseconds. Leave unset to keep the current date or use now on first publish.'),
-  tags: z.array(z.string().min(1).max(60)).max(30).default([]).describe('Tag names, e.g. ["Cloudflare", "Docker"]. Replaces the full tag list. New tags are created automatically.'),
-})
 export type PostInput = z.input<typeof postInput>
 
 export async function savePost(data: z.output<typeof postInput>) {

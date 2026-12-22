@@ -11,7 +11,14 @@ export function repoHref(repo: string | null | undefined, githubBase: string) {
 }
 
 export const projectYear = (p: Pick<Project, 'pushedAt'>) => (p.pushedAt ? new Date(p.pushedAt).getUTCFullYear() : null)
-export const isCaseStudy = (p: Pick<Project, 'body'>) => Boolean(p.body.trim())
+export const isCaseStudy = (p: Pick<Project, 'caseStudy'>) => p.caseStudy
+
+const WIDTHS = [480, 800, 1200, 1600]
+/** Resized AVIF/WebP from Cloudflare for uploaded bitmaps. Vector covers, other hosts and local dev use the file as is. */
+function coverSrcSet(url: string) {
+  if (!import.meta.env.PROD || !/^\/media\/.+\.(png|jpe?g|webp)$/i.test(url)) return undefined
+  return WIDTHS.map((w) => `/cdn-cgi/image/width=${w},format=auto,quality=82,fit=scale-down,onerror=redirect${url} ${w}w`).join(', ')
+}
 
 /** 16:9 cover on ink, the ratio every cover is drawn at. Without one, the project's name fills the frame. */
 export function ProjectArt({
@@ -19,21 +26,27 @@ export function ProjectArt({
   className,
   imgClassName,
   eager,
+  sizes = '(min-width: 1280px) 1184px, 100vw',
 }: {
   project: Pick<Project, 'name' | 'coverUrl'>
   className?: string
   imgClassName?: string
   eager?: boolean
+  sizes?: string
 }) {
   return (
     <div className={cn('relative aspect-video overflow-hidden bg-[#12110E]', className)}>
       {project.coverUrl ? (
         <img
+          // Before `src`, so the browser never starts the full-size file.
+          sizes={sizes}
+          srcSet={coverSrcSet(project.coverUrl)}
           src={project.coverUrl}
           alt=""
           width={1600}
           height={900}
           loading={eager ? 'eager' : 'lazy'}
+          fetchPriority={eager ? 'high' : undefined}
           decoding="async"
           className={cn('absolute inset-0 size-full object-cover object-top', imgClassName)}
         />
@@ -76,11 +89,14 @@ export function ProjectCard({
   project,
   lead = false,
   ink = false,
+  priority = false,
   heading: H = 'h3',
 }: {
   project: Project
   lead?: boolean
   ink?: boolean
+  /** Near the top of the page: load the art straight away. */
+  priority?: boolean
   heading?: 'h2' | 'h3'
 }) {
   const year = projectYear(project)
@@ -97,6 +113,8 @@ export function ProjectCard({
     >
       <ProjectArt
         project={project}
+        eager={priority}
+        sizes={lead ? '(min-width: 1280px) 690px, (min-width: 1024px) 58vw, 100vw' : '(min-width: 1280px) 580px, (min-width: 768px) 50vw, 100vw'}
         className={cn('border-b', ink ? 'border-[#2E2B25]' : 'border-border', lead && 'lg:aspect-auto lg:min-h-[26rem] lg:border-r lg:border-b-0')}
         imgClassName={cn(zoom, lead && 'object-center')}
       />
@@ -131,13 +149,13 @@ export function ProjectCard({
 }
 
 /** First project leads at full width, the rest pair up beneath it, and the last card is the dark one. */
-export function ProjectGrid({ projects, heading }: { projects: Project[]; heading?: 'h2' | 'h3' }) {
+export function ProjectGrid({ projects, heading, priority }: { projects: Project[]; heading?: 'h2' | 'h3'; priority?: boolean }) {
   const lead = projects.length % 2 === 1
   return (
     <div className="reveal-stagger grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 md:gap-6">
       {projects.map((p, i) => (
         <div key={p.id} className={cn('grid min-w-0', lead && i === 0 && 'md:col-span-2')}>
-          <ProjectCard project={p} lead={lead && i === 0} ink={projects.length > 1 && i === projects.length - 1} heading={heading} />
+          <ProjectCard project={p} lead={lead && i === 0} ink={projects.length > 1 && i === projects.length - 1} priority={priority && i === 0} heading={heading} />
         </div>
       ))}
     </div>

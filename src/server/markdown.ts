@@ -4,6 +4,7 @@ import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
 import { PeleError, render as renderPele } from 'pele'
 import { BLOCKS, WIDGETS, blockDef, safeHref, splitBlocks, type Attrs, type BlockNode } from '#/lib/blocks'
 import type { TocItem } from '#/lib/types'
+import { slugify } from './slug'
 
 const DIAGRAM_FONT = "'Instrument Sans', ui-sans-serif, system-ui, sans-serif"
 let diagramCount = 0
@@ -13,7 +14,7 @@ let diagramCount = 0
 let highlighterPromise: Promise<HighlighterCore> | null = null
 function getHighlighter() {
   highlighterPromise ??= createHighlighterCore({
-    themes: [import('@shikijs/themes/github-light'), import('@shikijs/themes/github-dark-dimmed')],
+    themes: [import('@shikijs/themes/github-light-default'), import('@shikijs/themes/github-dark-dimmed')],
     langs: [
       import('@shikijs/langs/bash'),
       import('@shikijs/langs/typescript'),
@@ -45,17 +46,6 @@ const LANG_ALIASES: Record<string, string> = {
   yml: 'yaml',
   md: 'markdown',
   docker: 'dockerfile',
-}
-
-export function slugify(text: string) {
-  return text
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/<[^>]+>/g, '')
-    .replace(/[^\p{L}\p{N}\s-]/gu, '')
-    .trim()
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
 }
 
 function escapeHtml(s: string) {
@@ -128,7 +118,9 @@ export async function renderMarkdown(source: string, options: RenderOptions = {}
         const language = loaded.has(resolved) ? resolved : 'text'
         const html = highlighter.codeToHtml(text, {
           lang: language,
-          themes: { light: 'github-light', dark: 'github-dark-dimmed' },
+          themes: { light: 'github-light-default', dark: 'github-dark-dimmed' },
+          // The theme's comment grey is just under 4.5:1 on our paper.
+          colorReplacements: { '#6e7781': '#636c76' },
           defaultColor: false,
         })
         const label = raw || 'text'

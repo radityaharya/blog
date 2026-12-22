@@ -3,7 +3,6 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { requireBlog } from '#/lib/blog-gate'
 import { createFileRoute } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
-import { z } from 'zod'
 import { postsQuery, tagsQuery } from '#/lib/queries'
 import { cn } from '#/lib/utils'
 import { Button } from '#/components/ui/button'
@@ -15,18 +14,15 @@ import { PostList } from '#/components/site/post-list'
 import { BlogPending } from '#/components/site/pending'
 import { seo } from '#/lib/seo'
 
-const searchSchema = z.object({
-  q: z.string().max(120).optional(),
-  tag: z.string().max(80).optional(),
-})
-
 type BlogSearch = { q?: string; tag?: string }
 
 const TAG_PREVIEW_COUNT = 10
 
 function validateSearch(search: Record<string, unknown>): BlogSearch {
-  const parsed = searchSchema.safeParse(search)
-  return parsed.success ? parsed.data : {}
+  const text = (v: unknown, max: number) => (typeof v === 'string' && v.length <= max ? v : undefined)
+  const q = text(search.q, 120)
+  const tag = text(search.tag, 80)
+  return { ...(q !== undefined && { q }), ...(tag !== undefined && { tag }) }
 }
 
 export const Route = createFileRoute('/_site/blog/')({

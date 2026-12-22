@@ -3,7 +3,7 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { navPagesQuery, nowPlayingQuery, settingsQuery } from '#/lib/queries'
 import { ThemeToggle } from '#/components/theme-toggle'
-import { CommandPalette, CommandPaletteTrigger } from '#/components/site/command-palette'
+import { CommandPaletteHost, CommandPaletteTrigger } from '#/components/site/command-palette-trigger'
 import { Arrow, Container, Monogram } from '#/components/site/layout'
 import { Equalizer } from '#/components/site/now-playing'
 import { NavProgress } from '#/components/site/nav-progress'
@@ -143,7 +143,7 @@ function SiteLayout() {
       </main>
 
       <SiteFooter links={links} />
-      <CommandPalette />
+      <CommandPaletteHost />
     </div>
   )
 }

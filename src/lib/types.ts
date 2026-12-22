@@ -128,6 +128,8 @@ export interface Project {
   name: string
   /** Case-study markdown; split on `## ` headings on the project page. */
   body: string
+  /** Has a write-up. Public lists carry this instead of the body. */
+  caseStudy: boolean
   repo: string | null
   url: string | null
   description: string | null

@@ -183,7 +183,7 @@ export function SpotifyBlock() {
   const genres = top?.genres ?? []
 
   return (
-    <div>
+    <div className="offscreen [--h:1780px] [--h-md:900px]">
       <SubHead title="On Spotify">{time ? <p className="type-meta">{time}</p> : null}</SubHead>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
         <div className={cn('grid grid-cols-[minmax(0,1fr)] items-stretch gap-5', track && tracks.length && 'md:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]')}>

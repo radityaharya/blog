@@ -127,6 +127,7 @@ export function ProjectEditor({ project, defaultSortOrder }: { project: Project 
         id,
         slug: project?.slug ?? '',
         body: data.body ?? '',
+        caseStudy: Boolean(data.body?.trim()),
         name: data.name,
         repo: data.repo ?? null,
         url: data.url ?? repoMeta?.url ?? (sameRepo ? project?.url ?? null : null),

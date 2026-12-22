@@ -81,43 +81,57 @@ function Heatmap({ days, onHover }: { days: Day[]; onHover: (day: Day | null) =>
 
   const early = (week: number) => week < from && 'max-md:hidden'
   const column = (week: number) => ({ gridColumn: `calc(${week + 2} - var(--from))` })
+  // Plain strings and one delegated handler: this renders 365 squares, so per-square work adds up on a phone.
+  const hovered = (e: React.MouseEvent) => {
+    const i = (e.target as HTMLElement).dataset.i
+    if (i) onHover(days[Number(i)]!)
+  }
 
   return (
     <div
-      className="reveal-cells grid gap-[3px] [--from:var(--phone-from)] md:gap-1 md:[--from:0] [grid-template-columns:0_repeat(calc(var(--weeks)-var(--from)),minmax(0,1fr))] md:[grid-template-columns:2rem_repeat(var(--weeks),minmax(0,1fr))]"
+      className="reveal-cells grid gap-x-[3px] [--from:var(--phone-from)] md:gap-x-1 md:[--from:0] [grid-template-columns:0_repeat(calc(var(--weeks)-var(--from)),minmax(0,1fr))] md:[grid-template-columns:2rem_repeat(var(--weeks),minmax(0,1fr))]"
       style={{ '--weeks': weeks, '--phone-from': from } as React.CSSProperties}
       role="img"
       aria-label={`${days.reduce((n, d) => n + d.count, 0)} contributions in the last year`}
+      onMouseOver={hovered}
       onMouseLeave={() => onHover(null)}
     >
       {months.map((m) => (
         <span
           key={m.week}
-          className={cn('mb-1.5 w-0 font-mono text-xs leading-none whitespace-nowrap text-muted-foreground', early(m.week))}
+          className={cn('mb-2.5 w-0 font-mono text-xs leading-none whitespace-nowrap text-muted-foreground', early(m.week))}
           style={{ ...column(m.week), gridRow: 1 }}
         >
           {m.label}
         </span>
       ))}
-      {Object.entries(WEEKDAY_LABELS).map(([row, label]) => (
-        <span
-          key={label}
-          className="hidden items-center font-mono text-xs leading-none text-muted-foreground md:flex"
-          style={{ gridColumn: 1, gridRow: Number(row) + 2 }}
-        >
-          {label}
-        </span>
-      ))}
-      {days.map((d, i) => {
-        const col = Math.floor((pad + i) / 7)
-        const row = (pad + i) % 7
+      <div className="hidden h-0 min-h-full grid-rows-7 gap-1 md:grid" style={{ gridColumn: 1, gridRow: 2 }}>
+        {Object.entries(WEEKDAY_LABELS).map(([row, label]) => (
+          <span key={label} className="flex items-center font-mono text-xs leading-none text-muted-foreground" style={{ gridRow: Number(row) + 1 }}>
+            {label}
+          </span>
+        ))}
+      </div>
+      {Array.from({ length: weeks }, (_, week) => {
+        const start = Math.max(0, week * 7 - pad)
         return (
-          <span
-            key={d.date}
-            onMouseEnter={() => onHover(d)}
-            className={cn('cell sq aspect-square rounded-[3px]', LEVELS[level(d.count)], d.count > 0 && 'lit', i === days.length - 1 && 'today', early(col))}
-            style={{ ...column(col), gridRow: row + 2, '--c': `calc(${col} - var(--from))`, '--r': row } as React.CSSProperties}
-          />
+          <div
+            key={week}
+            className={cn('cells grid content-start gap-[3px] md:gap-1', early(week))}
+            style={{ ...column(week), gridRow: 2, '--c': `calc(${week} - var(--from))` } as React.CSSProperties}
+          >
+            {days.slice(start, (week + 1) * 7 - pad).map((d, n) => {
+              const i = start + n
+              return (
+                <span
+                  key={d.date}
+                  data-i={i}
+                  className={`cell sq aspect-square rounded-[3px] ${LEVELS[level(d.count)]}${i === days.length - 1 ? ' today' : ''}`}
+                  style={i === 0 && pad ? { gridRow: pad + 1 } : undefined}
+                />
+              )
+            })}
+          </div>
         )
       })}
     </div>
@@ -221,7 +235,7 @@ function Languages({ languages }: { languages: GithubStats['languages'] }) {
         {rows.map((l, i) => (
           <span
             key={l.name}
-            className="cell min-w-1.5 rounded-full"
+            className="cells min-w-1.5 rounded-full"
             style={{ flexGrow: l.share, flexBasis: 0, background: LANG_FILLS[i], '--c': i * 4 } as React.CSSProperties}
           />
         ))}
@@ -276,7 +290,7 @@ export function GithubStatsSkeleton() {
 /** Totals, the year as squircles, and languages, summed across every connected GitHub account. */
 export function GithubStatsBlock({ data }: { data: GithubStats }) {
   return (
-    <div>
+    <div className="offscreen [--h:1180px] [--h-md:640px]">
       <SubHead title="On GitHub">
         <Accounts accounts={data.accounts} />
       </SubHead>

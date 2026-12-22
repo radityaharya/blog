@@ -7,13 +7,14 @@ import type { AuthInfo, CallToolResult } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { fetchGithubStats, fetchRepos } from './github'
 import { MAIL_INSTRUCTIONS, MAIL_SCOPE_READ, MAIL_SCOPE_SEND, MAIL_SCOPE_WRITE, registerMailTools } from './mcp-mail'
-import { renderMarkdown, slugify } from './markdown'
+import { renderMarkdown } from './markdown'
+import { aboutInput, pageInput, postInput, projectInput, settingsInput } from './schemas'
+import { slugify } from './slug'
 import { fetchNowPlaying } from './spotify'
 import { fetchSpotifyTop } from './spotify-top'
 import { clearIntegrationCache, integrationsState } from './fns/github'
-import { deletePost, getPostEditable, getRevision, listAllPosts, listRevisions, postIdForSlug, postInput, savePost } from './fns/posts'
+import { deletePost, getPostEditable, getRevision, listAllPosts, listRevisions, postIdForSlug, savePost } from './fns/posts'
 import {
-  aboutInput,
   dashboardStats,
   deleteMedia,
   deletePage,
@@ -24,8 +25,6 @@ import {
   listAllTags,
   listMedia,
   listPagesAdmin,
-  pageInput,
-  projectInput,
   projectsMerged,
   readAbout,
   readSiteSettings,
@@ -34,7 +33,6 @@ import {
   savePage,
   saveProject,
   saveSettings,
-  settingsInput,
   storeMedia,
   updateMediaAlt,
 } from './fns/site'

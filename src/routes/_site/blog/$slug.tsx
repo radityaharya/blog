@@ -3,7 +3,6 @@ import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { requireBlog } from '#/lib/blog-gate'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { z } from 'zod'
 import { postQuery, settingsQuery } from '#/lib/queries'
 import type { PostDetail } from '#/lib/types'
 import { cn, compact, formatDate } from '#/lib/utils'
@@ -15,17 +14,13 @@ import { Button } from '#/components/ui/button'
 import { seo, ogImagePath, articleJsonLd, breadcrumbJsonLd } from '#/lib/seo'
 import { Prose } from '#/components/site/prose'
 
-const previewSchema = z.object({
-  preview: z.union([z.literal('1'), z.literal(1), z.literal(true)]).optional(),
-})
-
 type PostSearch = { preview?: true | 1 }
 
 function validateSearch(search: Record<string, unknown>): PostSearch {
-  const parsed = previewSchema.safeParse(search)
-  if (!parsed.success || parsed.data.preview === undefined) return {}
+  const { preview } = search
+  if (preview !== '1' && preview !== 1 && preview !== true) return {}
   // Preserve `?preview=1` as 1 so the router does not redirect to `?preview=true`.
-  return { preview: parsed.data.preview === true ? true : 1 }
+  return { preview: preview === true ? true : 1 }
 }
 
 export const Route = createFileRoute('/_site/blog/$slug')({

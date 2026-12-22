@@ -19,10 +19,19 @@ export function getRouter() {
     },
   })
 
+  // Someone who starts scrolling before the scripts are ready must not be thrown back to the top when they are. The
+  // browser has already handled reloads and #anchors by then, so the first render leaves a moved page alone.
+  let first = true
+  const keepEarlyScroll = () => {
+    const moved = first && window.scrollY > 0
+    first = false
+    return !moved
+  }
+
   const router = createRouter({
     routeTree,
     context: { queryClient },
-    scrollRestoration: true,
+    scrollRestoration: keepEarlyScroll,
     defaultPreload: 'intent',
     // Let TanStack Query own freshness; router preloads just warm the cache.
     defaultPreloadStaleTime: 0,

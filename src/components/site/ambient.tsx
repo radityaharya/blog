@@ -26,24 +26,38 @@ export function RevealController() {
       },
       { rootMargin: '0px 0px -8% 0px' },
     )
+    // First load: the observer reports where everything is without forcing a layout, which matters because the
+    // sections in `.offscreen` have not been laid out yet. Anything on screen was painted by SSR and is left alone.
+    const first = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        first.unobserve(e.target)
+        if (e.target.hasAttribute('data-rv')) continue
+        if (e.isIntersecting || e.boundingClientRect.top < 0) e.target.setAttribute('data-rv', 'seen')
+        else {
+          e.target.setAttribute('data-rv', 'wait')
+          waiting.add(e.target)
+          io.observe(e.target)
+        }
+      }
+      flushAtBottom()
+    })
     const flushAtBottom = () => {
       if (!waiting.size) return
       const atBottom = window.innerHeight + window.scrollY >= doc.scrollHeight - 4
       for (const el of [...waiting]) if (atBottom || !el.isConnected) show(el)
     }
 
-    // On first load the above-the-fold content was already painted by SSR, so it is left alone.
     // Elements mounted later (client navigation) animate in even when they land in view.
-    const scan = (scope: Element, animateInView: boolean) => {
+    const scan = (scope: Element) => {
       const found = scope.matches(REVEAL) ? [scope, ...scope.querySelectorAll(REVEAL)] : [...scope.querySelectorAll(REVEAL)]
-      for (const el of found) {
-        if (el.hasAttribute('data-rv')) continue
-        if (el.getBoundingClientRect().top < window.innerHeight * 0.92) {
-          if (!animateInView) el.setAttribute('data-rv', 'seen')
-          else {
-            el.setAttribute('data-rv', 'wait')
-            entering.push(el)
-          }
+      const fresh = found.filter((el) => !el.hasAttribute('data-rv'))
+      // All reads before any write: alternating them forces a layout per element.
+      const tops = fresh.map((el) => el.getBoundingClientRect().top)
+      const fold = window.innerHeight
+      for (const [i, el] of fresh.entries()) {
+        if (tops[i]! < fold) {
+          el.setAttribute('data-rv', 'wait')
+          entering.push(el)
         } else {
           el.setAttribute('data-rv', 'wait')
           waiting.add(el)
@@ -55,12 +69,11 @@ export function RevealController() {
     let entering: Element[] = []
     let frame = 0
 
-    scan(document.body, false)
-    flushAtBottom()
+    for (const el of document.querySelectorAll(REVEAL)) first.observe(el)
 
     // Scanned synchronously (before paint) so freshly mounted content never flashes in its final state.
     const mo = new MutationObserver((records) => {
-      for (const r of records) for (const n of r.addedNodes) if (n instanceof Element && n.isConnected) scan(n, true)
+      for (const r of records) for (const n of r.addedNodes) if (n instanceof Element && n.isConnected) scan(n)
       if (entering.length && !frame)
         frame = requestAnimationFrame(() => {
           frame = requestAnimationFrame(() => {
@@ -70,7 +83,6 @@ export function RevealController() {
             for (const el of batch) el.setAttribute('data-rv', 'in')
           })
         })
-      flushAtBottom()
     })
     mo.observe(document.body, { childList: true, subtree: true })
     window.addEventListener('scroll', flushAtBottom, { passive: true })
@@ -79,6 +91,7 @@ export function RevealController() {
     return () => {
       mo.disconnect()
       io.disconnect()
+      first.disconnect()
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', flushAtBottom)
       window.removeEventListener('resize', flushAtBottom)

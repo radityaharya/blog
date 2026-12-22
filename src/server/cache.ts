@@ -1,17 +1,18 @@
+import { waitUntil } from 'cloudflare:workers'
 import { env } from './env'
 
-/** KV-cached fetch with stale fallback: never blocks a page on a third party being slow or down. */
+/** KV-cached fetch. A stale entry is returned at once and refreshed behind the response, so no page waits on a third party. */
 export async function cached<T>(key: string, ttlSec: number, fetcher: () => Promise<T>): Promise<T> {
   const hit = await env.BLOG_KV.get<{ at: number; data: T }>(key, 'json')
   if (hit && Date.now() - hit.at < ttlSec * 1000) return hit.data
-  try {
+  const refresh = async () => {
     const data = await fetcher()
     await env.BLOG_KV.put(key, JSON.stringify({ at: Date.now(), data }), { expirationTtl: 60 * 60 * 24 * 7 })
     return data
-  } catch (err) {
-    if (hit) return hit.data
-    throw err
   }
+  if (!hit) return refresh()
+  waitUntil(refresh().catch((err) => console.warn(`refresh ${key} failed:`, err instanceof Error ? err.message : err)))
+  return hit.data
 }
 
 export const CACHE_KEYS = {

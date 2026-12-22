@@ -53,7 +53,7 @@ function ProjectsPage() {
     <Container>
       <PageHeader title="Work" description="A short list of things I have built: tools, side projects and experiments." />
       {cards.length ? (
-        <ProjectGrid projects={cards} heading="h2" />
+        <ProjectGrid projects={cards} heading="h2" priority />
       ) : (
         <EmptyState title="Nothing here yet">
           <p>Projects added in the admin show up here.</p>

@@ -24,8 +24,6 @@ import { cn } from '#/lib/utils'
 import { Dialog, DialogContent } from '#/components/ui/dialog'
 import { repoHref } from './project-card'
 
-const OPEN_EVENT = 'rh:open-command-palette'
-
 const GROUP_ORDER = ['Pages', 'Posts', 'Projects', 'Actions'] as const
 type Group = (typeof GROUP_ORDER)[number]
 
@@ -57,35 +55,6 @@ interface ResultGroup {
   items: PaletteItem[]
   total: number
   start: number
-}
-
-/** Open the palette from anywhere (used by the header trigger). */
-export function openCommandPalette() {
-  if (typeof window === 'undefined') return
-  window.dispatchEvent(new Event(OPEN_EVENT))
-}
-
-/** Compact header button that opens the palette; hidden on narrow screens. */
-export function CommandPaletteTrigger({ className }: { className?: string }) {
-  return (
-    <button
-      type="button"
-      onClick={openCommandPalette}
-      aria-label="Open command palette"
-      aria-keyshortcuts="Meta+K Control+K"
-      title="Command palette (⌘K)"
-      className={cn(
-        'pressable hidden h-9 shrink-0 cursor-pointer items-center gap-2 rounded-sm px-2.5 text-[12.5px] font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--input)] hover:bg-muted hover:text-foreground active:scale-[0.97] md:inline-flex',
-        className,
-      )}
-    >
-      <Search className="size-3.5" aria-hidden />
-      <span className="hidden lg:inline">Search</span>
-      <kbd className="inline-flex h-5 items-center rounded-xs bg-muted px-1.5 font-mono text-[11px] leading-none font-medium text-muted-foreground">
-        ⌘K
-      </kbd>
-    </button>
-  )
 }
 
 function hostOf(href: string) {
@@ -216,8 +185,7 @@ function HighlightedLabel({ label, query }: { label: string; query: string }) {
  * projects and actions, with arrow/enter keyboard nav, hover selection,
  * highlighted matches, kbd hints and route prefetch on highlight.
  */
-export function CommandPalette() {
-  const [open, setOpen] = useState(false)
+export default function CommandPalette({ open, onOpenChange: setOpen }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -234,24 +202,6 @@ export function CommandPalette() {
   const projects = projectsResult.data ?? EMPTY_LIST
   const loading =
     open && ((blogEnabled && postsResult.isFetching && !postsResult.data) || (projectsResult.isFetching && !projectsResult.data))
-
-  // Global shortcut + programmatic open event from the header button.
-  useEffect(() => {
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.altKey || event.shiftKey || event.repeat) return
-      if (!(event.metaKey || event.ctrlKey)) return
-      if (event.key.toLowerCase() !== 'k') return
-      event.preventDefault()
-      setOpen((value) => !value)
-    }
-    const onOpen = () => setOpen(true)
-    window.addEventListener('keydown', onKeyDown)
-    window.addEventListener(OPEN_EVENT, onOpen)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener(OPEN_EVENT, onOpen)
-    }
-  }, [])
 
   // Reset the query/selection whenever the palette opens, and focus the input.
   useEffect(() => {
@@ -673,5 +623,3 @@ function Kbd({ children }: { children: ReactNode }) {
     </kbd>
   )
 }
-
-export default CommandPalette

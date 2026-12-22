@@ -578,7 +578,13 @@
   overflow: hidden;
   pointer-events: none;
   --dot: color-mix(in srgb, var(--foreground) 13%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 160px, #000 calc(100% - 120px), transparent);
+}
+/* The fade at both ends is painted over the dots. A mask here would be recomposited on every scrolled frame. */
+.field::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, var(--background), transparent 160px, transparent calc(100% - 120px), var(--background));
 }
 [data-theme='dark'] .field { --dot: color-mix(in srgb, var(--foreground) 9%, transparent); }
 .field-dots {
@@ -647,7 +653,7 @@
   }
   /* One pass of light over the finished heatmap. */
   @keyframes cell-glint {
-    45% { opacity: 0.6; scale: 0.82; }
+    45% { opacity: 0.6; scale: 0.9; }
   }
   @keyframes today {
     50% { opacity: 0.45; }
@@ -694,16 +700,19 @@
       animation-range: 0 520px;
     }
     /* The paper moves at a fraction of the content speed: depth without a scroll listener. */
-    .field-dots {
-      animation: field-drift linear both;
-      animation-timeline: scroll(root);
+    @media (hover: hover) and (pointer: fine) {
+      .field-dots {
+        animation: field-drift linear both;
+        animation-timeline: scroll(root);
+      }
     }
   }
 
   /* Scroll reveals: [data-rv] is set only by <RevealController>. "wait" = armed below the fold,
      "in" = released, "seen" = was already on screen at load (never hidden). */
-  .reveal[data-rv],
-  .reveal-stagger > [data-rv] {
+  /* No transition while "wait": arming must be instant, not a page of offscreen fade-outs during load. */
+  .reveal[data-rv]:not([data-rv='wait']),
+  .reveal-stagger > [data-rv]:not([data-rv='wait']) {
     transition:
       opacity var(--duration-enter) var(--ease-out) var(--rv-d, 0ms),
       transform var(--duration-enter) var(--ease-out) var(--rv-d, 0ms),
@@ -714,27 +723,37 @@
   .reveal[data-rv='wait'],
   .reveal-stagger > [data-rv='wait'] { opacity: 0; transform: translateY(14px); }
   .reveal-grow { transform-origin: left; }
-  .reveal-grow[data-rv] { transition: transform 600ms var(--ease-out) 120ms; }
+  .reveal-grow[data-rv='in'] { transition: transform 600ms var(--ease-out) 120ms; }
   .reveal-grow[data-rv='wait'],
   .section-rule[data-rv='wait']::before { transform: scaleX(0); }
-  .section-rule::before { transition: transform 600ms var(--ease-out) 120ms; }
+  .section-rule:not([data-rv='wait'])::before { transition: transform 600ms var(--ease-out) 120ms; }
   .reveal-stagger > :nth-child(4n + 2) { --rv-d: var(--stagger); }
   .reveal-stagger > :nth-child(4n + 3) { --rv-d: calc(var(--stagger) * 2); }
   .reveal-stagger > :nth-child(4n + 4) { --rv-d: calc(var(--stagger) * 3); }
 
-  /* Cells (heatmap squares, language segments) fill in as a wave: column (--c) then row (--r). */
-  .reveal-cells .cell {
+  /* Columns (heatmap weeks, language segments) fill in as a wave (--c). The column is what animates, not the square:
+     one layer a week instead of one a day keeps the wave smooth on a phone. */
+  .reveal-cells[data-rv='wait'] .cells { opacity: 0; transform: scale(0.4); }
+  .reveal-cells[data-rv='in'] .cells {
     transition:
-      transform 420ms var(--ease-spring) calc(var(--c, 0) * 12ms + var(--r, 0) * 14ms),
-      opacity var(--duration-base) var(--ease-out) calc(var(--c, 0) * 12ms + var(--r, 0) * 14ms),
-      scale var(--duration-fast) var(--ease-out);
+      transform 420ms var(--ease-spring) calc(var(--c, 0) * 14ms),
+      opacity var(--duration-base) var(--ease-out) calc(var(--c, 0) * 14ms);
+    animation: cell-glint 420ms var(--ease-out) calc(1000ms + var(--c, 0) * 22ms);
   }
-  .reveal-cells[data-rv='wait'] .cell { opacity: 0; transform: scale(0); }
-  .reveal-cells[data-rv='in'] .cell.lit { animation: cell-glint 420ms var(--ease-out) calc(1100ms + var(--c, 0) * 22ms); }
+  .cell.sq { transition: scale var(--duration-fast) var(--ease-out); }
   .reveal-cells .cell.sq:hover { scale: 1.3; }
   /* The one status light: today's square. */
-  .reveal-cells:not([data-rv='wait']) .cell.today { animation: today 2.4s ease-in-out infinite; }
+  .reveal-cells[data-rv='in'] .cell.today { animation: today 2.4s ease-in-out infinite; }
 }
+
+/* Sections well below the fold: the browser skips their layout and paint until they are near the viewport. The size is
+   an estimate per section (--h, --h-md), replaced by the real one once it has been rendered. */
+.offscreen {
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--h, 600px);
+  overflow-clip-margin: 16px;
+}
+@media (min-width: 768px) { .offscreen { contain-intrinsic-size: auto var(--h-md, var(--h, 600px)); } }
 
 /* A short olive (lime at night) tick on each section's hairline. */
 .section-rule { position: relative; }

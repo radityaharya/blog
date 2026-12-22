@@ -12,13 +12,19 @@ import { seo } from '#/lib/seo'
 
 export const Route = createFileRoute('/_site/')({
   loader: async ({ context: { queryClient } }) => {
-    const settings = await queryClient.ensureQueryData(settingsQuery())
-    // Non-critical: start these now, don't block the first paint on them.
-    void queryClient.prefetchQuery(githubStatsQuery())
-    void queryClient.prefetchQuery(nowPlayingQuery())
-    void queryClient.prefetchQuery(spotifyTopQuery())
-    void queryClient.prefetchQuery(spotifyListeningQuery())
-    await queryClient.ensureQueryData(projectsQuery())
+    const lately = [
+      queryClient.prefetchQuery(githubStatsQuery()),
+      queryClient.prefetchQuery(nowPlayingQuery()),
+      queryClient.prefetchQuery(spotifyTopQuery()),
+      queryClient.prefetchQuery(spotifyListeningQuery()),
+    ]
+    const [settings] = await Promise.all([
+      queryClient.ensureQueryData(settingsQuery()),
+      queryClient.ensureQueryData(projectsQuery()),
+      // On the server these must be in the HTML: streaming them in later makes React discard the page and render it
+      // again. They are KV reads. In the browser, navigation doesn't wait for them.
+      ...(import.meta.env.SSR ? lately : []),
+    ])
     if (settings.blogEnabled) await queryClient.ensureQueryData(postsQuery())
   },
   head: () => seo({ path: '/', image: '/og/home.png' }),
@@ -56,7 +62,7 @@ function Home() {
               <span className="link-line">All projects</span>
             </Link>
           </SectionHead>
-          <ProjectGrid projects={shown} />
+          <ProjectGrid projects={shown} priority />
         </section>
       ) : null}
 
