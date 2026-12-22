@@ -3,6 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { pageQuery } from '#/lib/queries'
 import { formatDate } from '#/lib/utils'
 import { Container, monoMeta } from '#/components/site/layout'
+import { pageTop } from '#/components/site/page-header'
 import { PagePending } from '#/components/site/pending'
 import { seo, ogImagePath, pageJsonLd } from '#/lib/seo'
 import { Prose } from '#/components/site/prose'
@@ -32,12 +33,12 @@ function CmsPage() {
 
   return (
     <Container>
-      <article className="mx-auto mt-12 mb-10 max-w-[680px] md:mt-16">
+      <article className={`mx-auto max-w-[42rem] ${pageTop}`}>
         <header className="seq mb-10">
-          <h1 className="font-display text-[clamp(2.5rem,1.6rem+3.6vw,4rem)] leading-none font-bold tracking-[-0.035em] text-balance">
+          <h1 className="type-page">
             {page.title}
           </h1>
-          <p className={`mt-4 ${monoMeta}`}>
+          <p className={`mt-5 ${monoMeta}`}>
             Updated <time dateTime={new Date(page.updatedAt).toISOString()}>{formatDate(page.updatedAt)}</time>
           </p>
         </header>

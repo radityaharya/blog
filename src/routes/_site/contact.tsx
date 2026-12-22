@@ -1,9 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { ArrowRight } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { settingsQuery } from '#/lib/queries'
-import { Chip, Container } from '#/components/site/layout'
+import { Arrow, Chip, Container, Eyebrow } from '#/components/site/layout'
+import { pageTop } from '#/components/site/page-header'
 import { Button } from '#/components/ui/button'
 import { fieldClass } from '#/components/ui/input'
 import { cn } from '#/lib/utils'
@@ -28,7 +29,7 @@ const TOPICS = ['A project', 'A question', 'Collaboration', 'Something else']
 
 function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-[13px] font-semibold">
+    <label htmlFor={htmlFor} className="mb-2 block text-sm font-semibold">
       {children}
     </label>
   )
@@ -73,74 +74,42 @@ function ContactPage() {
     }
   }
 
-  const rows = [
-    { label: 'Email', value: s.email, href: `mailto:${s.email}` },
-    ...s.socials.map((l) => ({
-      label: l.label,
-      value: l.href.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''),
-      href: l.href,
-    })),
-  ]
 
   return (
-    <Container className="pt-10 md:pt-16">
-      <div className="grid items-start gap-12 lg:grid-cols-[1fr_560px] lg:gap-16">
-        <div className="seq">
-          <span className="inline-flex h-[22px] items-center rounded-xs bg-brand px-2 text-[11.5px] font-semibold text-brand-foreground">
-            Contact
-          </span>
-          <h1 className="mt-6 mb-5 font-display text-[clamp(3rem,1.5rem+6vw,5rem)] leading-none font-bold tracking-[-0.035em]">
-            Let&rsquo;s talk.
-          </h1>
-          <p className="max-w-[460px] text-[19px] leading-[30px] text-muted-foreground">
+    <Container className={pageTop}>
+      {/* One column on a phone: the invitation, the form, then the other places. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,35rem)] lg:grid-rows-[auto_1fr]">
+        <div className="seq min-w-0">
+          <Eyebrow>Contact</Eyebrow>
+          <h1 className="type-page mt-6">Let&rsquo;s talk.</h1>
+          <p className="type-lead mt-6 max-w-[28rem] text-muted-foreground">
             Got a project, a question, or a messy problem? Send a note and I&rsquo;ll get back to you.
           </p>
-          <ul className="mt-10 max-w-[460px]">
-            {rows.map((r, i) => (
-              <li
-                key={r.href}
-                className="rise border-t border-border last:border-b"
-                style={{ '--d': `${320 + i * 70}ms` } as React.CSSProperties}
-              >
-                <a
-                  href={r.href}
-                  target={r.href.startsWith('mailto:') ? undefined : '_blank'}
-                  rel="noopener noreferrer"
-                  className="group grid grid-cols-[90px_1fr_auto] items-center gap-4 py-4 no-underline transition-[padding] duration-[var(--duration-base)] ease-[var(--ease-out-quick)] hover:pl-2"
-                >
-                  <span className="text-sm text-muted-foreground">{r.label}</span>
-                  <span className="truncate text-[15px] font-medium">{r.value}</span>
-                  <ArrowRight
-                    className="size-4 text-muted-foreground transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5"
-                    strokeWidth={1.75}
-                    aria-hidden
-                  />
-                </a>
-              </li>
-            ))}
-          </ul>
+          <a href={`mailto:${s.email}`} className="group type-title mt-8 inline-flex min-h-11 max-w-full items-center no-underline">
+            <span className="link-line min-w-0 [overflow-wrap:anywhere]">{s.email}</span>
+          </a>
         </div>
 
-        <div className="rise rounded-3xl border border-border bg-card p-6 [--d:200ms] md:p-7">
+        <div className="rise surface min-w-0 rounded-3xl p-5 [--d:120ms] sm:p-8 lg:row-span-2">
           {state === 'done' ? (
-            <div className="rise py-16 text-center" role="status">
-              <p className="font-display text-3xl font-bold tracking-[-0.02em]">Thanks. Got it.</p>
-              <p className="mt-2 text-[15px] text-muted-foreground">I&rsquo;ll get back to you soon.</p>
+            <div className="rise flex min-h-[26rem] flex-col justify-end" role="status">
+              <p className="type-section">Thanks. Got it.</p>
+              <p className="type-lead mt-3 text-muted-foreground">I&rsquo;ll get back to you soon.</p>
             </div>
           ) : (
             <form onSubmit={onSubmit}>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <Label htmlFor="c-name">Name</Label>
-                  <input id="c-name" name="name" required autoComplete="name" className={cn(fieldClass, 'h-10')} />
+                  <input id="c-name" name="name" required autoComplete="name" className={cn(fieldClass, 'h-12 px-3.5 text-base md:text-[15px]')} />
                 </div>
                 <div>
                   <Label htmlFor="c-email">Email</Label>
-                  <input id="c-email" name="email" type="email" required autoComplete="email" className={cn(fieldClass, 'h-10')} />
+                  <input id="c-email" name="email" type="email" required autoComplete="email" className={cn(fieldClass, 'h-12 px-3.5 text-base md:text-[15px]')} />
                 </div>
               </div>
-              <fieldset className="mt-5">
-                <legend className="mb-2 text-[13px] font-semibold">What is it about?</legend>
+              <fieldset className="mt-6">
+                <legend className="mb-2.5 text-sm font-semibold">What is it about?</legend>
                 <div className="flex flex-wrap gap-2">
                   {TOPICS.map((t) => (
                     <Chip key={t} active={topic === t} onClick={() => setTopic(t)}>
@@ -149,15 +118,15 @@ function ContactPage() {
                   ))}
                 </div>
               </fieldset>
-              <div className="mt-5">
+              <div className="mt-6">
                 <Label htmlFor="c-message">Message</Label>
                 <textarea
                   id="c-message"
                   name="message"
                   required
-                  rows={6}
+                  rows={7}
                   maxLength={4900}
-                  className={cn(fieldClass, 'resize-y py-2.5 leading-6')}
+                  className={cn(fieldClass, 'resize-y px-3.5 py-3 text-base leading-6 md:text-[15px]')}
                 />
               </div>
               <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
@@ -174,12 +143,33 @@ function ContactPage() {
                 ) : null}
               </div>
               <div ref={ts.box} />
-              <Button type="submit" variant="primary" size="lg" disabled={state === 'sending'} className="mt-6 w-full">
-                {state === 'sending' ? 'Sending…' : 'Send message'} <ArrowRight />
+              <Button type="submit" variant="primary" size="xl" disabled={state === 'sending'} className="mt-6 w-full">
+                {state === 'sending' ? 'Sending…' : 'Send message'} <Arrow />
               </Button>
             </form>
           )}
         </div>
+
+        {s.socials.length ? (
+          <ul className="reveal-stagger min-w-0 self-end border-b border-border">
+            {s.socials.map((l) => (
+              <li key={l.href} className="border-t border-border">
+                <a
+                  href={l.href}
+                  target="_blank"
+                  rel="noopener noreferrer me"
+                  className="group flex min-h-14 items-center justify-between gap-4 no-underline"
+                >
+                  <span className="font-medium transition-transform duration-(--duration-base) ease-(--ease-out) group-hover:translate-x-1">{l.label}</span>
+                  <ArrowUpRight
+                    className="size-4 text-muted-foreground transition-transform duration-(--duration-base) ease-(--ease-out) group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
+                    aria-hidden
+                  />
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
     </Container>
   )

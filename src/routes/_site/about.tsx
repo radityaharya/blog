@@ -3,7 +3,8 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { Cloud, Code, Database, Layout, Server, Smartphone, Terminal, Zap, type LucideIcon } from 'lucide-react'
 import { aboutQuery, settingsQuery } from '#/lib/queries'
 import type { AboutLink, AboutPageData } from '#/lib/types'
-import { Container, SectionHead, StaticChip, monoMeta, sectionGap } from '#/components/site/layout'
+import { ContactBand, Container, Eyebrow, SplitSection, monoMeta, sectionGap } from '#/components/site/layout'
+import { pageTop } from '#/components/site/page-header'
 import { SmartLink } from '#/components/site/smart-link'
 import { buttonVariants } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
@@ -49,7 +50,7 @@ const TONES: Record<AboutPageData['what'][number]['tone'], string> = {
 function Cta({ link, variant }: { link: AboutLink; variant: 'ink' | 'default' }) {
   if (!link.label) return null
   return (
-    <SmartLink href={link.href} className={buttonVariants({ variant, size: 'lg' })}>
+    <SmartLink href={link.href} className={buttonVariants({ variant, size: 'xl' })}>
       {link.label}
     </SmartLink>
   )
@@ -60,112 +61,106 @@ function AboutPage() {
   const { data: s } = useSuspenseQuery(settingsQuery())
 
   return (
-    <Container className="pt-10 md:pt-16">
-      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
-        <div className="seq">
-          {a.badge ? (
-            <span className="inline-flex h-[22px] items-center rounded-xs bg-brand px-2 text-[11.5px] font-semibold text-brand-foreground">
-              {a.badge}
-            </span>
-          ) : null}
-          <h1 className="mt-6 mb-7 font-display text-[clamp(2.75rem,1.5rem+5vw,4.5rem)] leading-none font-bold tracking-[-0.035em] text-balance">
-            {a.headline}
-          </h1>
-          <Prose html={a.introHtml} page="about" className="prose prose-rh max-w-[620px]" />
-          <div className="mt-8 flex flex-wrap gap-2.5">
+    <Container className={pageTop}>
+      <header className="flex flex-col-reverse gap-10 md:flex-row md:items-end md:justify-between md:gap-12">
+        <div className="seq min-w-0">
+          {a.badge ? <Eyebrow className="mb-6">{a.badge}</Eyebrow> : null}
+          <h1 className="type-page md:text-[clamp(4rem,1rem+8.4vw,8.5rem)]">{a.headline}</h1>
+        </div>
+        {/* The one tilted thing on the page. It straightens up when you say hello. */}
+        <span className="relative block w-fit shrink-0 pb-5 pl-7 md:pb-9 md:pl-14">
+          <span aria-hidden className="pop absolute bottom-0 left-0 size-20 rounded-full bg-peach md:size-32 lg:size-36" />
+          <span className="pop relative block [--d:140ms]">
+          <img
+            src="/brand/mark-lime.svg"
+            alt={s.name}
+            width={176}
+            height={176}
+            className="size-24 -rotate-6 rounded-[24%] transition-[rotate] duration-(--duration-enter) ease-(--ease-spring) hover:rotate-0 md:size-36 lg:size-44"
+          />
+          </span>
+        </span>
+      </header>
+
+      <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-12 md:mt-20 lg:grid-cols-12">
+        <div className="rise min-w-0 [--d:160ms] lg:col-span-7">
+          <Prose
+            html={a.introHtml}
+            page="about"
+            className="prose prose-rh max-w-[40rem] [&>*:first-child]:mt-0 [&>p]:text-[length:var(--size-lead)] [&>p]:leading-[1.55] [&>p:not(:first-child)]:text-muted-foreground"
+          />
+          <div className="mt-10 flex flex-col gap-2.5 sm:flex-row">
             <Cta link={a.primaryCta} variant="ink" />
             <Cta link={a.secondaryCta} variant="default" />
           </div>
         </div>
-
-        <aside className="lg:sticky lg:top-24">
-          <div className="relative flex h-[260px] items-center justify-center overflow-hidden rounded-3xl border border-border bg-panel md:h-[300px]">
-            <svg aria-hidden viewBox="0 0 100 100" className="disc-in absolute -bottom-8 -left-8 size-[180px]">
-              <circle cx="50" cy="50" r="50" fill="var(--peach)" />
-            </svg>
-            <img
-              src="/brand/mark-lime.svg"
-              alt={s.name}
-              width={170}
-              height={170}
-              className="pop relative size-[150px] -rotate-6 rounded-[40px] transition-[rotate] duration-[var(--duration-base)] ease-[var(--ease-out-quick)] [--d:260ms] hover:-rotate-3 md:size-[170px]"
-            />
-          </div>
-          {a.facts.length ? (
-            <dl className="rise mt-5 rounded-2xl border border-border bg-card px-5 py-2 [--d:380ms]">
-              {a.facts.map((f, i) => (
-                <div key={i} className="grid grid-cols-[110px_1fr] gap-4 border-t border-border py-3.5 first:border-t-0">
-                  <dt className="text-sm text-muted-foreground">{f.label}</dt>
-                  <dd className="text-[15px] font-medium">{f.value}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-        </aside>
+        {a.facts.length ? (
+          <dl className="rise self-start border-b border-border [--d:220ms] lg:col-span-5 lg:mt-1.5">
+            {a.facts.map((f, i) => (
+              <div key={i} className="grid grid-cols-[7rem_minmax(0,1fr)] gap-4 border-t border-border py-4">
+                <dt className="text-muted-foreground">{f.label}</dt>
+                <dd className="font-medium">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
       </div>
 
       {a.what.length ? (
-        <section className={sectionGap}>
-          <SectionHead title={a.whatTitle} />
-          <div className="reveal-stagger grid gap-5 md:grid-cols-3">
+        <SplitSection id="what-title" title={a.whatTitle} className={sectionGap}>
+          <ul className="reveal-stagger">
             {a.what.map((w, i) => {
               const Icon = ICONS[w.icon]
               return (
-                <div
-                  key={i}
-                  className="group rounded-2xl border border-border bg-card p-6 transition-[border-color,translate] duration-[var(--duration-base)] ease-[var(--ease-out-quick)] hover:-translate-y-1 hover:border-input"
-                >
+                <li key={i} className="group grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-5 border-t border-border py-7 last:border-b md:gap-x-7 md:py-8">
                   <span
                     className={cn(
-                      'mb-5 grid size-11 place-items-center rounded-lg text-[#16140f] transition-[rotate,scale] duration-[var(--duration-base)] ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-110',
-                      w.tone === 'brand' ? 'group-hover:-rotate-12' : 'group-hover:rotate-6',
+                      'grid size-11 place-items-center rounded-lg text-[#16140f] transition-[rotate,scale] duration-(--duration-enter) ease-(--ease-spring) group-hover:-rotate-6 group-hover:scale-110',
                       TONES[w.tone],
-                      w.tone === 'brand' && '-rotate-6',
                     )}
                   >
-                    <Icon className="size-[22px]" strokeWidth={1.75} aria-hidden />
+                    <Icon className="size-5" aria-hidden />
                   </span>
-                  <h3 className="mb-2 font-display text-[22px] leading-tight font-bold tracking-[-0.015em]">{w.title}</h3>
-                  <p className="text-[15px] leading-6 text-muted-foreground">{w.body}</p>
-                </div>
+                  <div className="min-w-0 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-x-7">
+                    <h3 className="type-sub pt-2.5 md:text-[1.375rem]">{w.title}</h3>
+                    <p className="mt-2 leading-[1.65] text-muted-foreground md:mt-0 md:pt-2.5">{w.body}</p>
+                  </div>
+                </li>
               )
             })}
-          </div>
-        </section>
+          </ul>
+        </SplitSection>
       ) : null}
 
-      {a.experience.length || a.tools.length ? (
-        <section className={cn(sectionGap, 'grid gap-12 lg:gap-16', a.experience.length && a.tools.length && 'lg:grid-cols-[1.25fr_1fr]')}>
-          {a.experience.length ? (
-            <div>
-              <SectionHead title={a.experienceTitle} />
-              <ul className="reveal-stagger">
-                {a.experience.map((e, i) => (
-                  <li key={i} className="grid gap-1 border-t border-border py-5 sm:grid-cols-[150px_1fr] sm:gap-6">
-                    <span className={monoMeta}>{e.period}</span>
-                    <span>
-                      <span className="block font-display text-xl leading-tight font-bold tracking-[-0.01em]">{e.role}</span>
-                      <span className="text-[15px] text-muted-foreground">{e.org}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          {a.tools.length ? (
-            <div>
-              <SectionHead title={a.toolsTitle} />
-              <div className="reveal-stagger flex flex-wrap gap-2">
-                {a.tools.map((t, i) => (
-                  <StaticChip key={i} className="transition-[background-color,translate] duration-[var(--duration-fast)] hover:-translate-y-0.5 hover:bg-muted">
-                    {t}
-                  </StaticChip>
-                ))}
-              </div>
-            </div>
-          ) : null}
-        </section>
+      {a.experience.length ? (
+        <SplitSection id="experience-title" title={a.experienceTitle} className={sectionGap}>
+          <ol className="reveal-stagger">
+            {a.experience.map((e, i) => (
+              <li key={i} className="border-t border-border py-7 last:border-b md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-baseline md:gap-x-8 md:py-8">
+                <div className="min-w-0">
+                  <h3 className="type-title">{e.role}</h3>
+                  <p className="mt-1.5 text-muted-foreground">{e.org}</p>
+                </div>
+                <p className={cn(monoMeta, 'mt-3 whitespace-nowrap md:mt-0')}>{e.period}</p>
+              </li>
+            ))}
+          </ol>
+        </SplitSection>
       ) : null}
+
+      {a.tools.length ? (
+        <SplitSection id="tools-title" title={a.toolsTitle} className={sectionGap}>
+          <ul className="reveal type-title flex flex-wrap gap-x-[0.7em] gap-y-1 leading-[1.4]">
+            {a.tools.map((t, i) => (
+              <li key={i} className="text-muted-foreground transition-colors duration-(--duration-fast) hover:text-foreground">
+                {t}
+              </li>
+            ))}
+          </ul>
+        </SplitSection>
+      ) : null}
+
+      <ContactBand />
     </Container>
   )
 }
