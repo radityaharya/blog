@@ -299,12 +299,24 @@ export interface SpotifyListening {
   since: number
 }
 
+export interface TokenCounts {
+  total: number
+  /** Input that was not read from cache. */
+  input: number
+  cached: number
+  /** Includes reasoning. */
+  output: number
+  reasoning: number
+}
+
 /** Tokens through the owner's AI proxy, all time. */
 export interface AiUsage {
-  total: number
+  totals: TokenCounts
+  activeDays: number
+  busiest: { day: string; tokens: number } | null
   /** First day with data, YYYY-MM-DD. */
   since: string | null
-  models: { name: string; tokens: number }[]
+  models: ({ name: string } & TokenCounts)[]
 }
 
 export interface AiUsageState {

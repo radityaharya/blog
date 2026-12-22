@@ -1,6 +1,6 @@
 // Server-only. Top models by tokens, read from the owner's cliproxy management API.
 // The management key controls the whole proxy, so it is stored encrypted and never returned to the browser.
-import type { AiUsage, AiUsageState } from '#/lib/types'
+import type { AiUsage, AiUsageState, TokenCounts } from '#/lib/types'
 import { CACHE_KEYS, cached } from './cache'
 import { env } from './env'
 
@@ -17,7 +17,19 @@ interface Stored {
 interface InsightRow {
   key: string
   tokens: number
+  output_tokens: number
+  reasoning_tokens: number
+  cache_read_tokens: number
 }
+
+/** Providers disagree on whether input_tokens includes cache reads, so new input is what the total leaves over. */
+const counts = (r: InsightRow): TokenCounts => ({
+  total: r.tokens,
+  input: Math.max(0, r.tokens - r.output_tokens - r.cache_read_tokens),
+  cached: r.cache_read_tokens,
+  output: r.output_tokens,
+  reasoning: r.reasoning_tokens,
+})
 
 async function cipherKey() {
   const secret = env.SESSION_SECRET ?? env.ADMIN_PASSWORD
@@ -89,22 +101,29 @@ async function fetchUsage(url: string, key: string): Promise<AiUsage> {
   if (!res.ok) throw new Error(`The proxy answered with ${res.status}.`)
   const body = (await res.json().catch(() => null)) as {
     available?: boolean
-    totals?: { tokens: number }
+    totals?: InsightRow
     by_model?: InsightRow[]
+    daily?: { day: string; tokens: number }[]
     first_seen?: string
   } | null
   if (!body?.available || !body.totals || !body.by_model) throw new Error('That proxy has no usage history to show.')
 
-  const models = new Map<string, number>()
+  const models = new Map<string, TokenCounts>()
   for (const row of body.by_model) {
     if (row.key === 'unknown' || row.tokens <= 0) continue
     const name = modelName(row.key)
-    models.set(name, (models.get(name) ?? 0) + row.tokens)
+    const add = counts(row)
+    const sum = models.get(name)
+    if (sum) for (const k of Object.keys(add) as (keyof TokenCounts)[]) sum[k] += add[k]
+    else models.set(name, add)
   }
+  const days = (body.daily ?? []).filter((d) => d.tokens > 0)
   return {
-    total: body.totals.tokens,
+    totals: counts(body.totals),
+    activeDays: days.length,
+    busiest: days.reduce<AiUsage['busiest']>((top, d) => (d.tokens > (top?.tokens ?? 0) ? { day: d.day, tokens: d.tokens } : top), null),
     since: body.first_seen ?? null,
-    models: [...models].map(([name, tokens]) => ({ name, tokens })).sort((a, b) => b.tokens - a.tokens).slice(0, 5),
+    models: [...models].map(([name, c]) => ({ name, ...c })).sort((a, b) => b.total - a.total).slice(0, 5),
   }
 }
 
