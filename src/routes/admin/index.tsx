@@ -1,270 +1,367 @@
-import { useSuspenseQuery } from '@tanstack/react-query'
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import {
-  ArrowUpRight,
-  BookOpen,
-  Eye,
-  FilePlus2,
-  FileText,
-  FolderGit2,
-  Heart,
-  Image as ImageIcon,
-  PencilLine,
-  Settings,
-  Sparkles,
-} from 'lucide-react'
-import { Badge } from '#/components/ui/badge'
+import { ArrowUpRight, BookOpen, ChevronRight, CircleCheck, FileText, FolderGit2, Image as ImageIcon, Mail, MessageSquare, PencilLine, Plus, type LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { AdminPage, Ago, EmptyState, PageHeader, Section, Status } from '#/components/admin/kit'
+import { VisitsChart } from '#/components/admin/visits-chart'
 import { buttonVariants } from '#/components/ui/button'
-import { adminDashboardQuery, adminPostsQuery } from '#/lib/queries'
-import { compact, timeAgo } from '#/lib/utils'
+import {
+  adminDashboardQuery,
+  adminInboxQuery,
+  adminIntegrationsQuery,
+  adminMailCountsQuery,
+  adminMailListQuery,
+  adminMcpQuery,
+  adminNotifyQuery,
+  adminPagesQuery,
+  adminPostsQuery,
+  adminVisitsQuery,
+  settingsQuery,
+} from '#/lib/queries'
+import { cn } from '#/lib/utils'
 
 export const Route = createFileRoute('/admin/')({
+  // Posts and stats are the page; the rest fills in its own card, so one failing source cannot take the dashboard down.
   loader: ({ context: { queryClient } }) =>
     Promise.all([
       queryClient.ensureQueryData(adminDashboardQuery()),
       queryClient.ensureQueryData(adminPostsQuery()),
+      queryClient.prefetchQuery(adminPagesQuery()),
+      queryClient.prefetchQuery(adminInboxQuery()),
+      queryClient.prefetchQuery(adminMailCountsQuery()),
+      queryClient.prefetchQuery(adminMailListQuery('inbox', '', 0)),
+      queryClient.prefetchQuery(adminVisitsQuery(7, false)),
+      queryClient.prefetchQuery(settingsQuery()),
+      queryClient.prefetchQuery(adminIntegrationsQuery()),
+      queryClient.prefetchQuery(adminNotifyQuery()),
+      queryClient.prefetchQuery(adminMcpQuery()),
     ]),
   head: () => ({ meta: [{ title: 'Dashboard · Admin' }] }),
   component: AdminDashboard,
 })
 
-const quickLinks = [
-  { to: '/admin/posts/new', label: 'Write a post', icon: FilePlus2 },
-  { to: '/admin/pages', label: 'Edit pages', icon: BookOpen },
-  { to: '/admin/projects', label: 'Curate projects', icon: FolderGit2 },
-  { to: '/admin/media', label: 'Media library', icon: ImageIcon },
-  { to: '/admin/settings', label: 'Site settings', icon: Settings },
-] as const
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+const rowClass = 'flex min-h-14 items-center gap-3 border-t border-border px-4 py-2.5 no-underline transition-colors hover:bg-muted/60 sm:px-5'
+const moreClass = 'tap inline-flex items-center gap-1 text-[13px] text-muted-foreground no-underline hover:text-foreground'
+
+interface Row {
+  key: string
+  icon: LucideIcon
+  title: string
+  detail: ReactNode
+  at?: number
+  link: (children: ReactNode, className: string) => ReactNode
+}
+
+function Rows({ rows }: { rows: Row[] }) {
+  return (
+    <ul>
+      {rows.map(({ key, icon: Icon, title, detail, at, link }) => (
+        <li key={key}>
+          {link(
+            <>
+              <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-foreground">{title}</span>
+                <span className="block truncate text-[13px] text-muted-foreground">{detail}</span>
+              </span>
+              {at ? <Ago ms={at} className="shrink-0 text-xs text-muted-foreground" /> : null}
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            </>,
+            rowClass,
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+const toMail = (t?: string) => (children: ReactNode, className: string) => (
+  <Link to="/admin/mail" search={{ f: 'inbox', t, q: '', s: 'new', o: 'all', p: 0 }} className={className}>
+    {children}
+  </Link>
+)
+const toReplies = (children: ReactNode, className: string) => (
+  <Link to="/admin/inbox" className={className}>
+    {children}
+  </Link>
+)
+const toPost = (id: string) => (children: ReactNode, className: string) => (
+  <Link to="/admin/posts/$id" params={{ id }} className={className}>
+    {children}
+  </Link>
+)
 
 function AdminDashboard() {
   const { data: stats } = useSuspenseQuery(adminDashboardQuery())
   const { data: posts } = useSuspenseQuery(adminPostsQuery())
-  const postBySlug = new Map(posts.map((p) => [p.slug, p]))
-  const drafts = posts
-    .filter((p) => p.status === 'draft')
-    .sort((a, b) => b.updatedAt - a.updatedAt)
-    .slice(0, 4)
+  const { data: pages } = useQuery(adminPagesQuery())
+  const { data: replies } = useQuery(adminInboxQuery())
+  const { data: counts } = useQuery(adminMailCountsQuery())
+  const { data: mail } = useQuery(adminMailListQuery('inbox', '', 0))
 
-  const tiles = [
-    {
-      label: 'Published',
-      value: stats.posts.published,
-      note: 'live on the site',
-      bg: 'bg-green',
-      icon: FileText,
-    },
-    {
-      label: 'Drafts',
-      value: stats.posts.draft,
-      note: 'waiting to ship',
-      bg: 'bg-brand',
-      icon: PencilLine,
-    },
-    {
-      label: 'Views',
-      value: compact(stats.views),
-      title: stats.views.toLocaleString('en'),
-      note: 'all-time reads',
-      bg: 'bg-cyan',
-      icon: Eye,
-    },
-    {
-      label: 'Likes',
-      value: compact(stats.likes),
-      title: stats.likes.toLocaleString('en'),
-      note: 'reader hearts',
-      bg: 'bg-pink',
-      icon: Heart,
-    },
-    {
-      label: 'Media',
-      value: stats.media,
-      note: 'files in R2',
-      bg: 'bg-violet',
-      icon: ImageIcon,
-    },
+  const newReplies = replies?.filter((r) => !r.read) ?? []
+  const unreadMail = counts?.unread.inbox ?? 0
+  const firstUnread = mail?.rows.find((r) => r.unread)
+  const drafts = posts.filter((p) => p.status === 'draft').sort((a, b) => b.updatedAt - a.updatedAt)
+
+  const attention: Row[] = []
+  if (unreadMail)
+    attention.push({
+      key: 'mail',
+      icon: Mail,
+      title: plural(unreadMail, 'unread email'),
+      detail: firstUnread ? `${firstUnread.fromName || firstUnread.fromAddr}: ${firstUnread.subject || '(no subject)'}` : 'In your inbox',
+      at: firstUnread?.createdAt,
+      link: toMail(),
+    })
+  if (newReplies[0])
+    attention.push({
+      key: 'replies',
+      icon: MessageSquare,
+      title: plural(newReplies.length, 'new form reply', 'new form replies'),
+      detail: `${newReplies[0].name || newReplies[0].email || 'Someone'}: ${newReplies[0].message ?? ''}`,
+      at: newReplies[0].createdAt,
+      link: toReplies,
+    })
+  for (const p of drafts.slice(0, 3))
+    attention.push({ key: p.id, icon: PencilLine, title: p.title || 'Untitled post', detail: 'Draft post', at: p.updatedAt, link: toPost(p.id) })
+
+  // Everything with a date, newest first. Items already listed above are left out.
+  const activity: Row[] = [
+    ...posts
+      .filter((p) => p.status === 'published')
+      .map((p) => ({ key: `p-${p.id}`, icon: FileText, title: p.title, detail: 'Post edited', at: p.updatedAt, link: toPost(p.id) })),
+    ...(pages ?? []).map((p) => ({
+      key: `g-${p.slug}`,
+      icon: BookOpen,
+      title: p.title,
+      detail: 'Page edited',
+      at: p.updatedAt,
+      link: (children: ReactNode, className: string) => (
+        <Link to="/admin/pages/$slug" params={{ slug: p.slug }} className={className}>
+          {children}
+        </Link>
+      ),
+    })),
+    ...(replies ?? [])
+      .filter((r) => r.read)
+      .map((r) => ({ key: `r-${r.id}`, icon: MessageSquare, title: r.name || r.email || 'Someone', detail: 'Sent a form reply', at: r.createdAt, link: toReplies })),
+    ...(mail?.rows ?? [])
+      .filter((m) => !m.unread)
+      .map((m) => ({
+        key: `m-${m.threadId}`,
+        icon: Mail,
+        title: m.subject || '(no subject)',
+        detail: m.direction === 'in' ? `Email from ${m.fromName || m.fromAddr}` : `Email to ${m.to[0] ?? ''}`,
+        at: m.createdAt,
+        link: toMail(m.threadId),
+      })),
   ]
+    .sort((a, b) => b.at - a.at)
+    .slice(0, 6)
+
+  const postBySlug = new Map(posts.map((p) => [p.slug, p]))
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-xs font-semibold text-accent-text">Hello again</p>
-          <h1 className="mt-1 font-display text-3xl leading-none sm:text-4xl">Dashboard</h1>
-          <p className="mt-3 max-w-md text-sm text-text-2">
-            Everything on your site at a glance. Jump back into writing or tidy things up.
-          </p>
-        </div>
-        </div>
-
-      <section aria-label="Site stats" className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        {tiles.map((tile) => {
-          const Icon = tile.icon
-          return (
-            <div key={tile.label} title={tile.title} className={`tile ${tile.bg} flex flex-col gap-2 rounded-lg p-4 text-[#16140f]`}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold opacity-80">{tile.label}</span>
-                <Icon className="size-4 shrink-0 opacity-70" aria-hidden="true" />
-              </div>
-              <span className="font-mono text-3xl leading-none font-semibold">{tile.value}</span>
-              <span className="text-xs font-semibold opacity-70">{tile.note}</span>
-            </div>
-          )
-        })}
-      </section>
-
-      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-        <section className="overflow-hidden rounded-lg border border-border bg-surface ">
-          <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-2 px-4 py-3">
-            <div>
-              <h2 className="text-base font-semibold leading-tight">Top posts</h2>
-              <p className="text-xs font-semibold text-text-3">Ranked by views</p>
-            </div>
-            <Link
-              to="/admin/posts"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-text-2 no-underline hover:text-text hover:underline"
-            >
-              All posts
-              <ArrowUpRight className="size-3.5" aria-hidden="true" />
+    <AdminPage>
+      <PageHeader
+        title="Dashboard"
+        description="What needs you, and how the site is doing."
+        actions={
+          <>
+            <Link to="/admin/posts/new" className={buttonVariants({ variant: 'primary' })}>
+              <Plus /> New post
             </Link>
-          </div>
-          {stats.topPosts.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-              <p className="text-sm font-semibold text-text-2">No published posts yet.</p>
-              <Link to="/admin/posts/new" className={buttonVariants({ variant: 'primary', size: 'sm' })}>
-                <FilePlus2 />
-                Start a post
-              </Link>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full table-fixed border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-border bg-surface text-left font-mono text-[11px] font-semibold text-text-3">
-                    <th scope="col" className="w-10 px-4 py-2 font-semibold">#</th>
-                    <th scope="col" className="px-2 py-2 font-semibold">Post</th>
-                    <th scope="col" className="w-20 px-2 py-2 text-right font-semibold">
-                      <span className="inline-flex items-center gap-1">
-                        <Eye className="size-3" aria-hidden="true" /> Views
-                      </span>
-                    </th>
-                    <th scope="col" className="w-20 px-4 py-2 text-right font-semibold">
-                      <span className="inline-flex items-center gap-1">
-                        <Heart className="size-3" aria-hidden="true" /> Likes
-                      </span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {stats.topPosts.map((row, i) => {
-                    const post = postBySlug.get(row.slug)
-                    return (
-                      <tr key={row.slug} className="border-b border-border last:border-b-0 hover:bg-surface-2">
-                        <td className="px-4 py-3 font-mono text-xs font-semibold text-text-3">{i + 1}</td>
-                        <td className="px-2 py-3">
-                          {post ? (
-                            <Link
-                              to="/admin/posts/$id"
-                              params={{ id: post.id }}
-                              className="block truncate font-semibold text-text no-underline hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-2"
-                              title={row.title}
-                            >
-                              {row.title}
-                            </Link>
-                          ) : (
-                            <span className="block truncate font-semibold" title={row.title}>
-                              {row.title}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-2 py-3 text-right font-mono text-xs font-semibold">
-                          {row.views.toLocaleString('en')}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono text-xs font-semibold">
-                          {row.likes.toLocaleString('en')}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+            <a href="/" target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'default' })}>
+              View site <ArrowUpRight />
+            </a>
+          </>
+        }
+      />
 
-        <div className="flex flex-col gap-6">
-          <section className="overflow-hidden rounded-lg border border-border bg-surface ">
-            <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-2 px-4 py-3">
-              <h2 className="text-base font-semibold leading-tight">Recent drafts</h2>
-              <Badge tone="yellow">{stats.posts.draft}</Badge>
-            </div>
-            {drafts.length === 0 ? (
-              <div className="flex items-center gap-3 px-4 py-5">
-                <div>
-                  <p className="text-sm font-semibold">Nothing in the drawer</p>
-                  <p className="text-xs text-text-2">All caught up — start a draft when inspiration hits.</p>
-                </div>
-              </div>
+      <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-5">
+        <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+          <Section
+            title="Needs attention"
+            id="attention"
+            flush
+            action={
+              drafts.length > 3 ? (
+                <Link to="/admin/posts" className={moreClass}>
+                  All {drafts.length} drafts
+                </Link>
+              ) : null
+            }
+          >
+            {attention.length ? (
+              <Rows rows={attention} />
             ) : (
-              <ul className="divide-y-2 divide-border">
-                {drafts.map((post) => (
-                  <li key={post.id}>
-                    <Link
-                      to="/admin/posts/$id"
-                      params={{ id: post.id }}
-                      className="flex items-center justify-between gap-3 px-4 py-3 no-underline transition-colors hover:bg-surface-2"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-text">{post.title}</span>
-                        <span className="mt-0.5 block font-mono text-[11px] font-semibold text-text-3">
-                          Edited {timeAgo(post.updatedAt)}
-                        </span>
-                      </span>
-                      <PencilLine className="size-4 shrink-0 text-text-3" aria-hidden="true" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <EmptyState icon={CircleCheck} title="All caught up" className="border-t border-border py-10">
+                No unread mail, no new replies and no drafts.
+              </EmptyState>
             )}
-          </section>
+          </Section>
+          <VisitsCard />
+          <Section title="Recent activity" id="activity" flush>
+            {activity.length ? <Rows rows={activity} /> : <p className="border-t border-border px-5 py-8 text-center text-sm text-muted-foreground">Nothing yet.</p>}
+          </Section>
+        </div>
 
-          <section className="rounded-lg border border-border bg-surface p-4 ">
-            <h2 className="flex items-center gap-1.5 text-base font-semibold leading-tight">
-              <Sparkles className="size-4 text-accent-text" aria-hidden="true" />
-              Quick links
-            </h2>
-            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {quickLinks.map((l) => {
-                const Icon = l.icon
-                return (
-                  <a
-                    key={l.to}
-                    href={l.to}
-                    className="pressable flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2.5 text-sm font-semibold text-text no-underline  hover:bg-muted"
-                  >
-                    <Icon className="size-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{l.label}</span>
-                  </a>
-                )
-              })}
-              <a
-                href="/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="pressable flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2.5 text-sm font-semibold text-text no-underline  hover:bg-muted"
-              >
-                <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
-                <span className="truncate">View site</span>
-              </a>
-            </div>
-            <p className="mt-4 border-t border-border pt-3 font-mono text-[11px] font-semibold text-text-3">
-              Shortcuts: <span className="text-text-2">g d</span> dashboard ·{' '}
-              <span className="text-text-2">g p</span> posts · <span className="text-text-2">g m</span> media ·{' '}
-              <span className="text-text-2">n</span> new post · <span className="text-text-2">⌘K</span> jump
-            </p>
-          </section>
+        <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+          <SiteStatus />
+          <Section title="Content" id="content" flush>
+            <dl className="grid grid-cols-2 border-t border-border [&>*:nth-child(-n+4)]:border-b [&>*:nth-child(odd)]:border-r">
+              <Stat label="Published posts" value={stats.posts.published} icon={FileText} />
+              <Stat label="Projects" value={stats.projects} icon={FolderGit2} />
+              <Stat label="Pages" value={stats.pages} icon={BookOpen} />
+              <Stat label="Media files" value={stats.media} icon={ImageIcon} />
+              <Stat label="Post views" value={stats.views} />
+              <Stat label="Post likes" value={stats.likes} />
+            </dl>
+          </Section>
+          <Section
+            title="Top posts"
+            id="top-posts"
+            description="By all-time views"
+            flush
+            action={
+              <Link to="/admin/posts" className={moreClass}>
+                All posts
+              </Link>
+            }
+          >
+            {stats.topPosts.length ? (
+              <ol>
+                {stats.topPosts.slice(0, 5).map((row) => {
+                  const post = postBySlug.get(row.slug)
+                  const body = (
+                    <>
+                      <span className="min-w-0 flex-1 truncate text-foreground">{row.title}</span>
+                      <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                        {row.views.toLocaleString('en')}
+                        <span className="sr-only"> views</span>
+                      </span>
+                    </>
+                  )
+                  const className = 'flex min-h-11 items-center gap-3 border-t border-border px-4 py-2 text-sm no-underline sm:px-5'
+                  return (
+                    <li key={row.slug}>
+                      {post ? (
+                        <Link to="/admin/posts/$id" params={{ id: post.id }} className={cn(className, 'transition-colors hover:bg-muted/60')}>
+                          {body}
+                        </Link>
+                      ) : (
+                        <div className={className}>{body}</div>
+                      )}
+                    </li>
+                  )
+                })}
+              </ol>
+            ) : (
+              <p className="border-t border-border px-5 py-8 text-center text-sm text-muted-foreground">No published posts yet.</p>
+            )}
+          </Section>
         </div>
       </div>
+    </AdminPage>
+  )
+}
+
+function Stat({ label, value, icon: Icon }: { label: string; value: number; icon?: LucideIcon }) {
+  return (
+    <div className="flex flex-col-reverse border-border px-4 py-3 sm:px-5">
+      <dt className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+        {Icon ? <Icon className="size-3.5" aria-hidden /> : null}
+        {label}
+      </dt>
+      <dd className="type-sub text-xl">{value.toLocaleString('en')}</dd>
     </div>
+  )
+}
+
+function VisitsCard() {
+  const { data } = useQuery(adminVisitsQuery(7, false))
+  const { data: settings } = useQuery(settingsQuery())
+  if (!data) return null
+  return (
+    <Section
+      title="Visitors"
+      id="visits"
+      description={
+        settings && !settings.trackingEnabled
+          ? 'Tracking is off, so nothing new is recorded.'
+          : `${plural(data.views, 'page view')} from ${plural(data.visitors, 'visitor')} in the last 7 days`
+      }
+      action={
+        <Link to="/admin/visitors" className={moreClass}>
+          Details
+        </Link>
+      }
+    >
+      <VisitsChart series={data.series} />
+    </Section>
+  )
+}
+
+function SiteStatus() {
+  const { data: settings } = useQuery(settingsQuery())
+  const { data: integrations } = useQuery(adminIntegrationsQuery())
+  const { data: notify } = useQuery(adminNotifyQuery())
+  const { data: mcp } = useQuery(adminMcpQuery())
+
+  const settingsLink = (hash: string) => (children: ReactNode, className: string) => (
+    <Link to="/admin/settings" hash={hash} search={{ connected: undefined, connect_error: undefined }} className={className}>
+      {children}
+    </Link>
+  )
+  const onOff = (on: boolean) => <Status tone={on ? 'on' : 'off'}>{on ? 'On' : 'Off'}</Status>
+  const rows: { label: string; status: ReactNode; link: (children: ReactNode, className: string) => ReactNode }[] = []
+  if (settings)
+    rows.push(
+      { label: 'Blog', status: onOff(settings.blogEnabled), link: settingsLink('features') },
+      { label: 'Visitor tracking', status: onOff(settings.trackingEnabled), link: settingsLink('features') },
+      { label: 'Live cursors', status: onOff(settings.cursorsEnabled), link: settingsLink('features') },
+    )
+  if (integrations) {
+    const { github, spotify } = integrations
+    const accounts = github.accounts.length
+    rows.push(
+      {
+        label: 'GitHub',
+        status: accounts ? <Status tone="on">{plural(accounts, 'account')}</Status> : github.usingEnvToken ? <Status tone="on">Token</Status> : <Status tone="off">Not connected</Status>,
+        link: settingsLink('integrations'),
+      },
+      { label: 'Spotify', status: spotify.account ? <Status tone="on">Connected</Status> : <Status tone="off">Not connected</Status>, link: settingsLink('integrations') },
+    )
+  }
+  if (notify) rows.push({ label: 'Reply emails', status: onOff(notify.enabled), link: toReplies })
+  if (mcp)
+    rows.push({
+      label: 'MCP clients',
+      status: <Status tone={mcp.clients.length ? 'on' : 'off'}>{mcp.clients.length || 'None'}</Status>,
+      link: (children, className) => (
+        <Link to="/admin/mcp" className={className}>
+          {children}
+        </Link>
+      ),
+    })
+  if (!rows.length) return null
+  return (
+    <Section title="Site status" id="status" flush>
+      <ul className="pb-2">
+        {rows.map((r) => (
+          <li key={r.label}>
+            {r.link(
+              <>
+                <span className="min-w-0 flex-1 truncate">{r.label}</span>
+                {r.status}
+              </>,
+              'flex min-h-9 items-center gap-3 px-4 text-sm text-foreground no-underline transition-colors hover:bg-muted/60 touch:min-h-11 sm:px-5',
+            )}
+          </li>
+        ))}
+      </ul>
+    </Section>
   )
 }
