@@ -75,13 +75,13 @@ export function CommandPaletteTrigger({ className }: { className?: string }) {
       aria-keyshortcuts="Meta+K Control+K"
       title="Command palette (⌘K)"
       className={cn(
-        'pressable hidden h-8 shrink-0 cursor-pointer items-center gap-2 rounded-sm px-2.5 text-[12.5px] font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--input)] hover:bg-muted hover:text-foreground sm:inline-flex',
+        'pressable hidden h-9 shrink-0 cursor-pointer items-center gap-2 rounded-sm px-2.5 text-[12.5px] font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--input)] hover:bg-muted hover:text-foreground active:scale-[0.97] md:inline-flex',
         className,
       )}
     >
       <Search className="size-3.5" aria-hidden />
       <span className="hidden lg:inline">Search</span>
-      <kbd className="inline-flex h-5 items-center rounded-xs bg-muted px-1.5 font-mono text-[10px] leading-none font-medium text-muted-foreground">
+      <kbd className="inline-flex h-5 items-center rounded-xs bg-muted px-1.5 font-mono text-[11px] leading-none font-medium text-muted-foreground">
         ⌘K
       </kbd>
     </button>
@@ -300,7 +300,7 @@ export function CommandPalette() {
       {
         id: 'page-projects',
         group: 'Pages',
-        label: 'Projects',
+        label: 'Work',
         hint: '/projects',
         keywords: 'work side projects portfolio github',
         icon: FolderGit2,
@@ -536,8 +536,8 @@ export function CommandPalette() {
               setActive(0)
             }}
             onKeyDown={handleKeyDown}
-            placeholder="Search pages, posts, projects…"
-            aria-label="Search pages, posts, projects and actions"
+            placeholder={blogEnabled ? 'Search pages, posts, projects…' : 'Search pages and projects…'}
+            aria-label="Search the site"
             role="combobox"
             aria-expanded="true"
             aria-controls="cmdk-results"

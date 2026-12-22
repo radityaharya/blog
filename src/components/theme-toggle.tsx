@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react'
 import { Button } from './ui/button'
 
 type Mode = 'light' | 'dark' | 'system'
-const ORDER: Mode[] = ['system', 'light', 'dark']
 const ICON = { light: Sun, dark: Moon, system: Monitor }
 
 function apply(mode: Mode) {
@@ -13,7 +12,14 @@ function apply(mode: Mode) {
   el.dataset.themeMode = mode
 }
 
-export function ThemeToggle() {
+/** From "system", go to the opposite of what is showing, then the other one, then back to system. */
+function nextMode(mode: Mode): Mode {
+  const system: Mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  const opposite: Mode = system === 'dark' ? 'light' : 'dark'
+  return mode === 'system' ? opposite : mode === opposite ? system : 'system'
+}
+
+export function ThemeToggle({ className }: { className?: string }) {
   const [mode, setMode] = useState<Mode>('system')
 
   useEffect(() => {
@@ -28,13 +34,16 @@ export function ThemeToggle() {
   return (
     <Button
       size="icon"
+      className={className}
       aria-label={`Theme: ${mode}`}
       title={`Theme: ${mode}`}
       onClick={() => {
-        const next = ORDER[(ORDER.indexOf(mode) + 1) % ORDER.length]!
+        const next = nextMode(mode)
         localStorage.setItem('theme', next)
         const run = () => apply(next)
-        document.startViewTransition ? document.startViewTransition(run) : run()
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+        if (still || !('startViewTransition' in document)) run()
+        else document.startViewTransition(run)
         setMode(next)
       }}
     >

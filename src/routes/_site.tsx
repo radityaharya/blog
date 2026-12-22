@@ -1,16 +1,16 @@
 import { Link, Outlet, createFileRoute } from '@tanstack/react-router'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
-import { Menu, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { navPagesQuery, nowPlayingQuery, settingsQuery } from '#/lib/queries'
 import { ThemeToggle } from '#/components/theme-toggle'
 import { CommandPalette, CommandPaletteTrigger } from '#/components/site/command-palette'
-import { Container, Monogram } from '#/components/site/layout'
+import { Arrow, Container, Monogram } from '#/components/site/layout'
+import { Equalizer } from '#/components/site/now-playing'
 import { NavProgress } from '#/components/site/nav-progress'
 import { Cursors } from '#/components/site/cursors'
 import { Beacon } from '#/components/site/beacon'
 import { Field, RevealController } from '#/components/site/ambient'
-import { Button, buttonVariants } from '#/components/ui/button'
+import { buttonVariants } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 
 export const Route = createFileRoute('/_site')({
@@ -20,12 +20,35 @@ export const Route = createFileRoute('/_site')({
 })
 
 const navLink =
-  'rounded-xs text-sm font-medium text-muted-foreground no-underline transition-colors duration-[var(--duration-fast)] hover:text-foreground aria-[current=page]:text-foreground'
+  'inline-flex h-9 items-center rounded-full px-3.5 text-sm font-medium text-muted-foreground no-underline transition-colors duration-(--duration-fast) hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-foreground'
+
+/** Two lines that cross into a close icon. */
+function MenuIcon({ open }: { open: boolean }) {
+  const line = 'absolute left-0 h-[1.75px] w-5 rounded-full bg-current transition-transform duration-(--duration-base) ease-(--ease-out)'
+  return (
+    <span aria-hidden className="relative block h-5 w-5">
+      <span className={cn(line, 'top-[6px]', open && 'translate-y-[3px] rotate-45')} />
+      <span className={cn(line, 'top-[12px]', open && '-translate-y-[3px] -rotate-45')} />
+    </span>
+  )
+}
 
 function SiteLayout() {
   const { data: pages } = useSuspenseQuery(navPagesQuery())
   const { data: s } = useSuspenseQuery(settingsQuery())
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    const wide = window.matchMedia('(min-width: 768px)')
+    const close = () => setOpen(false)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
+    window.addEventListener('keydown', onKey)
+    wide.addEventListener('change', close)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      wide.removeEventListener('change', close)
+    }
+  }, [open])
   const links = [
     { to: '/projects', label: 'Work' },
     ...(s.blogEnabled ? [{ to: '/blog', label: 'Writing' }] : []),
@@ -48,101 +71,147 @@ function SiteLayout() {
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
-        <Container className="flex h-16 items-center gap-6">
-          <Link to="/" aria-label={`${s.name}, home`} className="flex items-center gap-2.5 text-foreground no-underline">
-            <Monogram size={30} />
-            <b className="font-display text-[17px] font-bold tracking-[-0.02em]">{s.name}</b>
+      <header className="site-header sticky top-0 z-30 bg-background">
+        <Container className="flex h-16 items-center gap-2">
+          <Link
+            to="/"
+            aria-label={`${s.name}, home`}
+            className="group flex min-h-11 min-w-0 items-center gap-2.5 text-foreground no-underline"
+            onClick={() => setOpen(false)}
+          >
+            <Monogram size={30} className="transition-transform duration-(--duration-base) ease-(--ease-out) group-hover:scale-105 group-active:scale-95" />
+            <b className="truncate font-display text-[17px] font-bold tracking-[-0.02em]">{s.name}</b>
           </Link>
           <span className="flex-1" />
-          <nav aria-label="Main" className="hidden items-center gap-6 md:flex">
+          <nav aria-label="Main" className="mr-2 hidden items-center gap-0.5 md:flex">
             {links.map((l) => (
               <Link key={l.to} to={l.to} className={navLink}>
                 {l.label}
               </Link>
             ))}
           </nav>
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <CommandPaletteTrigger />
-            <ThemeToggle />
-            <Link to="/contact" className={buttonVariants({ variant: 'ink', size: 'sm', className: 'hidden sm:inline-flex' })}>
+            <ThemeToggle className="size-11 rounded-full shadow-none md:size-9 md:rounded-sm md:shadow-[inset_0_0_0_1px_var(--input)]" />
+            <Link to="/contact" className={buttonVariants({ variant: 'ink', size: 'md', className: 'hidden md:inline-flex' })}>
               Contact
             </Link>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden"
+            <button
+              type="button"
+              className="pressable -mr-2.5 grid size-11 cursor-pointer place-items-center rounded-full hover:bg-muted active:scale-[0.94] md:hidden"
               aria-label={open ? 'Close menu' : 'Menu'}
               aria-expanded={open}
+              aria-controls="site-menu"
               onClick={() => setOpen(!open)}
             >
-              {open ? <X /> : <Menu />}
-            </Button>
+              <MenuIcon open={open} />
+            </button>
           </div>
         </Container>
-        <nav
-          aria-label="Main, small screens"
-          className={cn('border-t border-border bg-background px-5 py-3 md:hidden', open ? 'flex flex-col gap-1' : 'hidden')}
-        >
-          {[...links, { to: '/contact', label: 'Contact' }].map((l) => (
-            <Link
-              key={l.to}
-              to={l.to}
-              className="rounded-md px-2 py-2.5 text-[15px] font-medium text-muted-foreground no-underline aria-[current=page]:text-foreground"
-              onClick={() => setOpen(false)}
-            >
-              {l.label}
-            </Link>
-          ))}
-        </nav>
+        {open ? (
+          <nav
+            id="site-menu"
+            data-menu="open"
+            aria-label="Main, small screens"
+            className="absolute inset-x-0 top-full flex h-[calc(100dvh-4rem)] flex-col overflow-y-auto overscroll-contain bg-background px-5 pt-4 pb-8 md:hidden"
+          >
+            <ul className="seq">
+              {links.map((l) => (
+                <li key={l.to} className="border-b border-border">
+                  <Link
+                    to={l.to}
+                    className="type-section flex min-h-[4.5rem] items-center justify-between gap-4 text-foreground no-underline active:text-muted-foreground"
+                    onClick={() => setOpen(false)}
+                  >
+                    <span className="min-w-0 truncate py-2">{l.label}</span>
+                    <Arrow className="size-5 text-muted-foreground" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="rise mt-auto pt-10 [--d:180ms]">
+              <Link to="/contact" className={buttonVariants({ variant: 'ink', size: 'xl', className: 'w-full' })} onClick={() => setOpen(false)}>
+                Contact
+              </Link>
+            </div>
+          </nav>
+        ) : null}
       </header>
 
-      <main id="main" tabIndex={-1} className="flex-1 pb-24 outline-hidden md:pb-24">
+      <main id="main" tabIndex={-1} className="flex-1 pb-20 outline-hidden md:pb-28">
         <Outlet />
       </main>
 
-      <SiteFooter />
+      <SiteFooter links={links} />
       <CommandPalette />
     </div>
   )
 }
 
-function SiteFooter() {
+function SiteFooter({ links }: { links: { to: string; label: string }[] }) {
   const { data: s } = useSuspenseQuery(settingsQuery())
   const { data: track } = useQuery(nowPlayingQuery())
-  const link = 'text-muted-foreground no-underline transition-colors hover:text-foreground'
+  const link = 'group tap text-muted-foreground no-underline transition-colors duration-(--duration-fast) hover:text-foreground'
   return (
-    <footer className="border-t border-border">
-      <Container className="flex flex-col gap-4 py-10 text-sm md:flex-row md:items-center md:gap-6">
-        <div className="flex items-center gap-4">
-          <Monogram />
-          <span className="text-muted-foreground">
+    <footer className="border-t border-border bg-background">
+      <Container className="py-10 text-[15px] md:py-14">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-12">
+          <div className="col-span-2 min-w-0 md:col-span-6">
+            <Link to="/" aria-label={`${s.name}, home`} className="inline-flex min-h-11 items-center gap-3 text-foreground no-underline">
+              <Monogram size={30} />
+              <span className="type-sub">{s.name}</span>
+            </Link>
+            <p className="mt-1 text-muted-foreground">{s.tagline}</p>
+          </div>
+          <nav aria-label="Footer" className="md:col-span-3">
+            <ul className="md:space-y-2.5">
+              {[...links, { to: '/contact', label: 'Contact' }].map((l) => (
+                <li key={l.to}>
+                  <Link to={l.to} className={link}>
+                    <span className="link-line before:opacity-0">{l.label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <ul className="md:col-span-3 md:space-y-2.5">
+            {s.socials.map((l) => (
+              <li key={l.href}>
+                <a href={l.href} target="_blank" rel="noopener noreferrer me" className={link}>
+                  <span className="link-line before:opacity-0">{l.label}</span>
+                </a>
+              </li>
+            ))}
+            {s.blogEnabled ? (
+              <li>
+                <a href="/rss.xml" className={link}>
+                  <span className="link-line before:opacity-0">RSS</span>
+                </a>
+              </li>
+            ) : null}
+          </ul>
+        </div>
+        <div className="mt-10 flex flex-col gap-1 text-sm text-muted-foreground md:mt-14 md:min-h-6 md:flex-row md:items-center md:justify-between md:gap-8">
+          {/* Always present, so the line below never moves when the track arrives. */}
+          <div className="flex min-h-11 min-w-0 items-center md:order-2 md:min-h-0">
+            {track ? (
+              <a
+                href={track.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-11 min-w-0 items-center gap-2.5 no-underline transition-colors duration-(--duration-fast) hover:text-foreground md:min-h-0"
+              >
+                {track.isPlaying ? <Equalizer className="shrink-0 text-brand-text" /> : null}
+                <span className="min-w-0 truncate">
+                  {track.isPlaying ? 'Listening to' : 'Last played'} <span className="font-medium text-foreground">{track.title}</span> by {track.artist}
+                </span>
+              </a>
+            ) : null}
+          </div>
+          <span className="shrink-0">
             © {new Date().getFullYear()} {s.name}
           </span>
         </div>
-        <span className="hidden flex-1 md:block" />
-        {track ? (
-          <a href={track.url} target="_blank" rel="noopener noreferrer" className={cn(link, 'max-w-full truncate')}>
-            {track.isPlaying ? 'Listening to' : 'Last played'}{' '}
-            <span className="font-medium text-foreground">{track.title}</span> · {track.artist}
-          </a>
-        ) : null}
-        <ul className="flex flex-wrap gap-x-6 gap-y-2">
-          {s.socials.map((l) => (
-            <li key={l.href}>
-              <a href={l.href} target="_blank" rel="noopener noreferrer me" className={link}>
-                {l.label}
-              </a>
-            </li>
-          ))}
-          {s.blogEnabled ? (
-            <li>
-              <a href="/rss.xml" className={link}>
-                RSS
-              </a>
-            </li>
-          ) : null}
-        </ul>
       </Container>
     </footer>
   )
