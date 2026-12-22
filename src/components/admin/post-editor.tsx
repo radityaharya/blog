@@ -1,26 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useBlocker } from '@tanstack/react-router'
 import {
-  Check,
-  CircleAlert,
   ExternalLink,
   History,
   ImagePlus,
-  Loader2,
+  MoreHorizontal,
   RotateCcw,
   Save,
-  Send,
-  SlidersHorizontal,
-  Trash2,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { adminSavePost } from '#/server/fns/posts'
-import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
-import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogFooter } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '#/components/ui/menu'
 import { SelectContent, SelectItem, SelectRoot, SelectTrigger, SelectValue } from '#/components/ui/select'
-import { Switch } from '#/components/ui/switch'
 import { Textarea } from '#/components/ui/textarea'
 import { useToast } from '#/components/ui/toast'
 import {
@@ -30,8 +23,9 @@ import {
   qk,
 } from '#/lib/queries'
 import type { PostEditable, PostStatus } from '#/lib/types'
-import { cn, formatDate, timeAgo } from '#/lib/utils'
-import { ConfirmDialog } from './confirm-dialog'
+import { cn } from '#/lib/utils'
+import { AffixInput, EditorBar, SearchPreview, TitleField } from './editor-parts'
+import { AdminPage, Ago, EmptyState, FormField, LeaveGuard, LocalTime, Section, Status, ToggleRow } from './kit'
 import { MarkdownEditor } from './markdown-editor'
 import { MediaPickerDialog } from './media-picker'
 import { TagInput } from './tag-input'
@@ -68,14 +62,6 @@ function toFormState(p: PostEditable): PostFormState {
 }
 
 const snap = (f: PostFormState) => JSON.stringify(f)
-
-function savedAgo(ms: number) {
-  const diff = Math.max(0, Date.now() - ms)
-  const sec = Math.floor(diff / 1000)
-  if (sec < 5) return 'just now'
-  if (sec < 60) return `${sec}s ago`
-  return timeAgo(ms)
-}
 
 interface Backup {
   savedAt: number
@@ -124,18 +110,6 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
   const dirty = snap(form) !== baseline
   const dirtyRef = useRef(dirty)
   dirtyRef.current = dirty
-
-  useEffect(() => {
-    const resize = () => {
-      const el = titleRef.current
-      if (!el) return
-      el.style.height = 'auto'
-      el.style.height = `${el.scrollHeight}px`
-    }
-    resize()
-    window.addEventListener('resize', resize)
-    return () => window.removeEventListener('resize', resize)
-  }, [form.title])
 
   const [, setTick] = useState(0)
   useEffect(() => {
@@ -329,12 +303,6 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  const blocker = useBlocker({
-    shouldBlockFn: () => dirtyRef.current,
-    enableBeforeUnload: () => dirtyRef.current,
-    withResolver: true,
-  })
-
   function setField<K extends keyof PostFormState>(key: K, value: PostFormState[K]) {
     setForm((prev) => {
       const next = { ...prev, [key]: value }
@@ -379,7 +347,7 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
     setSlugTouched(backupAvailable.slugTouched)
     slugTouchedRef.current = backupAvailable.slugTouched
     setBackupAvailable(null)
-    toast.info('Local backup restored', 'Review it and save to keep these changes.')
+    toast.info('Edits restored', 'Check them, then save to keep them.')
   }
 
   function discardBackup() {
@@ -408,7 +376,7 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
     if (!revision) return
     setForm((prev) => ({ ...prev, title: revision.title, body: revision.body }))
     setRevisionsOpen(false)
-    toast.info('Revision restored into the editor', 'Review the changes and save to keep them.')
+    toast.info('Earlier version restored', 'Check it, then save to keep it.')
   }
 
   const previewSlug = slugifyClient(form.slug.trim() || form.title.trim()) || initial.slug
@@ -420,376 +388,173 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
     form.seoDescription.trim() ||
     form.excerpt.trim() || 'Write a short description so readers know what this post is about.'
   const saving = saveState === 'saving'
+  const live = form.status === 'published'
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={form.status === 'published' ? 'green' : 'yellow'}>
-              {form.status === 'published' ? 'Published' : 'Draft'}
-            </Badge>
-            <span
-              aria-live="polite"
-              className={cn( 'inline-flex items-center gap-1.5 font-mono text-xs font-semibold',
-                saveState === 'error'
-                  ? 'text-danger'
-                  : dirty
-                    ? 'text-accent-text'
-                    : 'text-text-3',
-              )}
-            >
-              {saving ? (
-                <>
-                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                  Saving…
-                </>
-              ) : saveState === 'error' ? (
-                <>
-                  <CircleAlert className="size-3.5" aria-hidden="true" />
-                  Save failed
-                </>
-              ) : dirty ? (
-                <>
-                  <CircleAlert className="size-3.5" aria-hidden="true" />
-                  Unsaved changes
-                </>
-              ) : (
-                <>
-                  <Check className="size-3.5" aria-hidden="true" />
-                  {hasSaved ? `Saved ${savedAgo(lastSavedAt)}` : `Last updated ${timeAgo(lastSavedAt)}`}
-                </>
-              )}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="default" size="sm" onClick={() => setRevisionsOpen(true)}>
-            <History />
-            Revisions
+    <AdminPage wide>
+      <EditorBar
+        state={saving ? 'saving' : saveState === 'error' ? 'error' : dirty ? 'dirty' : 'saved'}
+        saved={
+          <>
+            {hasSaved ? 'Saved' : 'Last edited'} <Ago ms={lastSavedAt} />
+          </>
+        }
+        status={<Status tone={live ? 'on' : 'wait'}>{live ? 'Published' : 'Draft'}</Status>}
+      >
+        <Button variant="ghost" className="max-md:hidden" onClick={() => setRevisionsOpen(true)}>
+          <History />
+          History
+        </Button>
+        <a href={previewHref} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'ghost', className: 'max-md:hidden' })}>
+          <ExternalLink />
+          {live ? 'View' : 'Preview'}
+        </a>
+        <Menu>
+          <MenuTrigger aria-label="More actions" className="md:hidden">
+            <MoreHorizontal />
+          </MenuTrigger>
+          <MenuContent>
+            <MenuItem onClick={() => window.open(previewHref, '_blank', 'noopener')}>
+              <ExternalLink />
+              {live ? 'View on the site' : 'Preview draft'}
+            </MenuItem>
+            <MenuItem onClick={() => setRevisionsOpen(true)}>
+              <History />
+              History
+            </MenuItem>
+            {live ? null : (
+              <MenuItem disabled={saving || !dirty} onClick={() => void runSave(form, { message: 'Draft saved' })}>
+                <Save />
+                Save draft
+              </MenuItem>
+            )}
+          </MenuContent>
+        </Menu>
+        {live ? null : (
+          <Button className="max-md:hidden" onClick={() => void runSave(form, { message: 'Draft saved' })} disabled={saving || !dirty} title={dirty ? 'Save draft (⌘S)' : 'Nothing new to save'}>
+            Save draft
           </Button>
-          <a
-            href={previewHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonVariants({ variant: 'default', size: 'sm' })}
-          >
-            <ExternalLink />
-            {form.status === 'published' ? 'View on site' : 'Preview draft'}
-          </a>
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => void runSave(form, { message: 'Post saved' })}
-            disabled={saving}
-            title="Save (⌘S)"
-          >
-            <Save />
-            Save
-          </Button>
-          <Button variant="primary" size="sm" onClick={handlePrimary} disabled={saving}>
-            {form.status === 'published' ? <Save /> : <Send />}
-            {form.status === 'published' ? 'Update' : 'Publish'}
-          </Button>
-        </div>
-      </div>
-
-      <div className="mt-4">
-        <label htmlFor="post-title" className="sr-only">
-          Post title
-        </label>
-        <textarea
-          ref={titleRef}
-          id="post-title"
-          rows={1}
-          value={form.title}
-          onChange={(e) => setField('title', e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.preventDefault()
-          }}
-          placeholder="Post title"
-          aria-invalid={titleError || undefined}
-          className={cn( 'block min-h-10 w-full resize-none overflow-hidden rounded-md border bg-surface px-3 py-2.5 font-display text-2xl leading-tight text-text  transition-shadow placeholder:text-text-3 focus: sm:text-3xl',
-            titleError ? 'border-danger' : 'border-border',
-          )}
-        />
-        {titleError ? (
-          <p role="alert" className="mt-1.5 text-xs font-semibold text-danger">
-            A title is required.
-          </p>
-        ) : null}
-      </div>
+        )}
+        <Button
+          variant="primary"
+          onClick={handlePrimary}
+          disabled={saving || (live && !dirty)}
+          title={live ? (dirty ? 'Update (⌘S)' : 'Nothing new to save') : 'Publish this post'}
+        >
+          {live ? 'Update' : 'Publish'}
+        </Button>
+      </EditorBar>
 
       {backupAvailable ? (
-        <div className="tile-sm mt-4 flex flex-wrap items-center gap-3 rounded-md bg-brand px-3 py-2.5 text-sm font-semibold">
+        <div role="alert" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-warning-soft py-2 pr-2 pl-4 text-sm text-warning">
           <RotateCcw className="size-4 shrink-0" aria-hidden="true" />
-          <span className="min-w-0 flex-1">
-            Found a local backup from {timeAgo(backupAvailable.savedAt)} that&rsquo;s newer than the saved
-            version.
+          <span className="min-w-0 flex-1 basis-60">
+            This browser has unsaved edits from <Ago ms={backupAvailable.savedAt} /> that are newer than the saved version.
           </span>
-          <span className="flex items-center gap-2">
-            <Button variant="default" size="sm" onClick={restoreBackup}>
-              Restore
-            </Button>
-            <Button variant="ghost" size="sm" onClick={discardBackup}>
+          <span className="flex items-center gap-1">
+            <Button variant="ghost" onClick={discardBackup}>
               Discard
             </Button>
+            <Button onClick={restoreBackup}>Restore</Button>
           </span>
         </div>
       ) : null}
 
-      <div className="mt-5 grid gap-6 xl:grid-cols-[minmax(0,1fr)_330px]">
-        <div className="min-w-0">
-          <MarkdownEditor
-            value={form.body}
-            onChange={(body) => setField('body', body)}
-            placeholder="Write your post in markdown…"
-            footerExtra={
-              <span className={cn(dirty && 'text-accent-text')}>
-                {dirty
-                  ? form.status === 'draft'
-                    ? 'Unsaved changes · autosaves 2s after you stop typing'
-                    : 'Unsaved changes · manual saves only'
-                  : form.status === 'draft'
-                    ? 'Autosaves 2s after you stop typing'
-                    : 'Manual saves only'}
-              </span>
-            }
-          />
-        </div>
+      <TitleField id="post-title" label="Post title" value={form.title} onChange={(v) => setField('title', v)} error={titleError} inputRef={titleRef} />
 
-        <aside aria-label="Post settings" className="min-w-0 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:self-start xl:overflow-y-auto">
-          <div className="overflow-hidden rounded-lg border border-border bg-surface ">
-            <div className="flex items-center gap-2 border-b border-border bg-surface-2 px-4 py-3">
-              <SlidersHorizontal className="size-4 text-text-2" aria-hidden="true" />
-              <h2 className="text-sm font-semibold">Post settings</h2>
-            </div>
-            <div className="flex flex-col gap-4 p-4">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="post-slug" className="text-xs font-semibold text-text-2">
-                  Slug
-                </label>
-                <div className="flex overflow-hidden rounded-md border border-border bg-surface  focus-within: focus-within:outline-3 focus-within:-outline-offset-2 focus-within:outline-ring">
-                  <span className="flex shrink-0 items-center border-r border-border bg-surface-2 px-2 font-mono text-[11px] font-semibold text-text-3">
-                    /blog/
-                  </span>
-                  <input
-                    id="post-slug"
-                    value={form.slug}
-                    onChange={(e) => {
-                      setSlugTouched(true)
-                      slugTouchedRef.current = true
-                      setForm((prev) => ({ ...prev, slug: e.target.value }))
-                    }}
-                    placeholder="auto-from-title"
-                    className="h-9 min-w-0 flex-1 bg-transparent px-2 font-mono text-xs font-semibold text-text outline-none placeholder:font-medium placeholder:text-text-3"
-                  />
-                </div>
-                <p className="font-mono text-[11px] font-medium text-text-3">
-                  radityaharya.com/blog/{previewSlug}
-                </p>
-              </div>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start xl:gap-5">
+        <MarkdownEditor
+          value={form.body}
+          onChange={(body) => setField('body', body)}
+          placeholder="Write your post"
+          footerExtra={live ? 'Changes go live when you press Update' : 'Saves by itself while you type'}
+        />
 
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="post-excerpt" className="text-xs font-semibold text-text-2">
-                    Excerpt
-                  </label>
-                  <span
-                    className={cn( 'font-mono text-[11px] font-semibold',
-                      form.excerpt.length > 500 ? 'text-danger' : 'text-text-3',
-                    )}
-                  >
-                    {form.excerpt.length}/500
-                  </span>
-                </div>
-                <Textarea
-                  id="post-excerpt"
-                  value={form.excerpt}
-                  onChange={(e) => setField('excerpt', e.target.value)}
-                  placeholder="A short teaser for cards and search results."
-                  maxLength={500}
-                  rows={3}
-                  className="min-h-20 text-sm"
-                />
-              </div>
+        <div id="editor-settings" role="group" aria-label="Post settings" className="grid min-w-0 scroll-mt-20 md:scroll-mt-32 gap-4 md:max-xl:grid-cols-2 md:max-xl:items-start">
+          <Section title="Publishing">
+            <FormField label="Status" htmlFor="post-status">
+              <SelectRoot
+                value={form.status}
+                items={{ draft: 'Draft', published: 'Published' }}
+                onValueChange={(v) => {
+                  const next = (v as PostStatus) ?? 'draft'
+                  setForm((prev) => ({
+                    ...prev,
+                    status: next,
+                    publishedAt: next === 'published' && !prev.publishedAt ? Date.now() : prev.publishedAt,
+                  }))
+                }}
+              >
+                <SelectTrigger id="post-status" aria-label="Status">
+                  <SelectValue>{(v) => ((v as PostStatus) === 'published' ? 'Published' : 'Draft')}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="draft">Draft</SelectItem>
+                  <SelectItem value="published">Published</SelectItem>
+                </SelectContent>
+              </SelectRoot>
+            </FormField>
+            <FormField label="Publish date" htmlFor="post-published-at" hint="Empty uses the moment you publish.">
+              <Input
+                id="post-published-at"
+                type="datetime-local"
+                value={toDateTimeLocal(form.publishedAt)}
+                onChange={(e) => setField('publishedAt', fromDateTimeLocal(e.target.value))}
+              />
+            </FormField>
+            <ToggleRow id="post-featured" title="Featured" description="Shows near the top of the blog." checked={form.featured} onCheckedChange={(checked) => setField('featured', checked)} />
+          </Section>
 
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="post-tags" className="text-xs font-semibold text-text-2">
-                  Tags
-                </label>
-                <div id="post-tags">
-                  <TagInput value={form.tags} onChange={(tags) => setField('tags', tags)} />
-                </div>
-                <p className="text-[11px] font-medium text-text-3">Enter or comma adds · Backspace removes</p>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-semibold text-text-2">Cover image</span>
-                {coverUrl ? (
-                  <div className="flex flex-col gap-2">
-                    <img
-                      src={coverUrl}
-                      alt="Cover preview"
-                      className="aspect-video w-full rounded-md border border-border object-cover "
-                    />
-                    <div className="flex gap-2">
-                      <Button variant="default" size="sm" onClick={() => setCoverPickerOpen(true)}>
-                        Change
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => setField('coverKey', null)}>
-                        <Trash2 />
-                        Remove
-                      </Button>
-                    </div>
+          <Section title="Details">
+            <FormField label="Address" htmlFor="post-slug" hint={previewSlug !== form.slug.trim() ? `Becomes /blog/${previewSlug}` : undefined}>
+              <AffixInput
+                id="post-slug"
+                prefix="/blog/"
+                value={form.slug}
+                onChange={(e) => {
+                  setSlugTouched(true)
+                  slugTouchedRef.current = true
+                  setForm((prev) => ({ ...prev, slug: e.target.value }))
+                }}
+                placeholder="from-the-title"
+              />
+            </FormField>
+            <FormField label="Excerpt" htmlFor="post-excerpt" count={[form.excerpt.length, 500]} hint="A short teaser for cards and search results.">
+              <Textarea id="post-excerpt" value={form.excerpt} onChange={(e) => setField('excerpt', e.target.value)} maxLength={500} rows={3} />
+            </FormField>
+            <FormField label="Tags" hint="Press Enter or comma to add one.">
+              <TagInput value={form.tags} onChange={(tags) => setField('tags', tags)} />
+            </FormField>
+            <FormField label="Cover image">
+              {coverUrl ? (
+                <>
+                  <img src={coverUrl} alt="Current cover" className="aspect-video w-full rounded-lg bg-muted object-cover" />
+                  <div className="flex gap-2">
+                    <Button onClick={() => setCoverPickerOpen(true)}>Change</Button>
+                    <Button variant="ghost" onClick={() => setField('coverKey', null)}>
+                      Remove
+                    </Button>
                   </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setCoverPickerOpen(true)}
-                    className="pressable flex cursor-pointer flex-col items-center gap-1 rounded-md border border-dashed border-border bg-surface-2 px-3 py-5 text-sm font-semibold text-text  hover:bg-muted"
-                  >
-                    <ImagePlus className="size-5 text-text-2" aria-hidden="true" />
-                    Choose cover
-                  </button>
-                )}
-              </div>
+                </>
+              ) : (
+                <Button className="self-start" onClick={() => setCoverPickerOpen(true)}>
+                  <ImagePlus />
+                  Choose a cover
+                </Button>
+              )}
+            </FormField>
+          </Section>
 
-              <div className="h-0.5 bg-border" aria-hidden="true" />
-
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-text">Featured</p>
-                  <p className="text-[11px] font-medium text-text-3">Pin near the top of the blog.</p>
-                </div>
-                <Switch
-                  checked={form.featured}
-                  onCheckedChange={(checked) => setField('featured', checked)}
-                  aria-label="Featured post"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="post-status" className="text-xs font-semibold text-text-2">
-                  Status
-                </label>
-                <SelectRoot
-                  value={form.status}
-                  items={{ draft: 'Draft', published: 'Published' }}
-                  onValueChange={(v) => {
-                    const next = (v as PostStatus) ?? 'draft'
-                    setForm((prev) => ({
-                      ...prev,
-                      status: next,
-                      publishedAt: next === 'published' && !prev.publishedAt ? Date.now() : prev.publishedAt,
-                    }))
-                  }}
-                >
-                  <SelectTrigger id="post-status" className="h-9">
-                    <SelectValue>{(v) => ((v as PostStatus) === 'published' ? 'Published' : 'Draft')}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="draft">Draft</SelectItem>
-                    <SelectItem value="published">Published</SelectItem>
-                  </SelectContent>
-                </SelectRoot>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="post-published-at" className="text-xs font-semibold text-text-2">
-                  Publish date
-                </label>
-                <Input
-                  id="post-published-at"
-                  type="datetime-local"
-                  value={toDateTimeLocal(form.publishedAt)}
-                  onChange={(e) => setField('publishedAt', fromDateTimeLocal(e.target.value))}
-                  className="h-9 font-mono text-xs"
-                />
-                <p className="text-[11px] font-medium text-text-3">
-                  Leave empty to stamp the time when you publish.
-                </p>
-              </div>
-
-              <div className="h-0.5 bg-border" aria-hidden="true" />
-
-              <div>
-                <h3 className="text-sm font-semibold">Search appearance</h3>
-                <p className="mt-0.5 text-[11px] font-medium text-text-3">
-                  Optional overrides for Google and social cards.
-                </p>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="post-seo-title" className="text-xs font-semibold text-text-2">
-                    SEO title
-                  </label>
-                  <span
-                    className={cn( 'font-mono text-[11px] font-semibold',
-                      form.seoTitle.length > 60 ? 'text-danger' : 'text-text-3',
-                    )}
-                  >
-                    {form.seoTitle.length}/60
-                  </span>
-                </div>
-                <Input
-                  id="post-seo-title"
-                  value={form.seoTitle}
-                  onChange={(e) => setField('seoTitle', e.target.value)}
-                  placeholder={form.title || 'Defaults to the post title'}
-                  maxLength={200}
-                  className="h-9 text-sm"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="post-seo-desc" className="text-xs font-semibold text-text-2">
-                    SEO description
-                  </label>
-                  <span
-                    className={cn( 'font-mono text-[11px] font-semibold',
-                      form.seoDescription.length > 160 ? 'text-danger' : 'text-text-3',
-                    )}
-                  >
-                    {form.seoDescription.length}/160
-                  </span>
-                </div>
-                <Textarea
-                  id="post-seo-desc"
-                  value={form.seoDescription}
-                  onChange={(e) => setField('seoDescription', e.target.value)}
-                  placeholder="One or two sentences for search results."
-                  maxLength={300}
-                  rows={3}
-                  className="min-h-20 text-sm"
-                />
-              </div>
-
-              <div className="rounded-md border border-border bg-surface-2 p-3" aria-label="Search result preview">
-                <div className="flex items-center gap-2">
-                  <img
-                    src="/favicon-32.png"
-                    alt=""
-                    width={16}
-                    height={16}
-                    className="size-4 rounded-full border border-border"
-                  />
-                  <span className="text-xs font-semibold text-text">Raditya Harya</span>
-                  <span className="truncate font-mono text-[10px] font-medium text-text-3">
-                    radityaharya.com › blog › {previewSlug}
-                  </span>
-                </div>
-                <p className="mt-1.5 line-clamp-2 text-[15px] leading-snug font-semibold text-accent-text">
-                  {seoTitleValue}
-                </p>
-                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-text-2">{seoDescValue}</p>
-              </div>
-            </div>
-          </div>
-        </aside>
+          <Section title="Search and sharing" description="Optional. Empty uses the title and excerpt." className="md:max-xl:col-span-2">
+            <FormField label="Title" htmlFor="post-seo-title" count={[form.seoTitle.length, 60]}>
+              <Input id="post-seo-title" value={form.seoTitle} onChange={(e) => setField('seoTitle', e.target.value)} placeholder={form.title || 'Same as the post title'} maxLength={200} />
+            </FormField>
+            <FormField label="Description" htmlFor="post-seo-desc" count={[form.seoDescription.length, 160]}>
+              <Textarea id="post-seo-desc" value={form.seoDescription} onChange={(e) => setField('seoDescription', e.target.value)} placeholder="One or two sentences" maxLength={300} rows={3} />
+            </FormField>
+            <SearchPreview path={`radityaharya.com › blog › ${previewSlug}`} title={seoTitleValue} description={seoDescValue} />
+          </Section>
+        </div>
       </div>
 
       <MediaPickerDialog
@@ -802,88 +567,62 @@ export function PostEditor({ initial }: { initial: PostEditable }) {
       <Dialog open={revisionsOpen} onOpenChange={setRevisionsOpen}>
         <DialogContent
           side="right"
-          title="Revisions"
-          description="Snapshots saved before each edit. Restoring replaces the editor content."
+          title="History"
+          description="Earlier versions of the title and text. One is kept each time you edit them."
         >
-          <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
-            <div className="max-h-44 shrink-0 overflow-y-auto border-b border-border bg-surface-2 p-2 sm:max-h-none sm:w-56 sm:border-r sm:border-b-0">
-              {revisionsLoading ? (
-                <p className="p-2 text-sm text-text-2">Loading revisions…</p>
-              ) : revisions.length === 0 ? (
-                <p className="p-2 text-sm text-text-2">
-                  No revisions yet. One is saved automatically the next time you edit the title or body.
-                </p>
-              ) : (
-                <ul className="flex flex-col gap-1.5">
-                  {revisions.map((r) => (
-                    <li key={r.id}>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedRevId(r.id)}
-                        aria-current={selectedRevId === r.id ? 'true' : undefined}
-                        className={cn( 'w-full cursor-pointer rounded-md border px-2.5 py-2 text-left transition-colors',
-                          selectedRevId === r.id
-                            ? 'border-border bg-muted '
-                            : 'border-transparent hover:border-border hover:bg-surface',
-                        )}
-                      >
-                        <span className="block truncate text-sm font-semibold text-text">{r.title}</span>
-                        <span className="mt-0.5 block font-mono text-[10px] font-semibold text-text-3">
-                          {formatDate(r.createdAt)} · {timeAgo(r.createdAt)}
-                        </span>
-                        <span className="mt-1 line-clamp-2 block text-[11px] leading-snug text-text-2">
-                          {r.bodyPreview}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
-              {selectedRevId === null ? (
-                <p className="text-sm text-text-2">Pick a revision to preview it.</p>
-              ) : revisionLoading ? (
-                <p className="text-sm text-text-2">Loading revision…</p>
-              ) : revision ? (
-                <div className="flex flex-col gap-3">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h3 className="text-base font-semibold text-text">{revision.title}</h3>
-                      <p className="font-mono text-[11px] font-semibold text-text-3">Captured {timeAgo(
-                        revisions.find((r) => r.id === selectedRevId)?.createdAt ?? Date.now(),
-                      )}</p>
-                    </div>
-                    <Button variant="primary" size="sm" onClick={restoreRevision}>
-                      <RotateCcw />
-                      Restore this version
-                    </Button>
-                  </div>
-                  <pre className="rounded-md border border-border bg-bg p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-text">
-                    {revision.body}
-                  </pre>
+          {revisionsLoading ? (
+            <p className="p-5 text-sm text-muted-foreground">Loading…</p>
+          ) : revisions.length === 0 ? (
+            <EmptyState icon={History} title="No earlier versions yet">
+              The first one is saved the next time you change the title or text.
+            </EmptyState>
+          ) : (
+            <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+              <ul className="flex max-h-48 shrink-0 flex-col gap-0.5 overflow-y-auto border-b border-border bg-panel p-2 sm:max-h-none sm:w-52 sm:border-r sm:border-b-0">
+                {revisions.map((r) => (
+                  <li key={r.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedRevId(r.id)}
+                      aria-current={selectedRevId === r.id ? 'true' : undefined}
+                      className={cn('w-full cursor-pointer rounded-md px-3 py-2 text-left transition-colors hover:bg-muted/60 touch:min-h-11', selectedRevId === r.id && 'bg-muted hover:bg-muted')}
+                    >
+                      <span className="block text-sm font-medium">
+                        <LocalTime ms={r.createdAt} format={{ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }} />
+                      </span>
+                      <span className="mt-0.5 block truncate text-xs text-muted-foreground">{r.title}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+                  {revision ? (
+                    <>
+                      <h3 className="type-sub text-base">{revision.title}</h3>
+                      <pre className="mt-3 font-mono text-[13px] leading-6 break-words whitespace-pre-wrap">{revision.body}</pre>
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {selectedRevId === null ? 'Pick a version to read it.' : revisionLoading ? 'Loading…' : 'This version could not be loaded.'}
+                    </p>
+                  )}
                 </div>
-              ) : (
-                <p className="text-sm text-text-2">Could not load this revision.</p>
-              )}
+                <DialogFooter>
+                  <p className="mr-auto text-xs text-muted-foreground">Puts it in the editor. Nothing changes until you save.</p>
+                  <Button variant="ink" disabled={!revision} onClick={restoreRevision}>
+                    <RotateCcw />
+                    Restore
+                  </Button>
+                </DialogFooter>
+              </div>
             </div>
-          </div>
+          )}
         </DialogContent>
       </Dialog>
 
-      <ConfirmDialog
-        open={blocker.status === 'blocked'}
-        onOpenChange={(open) => {
-          if (!open) blocker.reset?.()
-        }}
-        title="Leave with unsaved changes?"
-        description="Your latest edits haven't been saved to the site yet. You can keep editing, or leave and discard them."
-        confirmLabel="Leave page"
-        cancelLabel="Keep editing"
-        danger
-        onConfirm={() => blocker.proceed?.()}
-      />
-    </div>
+      <LeaveGuard when={() => dirtyRef.current} />
+    </AdminPage>
   )
 }
 

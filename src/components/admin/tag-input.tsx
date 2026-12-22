@@ -91,13 +91,13 @@ export function TagInput({
   return (
     <div className="relative">
       <div
-        className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border border-border bg-surface p-1.5  focus-within: focus-within:outline-3 focus-within:-outline-offset-2 focus-within:outline-ring"
+        className="flex min-h-10 flex-wrap items-center gap-1.5 cursor-text rounded-lg border border-input bg-card p-1.5 focus-within:border-ring focus-within:shadow-[0_0_0_3px_rgba(201,242,93,0.55)]"
         onClick={() => inputRef.current?.focus()}
       >
         {value.map((tag, i) => (
           <span
             key={`${tag}-${i}`}
-            className="inline-flex items-center gap-1 rounded-full border border-border bg-muted py-0.5 pr-1 pl-2 text-xs font-semibold text-text"
+            className="inline-flex items-center gap-1 rounded-full bg-muted py-0.5 pr-0.5 pl-2.5 text-[13px]"
           >
             {tag}
             <button
@@ -107,7 +107,7 @@ export function TagInput({
                 e.stopPropagation()
                 removeAt(i)
               }}
-              className="grid size-4 cursor-pointer place-items-center rounded-full hover:bg-muted"
+              className="grid size-6 cursor-pointer place-items-center rounded-full text-muted-foreground hover:text-foreground touch:size-9"
             >
               <X className="size-3" />
             </button>
@@ -124,9 +124,9 @@ export function TagInput({
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 120)}
           onKeyDown={handleKeyDown}
-          placeholder={value.length ? 'Add another…' : 'Add tags…'}
+          placeholder={value.length ? 'Add another' : 'Add tags'}
           aria-label="Add a tag"
-          className="h-7 min-w-24 flex-1 bg-transparent px-1 text-sm font-semibold text-text outline-none placeholder:font-medium placeholder:text-text-3"
+          className="h-7 min-w-24 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-muted-foreground touch:h-9 touch:text-base"
         />
       </div>
 
@@ -134,14 +134,14 @@ export function TagInput({
         <div
           role="listbox"
           aria-label="Tag suggestions"
-          className="absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden rounded-md border border-border bg-surface p-1 "
+          className="absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden rounded-lg border border-border bg-card p-1 shadow-[var(--shadow-float)]"
         >
           {canAdd && activeIndex < 0 ? (
             <button
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => addTag(input)}
-              className="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm font-semibold text-text hover:bg-muted"
+              className="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-sm hover:bg-muted touch:min-h-11"
             >
               <Plus className="size-3.5 shrink-0" />
               Add “{input.trim()}”
@@ -153,13 +153,13 @@ export function TagInput({
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => addTag(t.name)}
-              className={cn( 'flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm font-semibold text-text hover:bg-muted',
+              className={cn( 'flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm px-2.5 py-1.5 text-left text-sm hover:bg-muted touch:min-h-11',
                 i === activeIndex && 'bg-muted',
               )}
             >
               <span className="truncate">{t.name}</span>
               {t.count != null ? (
-                <span className="font-mono text-[10px] font-semibold text-text-3">{t.count}</span>
+                <span className="font-mono text-xs text-muted-foreground">{t.count}</span>
               ) : null}
             </button>
           ))}

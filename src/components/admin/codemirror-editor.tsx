@@ -32,7 +32,7 @@ const adminHighlight = HighlightStyle.define([
 ])
 
 const editorTheme = EditorView.theme({
-  '&': { backgroundColor: 'var(--card)', color: 'var(--foreground)', fontFamily: 'var(--font-mono)', fontSize: '14px' },
+  '&': { backgroundColor: 'var(--card)', color: 'var(--foreground)', fontFamily: 'var(--font-mono)', fontSize: 'var(--editor-size, 14px)' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.75' },
   '.cm-content': { padding: '16px 0', caretColor: 'var(--foreground)' },
@@ -177,7 +177,7 @@ export default function CodeMirrorEditor({
       basicSetup={basicSetup}
       placeholder={placeholder}
       minHeight={minHeight}
-      className="admin-codemirror h-full"
+      className="admin-codemirror h-full touch:[--editor-size:16px]"
     />
   )
 }

@@ -20,7 +20,7 @@ import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 
 import { adminRenderMarkdown } from '#/server/fns/posts'
 import { adminUploadMedia } from '#/server/fns/site'
 import { Button } from '#/components/ui/button'
-import { Dialog, DialogContent, DialogFooter } from '#/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogFooter, dialogFormClass } from '#/components/ui/dialog'
 import { Menu, MenuContent, MenuGroup, MenuItem, MenuLabel, MenuTrigger } from '#/components/ui/menu'
 import { Input } from '#/components/ui/input'
 import { useToast } from '#/components/ui/toast'
@@ -28,6 +28,7 @@ import { qk } from '#/lib/queries'
 import { cn } from '#/lib/utils'
 import { BLOCKS, blockDef, topLevelBlocks, valuesFromNode, type BlockDef, type BlockValues } from '#/lib/blocks'
 import { BlockDialog } from './block-dialog'
+import { FormField } from './kit'
 import { MediaPickerDialog } from './media-picker'
 import {
   insertMarkdownLink,
@@ -75,7 +76,7 @@ function ToolButton({
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent text-text-2 transition-colors hover:border-border hover:bg-surface hover:text-text hover: active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4"
+      className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40 touch:size-11 [&_svg]:size-4 touch:[&_svg]:size-[18px]"
     >
       {children}
     </button>
@@ -86,11 +87,13 @@ function ModeButton({
   active,
   onClick,
   label,
+  className,
   children,
 }: {
   active: boolean
   onClick: () => void
   label: string
+  className?: string
   children: ReactNode
 }) {
   return (
@@ -98,15 +101,14 @@ function ModeButton({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={cn( 'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm border px-2 text-xs font-semibold transition-colors [&_svg]:size-3.5',
-        active
-          ? 'border-border bg-muted text-foreground '
-          : 'border-transparent text-text-2 hover:bg-surface hover:text-text',
+      className={cn(
+        'inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-sm px-2 text-[13px] font-medium transition-colors touch:h-10 touch:min-w-11 [&_svg]:size-3.5 touch:[&_svg]:size-[18px]',
+        active ? 'bg-card text-foreground shadow-[var(--shadow-press)]' : 'text-muted-foreground hover:text-foreground',
+        className,
       )}
     >
       {children}
-      <span className="hidden sm:inline">{label}</span>
-      <span className="sr-only sm:hidden">{label}</span>
+      <span className="max-lg:sr-only">{label}</span>
     </button>
   )
 }
@@ -121,7 +123,7 @@ export function MarkdownEditor({
   value,
   onChange,
   placeholder = 'Write your post in markdown…',
-  minHeight = '420px',
+  minHeight = 'max(420px, 55dvh)',
   footerExtra,
   className,
 }: MarkdownEditorProps) {
@@ -346,12 +348,36 @@ export function MarkdownEditor({
 
   return (
     <div
-      className={cn( 'flex flex-col overflow-hidden rounded-lg border border-border bg-surface ',
-        className,
-      )}
+      className={cn('surface flex min-w-0 flex-col', className)}
     >
-      <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5 border-b border-border bg-surface-2 px-2 py-1.5">
-        <div className="flex flex-wrap items-center gap-0.5" role="toolbar" aria-label="Formatting">
+      {/* Stays in reach while a long text scrolls: under the page header and the editor bar. */}
+      <div className="sticky top-15 z-10 flex items-center gap-2 rounded-t-[19px] border-b border-border bg-panel p-1.5 md:top-[7.25rem]">
+        <div className="-m-1 flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="toolbar" aria-label="Formatting">
+          <Menu>
+            <MenuTrigger
+              disabled={!editing}
+              aria-label="Insert a block"
+              title="Insert a block"
+              className="h-8 w-auto shrink-0 gap-1.5 px-2.5 text-[13px] touch:h-11 touch:w-auto"
+            >
+              <Blocks className="size-4" />
+              Insert
+            </MenuTrigger>
+            <MenuContent align="start" className="max-h-[70dvh] w-72 overflow-y-auto">
+              {(['Content', 'Layout', 'Live'] as const).map((group) => (
+                <MenuGroup key={group}>
+                  <MenuLabel>{group === 'Live' ? 'Live data' : group}</MenuLabel>
+                  {BLOCKS.filter((b) => b.group === group).map((b) => (
+                    <MenuItem key={b.name} onClick={() => startInsert(b)} className="h-auto flex-col items-start justify-center gap-0 py-1.5">
+                      <span className="font-medium">{b.label}</span>
+                      <span className="text-xs text-muted-foreground">{b.description}</span>
+                    </MenuItem>
+                  ))}
+                </MenuGroup>
+              ))}
+            </MenuContent>
+          </Menu>
+          <span className="mx-1 h-5 w-px shrink-0 bg-border" aria-hidden="true" />
           <ToolButton label="Bold (⌘B)" disabled={formatDisabled} onClick={() => viewRef.current && wrapSelection(viewRef.current, '**', '**', 'bold text')}>
             <Bold />
           </ToolButton>
@@ -361,7 +387,7 @@ export function MarkdownEditor({
           <ToolButton label="Link (⌘K)" disabled={formatDisabled} onClick={openLinkDialog}>
             <Link2 />
           </ToolButton>
-          <span className="mx-1 h-5 w-0.5 shrink-0 bg-border" aria-hidden="true" />
+          <span className="mx-1 h-5 w-px shrink-0 bg-border" aria-hidden="true" />
           <ToolButton label="Heading" disabled={formatDisabled} onClick={() => viewRef.current && setHeading(viewRef.current)}>
             <Heading2 />
           </ToolButton>
@@ -377,32 +403,7 @@ export function MarkdownEditor({
           <ToolButton label="Bulleted list" disabled={formatDisabled} onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, '- ')}>
             <List />
           </ToolButton>
-          <span className="mx-1 h-5 w-0.5 shrink-0 bg-border" aria-hidden="true" />
-          <Menu>
-            <MenuTrigger
-              disabled={!editing}
-              aria-label="Insert a block"
-              title="Insert a block"
-              className="h-8 w-auto gap-1.5 px-2 text-xs font-semibold"
-            >
-              <Blocks className="size-4" />
-              <span className="hidden sm:inline">Insert</span>
-            </MenuTrigger>
-            <MenuContent align="start" className="max-h-[70dvh] w-72 overflow-y-auto">
-              {(['Content', 'Layout', 'Live'] as const).map((group) => (
-                <MenuGroup key={group}>
-                  <MenuLabel>{group === 'Live' ? 'Live data' : group}</MenuLabel>
-                  {BLOCKS.filter((b) => b.group === group).map((b) => (
-                    <MenuItem key={b.name} onClick={() => startInsert(b)} className="h-auto flex-col items-start gap-0 py-1.5">
-                      <span className="font-semibold">{b.label}</span>
-                      <span className="text-xs text-muted-foreground">{b.description}</span>
-                    </MenuItem>
-                  ))}
-                </MenuGroup>
-              ))}
-            </MenuContent>
-          </Menu>
-          <span className="mx-1 h-5 w-0.5 shrink-0 bg-border" aria-hidden="true" />
+          <span className="mx-1 h-5 w-px shrink-0 bg-border" aria-hidden="true" />
           <ToolButton label="Insert from media library" disabled={!editing} onClick={() => setMediaOpen(true)}>
             <ImagePlus />
           </ToolButton>
@@ -427,14 +428,14 @@ export function MarkdownEditor({
           />
         </div>
         <div
-          className="ml-auto inline-flex items-center gap-0.5 rounded-md border border-border bg-surface p-0.5 "
+          className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-muted p-0.5"
           role="group"
           aria-label="Editor layout"
         >
           <ModeButton active={mode === 'write'} onClick={() => setMode('write')} label="Write">
             <PenLine />
           </ModeButton>
-          <ModeButton active={mode === 'split'} onClick={() => setMode('split')} label="Split">
+          <ModeButton active={mode === 'split'} onClick={() => setMode('split')} label="Split" className="max-lg:hidden">
             <Columns2 />
           </ModeButton>
           <ModeButton active={mode === 'preview'} onClick={() => setMode('preview')} label="Preview">
@@ -446,8 +447,8 @@ export function MarkdownEditor({
       <div className={cn('flex min-w-0 flex-col', mode === 'split' && 'lg:flex-row')}>
         {editing ? (
           <div
-            className={cn( 'min-w-0 flex-1 bg-surface focus-within:outline-3 focus-within:-outline-offset-2 focus-within:outline-ring',
-              mode === 'split' && 'max-h-[60dvh] overflow-y-auto border-b border-border lg:max-h-[72dvh] lg:overflow-y-auto lg:border-b-0',
+            className={cn('min-w-0 flex-1 bg-card',
+              mode === 'split' && 'max-h-[60dvh] overflow-y-auto lg:max-h-[72dvh]',
             )}
           >
             {mounted && Editor ? (
@@ -468,12 +469,12 @@ export function MarkdownEditor({
                 className="flex flex-col items-center justify-center gap-3 px-4 py-8 text-center"
                 style={{ minHeight }}
               >
-                <p className="text-sm font-semibold text-text">The rich editor didn&rsquo;t load</p>
-                <p className="max-w-xs text-xs text-text-2">
-                  You can keep writing in the plain markdown box, or try loading the editor again.
+                <p className="text-sm font-semibold">The full editor did not load</p>
+                <p className="max-w-xs text-[13px] text-muted-foreground">
+                  Your text is safe. Try loading it again.
                 </p>
-                <Button size="sm" variant="default" onClick={() => setEditorAttempt((n) => n + 1)}>
-                  Retry editor
+                <Button onClick={() => setEditorAttempt((n) => n + 1)}>
+                  Try again
                 </Button>
               </div>
             ) : null}
@@ -484,7 +485,7 @@ export function MarkdownEditor({
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder}
                 style={{ minHeight }}
-                className={cn( 'w-full resize-y bg-transparent p-4 font-mono text-sm text-text outline-none placeholder:text-text-3',
+                className={cn( 'w-full resize-y bg-transparent p-4 font-mono text-sm outline-none placeholder:text-muted-foreground touch:text-base',
                   mounted && editorError && 'hidden',
                 )}
               />
@@ -494,14 +495,13 @@ export function MarkdownEditor({
 
         {mode !== 'write' ? (
           <div
-            className={cn( 'relative min-w-0 flex-1 overflow-y-auto bg-bg',
-              editing && 'max-h-[60dvh] border-t border-border lg:max-h-[72dvh] lg:border-t-0 lg:border-l',
-              !editing && 'max-h-[72dvh]',
+            className={cn('relative min-w-0 flex-1 bg-background',
+              editing && 'max-h-[60dvh] overflow-y-auto border-t border-border lg:max-h-[72dvh] lg:border-t-0 lg:border-l',
             )}
           >
             {rendering ? (
-              <span className="pointer-events-none absolute top-3 right-3 z-10 rounded-full border border-border bg-surface px-2 py-0.5 font-mono text-[10px] font-semibold text-text-2 ">
-                Rendering…
+              <span className="pointer-events-none absolute top-3 right-3 z-10 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
+                Updating…
               </span>
             ) : null}
             {previewHtml ? (
@@ -511,46 +511,46 @@ export function MarkdownEditor({
                 // Server-rendered, sanitized markdown (same pipeline as the public article).
                 dangerouslySetInnerHTML={{ __html: previewHtml }}
               />
-            ) : (
+            ) : rendering ? null : (
               <div className="flex h-full min-h-48 flex-col items-center justify-center gap-1 px-6 py-10 text-center">
-                <p className="font-semibold text-text-2">Nothing to preview yet</p>
-                <p className="text-sm text-text-3">Start writing and the rendered article shows up here.</p>
+                <p className="type-sub text-base">Nothing to preview yet</p>
+                <p className="text-sm text-muted-foreground">Start writing and the finished version shows up here.</p>
               </div>
             )}
           </div>
         ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border bg-surface-2 px-3 py-2 font-mono text-[11px] font-semibold text-text-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-b-[19px] border-t border-border bg-panel px-4 py-2 text-xs text-muted-foreground">
         <span>
-          {words} {words === 1 ? 'word' : 'words'} · {minutes} min read
+          {words.toLocaleString('en')} {words === 1 ? 'word' : 'words'}, {minutes} min read
         </span>
-        <span className="flex flex-wrap items-center gap-3">{footerExtra}</span>
+        <span>{footerExtra}</span>
       </div>
 
       <Dialog open={linkOpen} onOpenChange={setLinkOpen}>
-        <DialogContent size="sm" title="Insert link" description="Add a link to the selected text.">
-          <form onSubmit={submitLink}>
-            <div className="flex flex-col gap-3 p-4 sm:p-5">
-              <label className="flex flex-col gap-1.5 text-xs font-semibold text-text-2">
-                URL
+        <DialogContent size="sm" title="Insert link">
+          <form onSubmit={submitLink} className={dialogFormClass}>
+            <DialogBody>
+              <FormField label="URL" htmlFor="link-url">
                 <Input
+                  id="link-url"
+                  inputMode="url"
                   value={linkUrl}
                   onChange={(e) => setLinkUrl(e.target.value)}
                   placeholder="https://example.com"
                   autoFocus
                   required
                 />
-              </label>
-              <label className="flex flex-col gap-1.5 text-xs font-semibold text-text-2">
-                Text
+              </FormField>
+              <FormField label="Text" htmlFor="link-text" hint="Empty shows the URL itself.">
                 <Input
+                  id="link-text"
                   value={linkText}
                   onChange={(e) => setLinkText(e.target.value)}
-                  placeholder="Link text (defaults to the URL)"
                 />
-              </label>
-            </div>
+              </FormField>
+            </DialogBody>
             <DialogFooter>
               <Button type="button" variant="default" onClick={() => setLinkOpen(false)}>
                 Cancel

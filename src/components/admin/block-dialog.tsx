@@ -1,12 +1,12 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { Button } from '#/components/ui/button'
-import { Dialog, DialogContent, DialogFooter } from '#/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogFooter, dialogFormClass } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { SelectContent, SelectItem, SelectRoot, SelectTrigger, SelectValue } from '#/components/ui/select'
-import { Switch } from '#/components/ui/switch'
 import { Textarea } from '#/components/ui/textarea'
 import { serializeBlock, type BlockDef, type BlockValues, type FieldDef } from '#/lib/blocks'
+import { FormField, ToggleRow } from './kit'
 
 const clone = (v: BlockValues): BlockValues => ({
   attrs: { ...v.attrs },
@@ -16,28 +16,14 @@ const clone = (v: BlockValues): BlockValues => ({
 
 function Field({ field, value, onChange }: { field: FieldDef; value: string | boolean | undefined; onChange: (v: string | boolean) => void }) {
   const id = useId()
-  const label = (
-    <label htmlFor={id} className="text-xs font-semibold text-text-2">
-      {field.label}
-    </label>
-  )
-  const help = field.help ? <p className="text-xs text-text-3">{field.help}</p> : null
-
   if (field.type === 'toggle') {
-    return (
-      <div className="flex items-center justify-between gap-3">
-        {label}
-        <Switch id={id} checked={value === true} onCheckedChange={(v) => onChange(v)} />
-      </div>
-    )
+    return <ToggleRow id={id} title={field.label} description={field.help} checked={value === true} onCheckedChange={(v) => onChange(v)} />
   }
-  if (field.type === 'select') {
-    const options = field.options ?? []
-    const current = String(value ?? '')
-    return (
-      <div className="flex flex-col gap-1.5">
-        <span className="text-xs font-semibold text-text-2">{field.label}</span>
-        <SelectRoot value={current} onValueChange={(v) => onChange((v as string) ?? '')} items={Object.fromEntries(options.map((o) => [o.value, o.label]))}>
+  const options = field.options ?? []
+  return (
+    <FormField label={field.label} htmlFor={field.type === 'select' ? undefined : id} hint={field.help}>
+      {field.type === 'select' ? (
+        <SelectRoot value={String(value ?? '')} onValueChange={(v) => onChange((v as string) ?? '')} items={Object.fromEntries(options.map((o) => [o.value, o.label]))}>
           <SelectTrigger aria-label={field.label}>
             <SelectValue>{(v) => options.find((o) => o.value === v)?.label ?? ''}</SelectValue>
           </SelectTrigger>
@@ -49,33 +35,20 @@ function Field({ field, value, onChange }: { field: FieldDef; value: string | bo
             ))}
           </SelectContent>
         </SelectRoot>
-        {help}
-      </div>
-    )
-  }
-  if (field.type === 'textarea') {
-    return (
-      <div className="flex flex-col gap-1.5">
-        {label}
+      ) : field.type === 'textarea' ? (
         <Textarea id={id} rows={3} value={String(value ?? '')} placeholder={field.placeholder} onChange={(e) => onChange(e.target.value)} />
-        {help}
-      </div>
-    )
-  }
-  return (
-    <div className="flex flex-col gap-1.5">
-      {label}
-      <Input
-        id={id}
-        type={field.type === 'number' ? 'number' : 'text'}
-        min={field.min}
-        max={field.max}
-        value={String(value ?? '')}
-        placeholder={field.placeholder}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      {help}
-    </div>
+      ) : (
+        <Input
+          id={id}
+          type={field.type === 'number' ? 'number' : 'text'}
+          min={field.min}
+          max={field.max}
+          value={String(value ?? '')}
+          placeholder={field.placeholder}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
+    </FormField>
   )
 }
 
@@ -121,17 +94,14 @@ export function BlockDialog({ def, initial, mode, onOpenChange, onSubmit, onDele
     <Dialog open={open} onOpenChange={onOpenChange}>
       {def && values ? (
         <DialogContent size="lg" title={`${mode === 'edit' ? 'Edit' : 'Insert'} ${def.label.toLowerCase()}`} description={def.description}>
-          <form onSubmit={submit}>
-            <div className="flex max-h-[65dvh] flex-col gap-4 overflow-y-auto p-4 sm:p-5">
+          <form onSubmit={submit} className={dialogFormClass}>
+            <DialogBody>
               {def.fields.map((f) => (
                 <Field key={f.key} field={f} value={values.attrs[f.key]} onChange={(v) => setAttr(f.key, v)} />
               ))}
 
               {def.body === 'markdown' ? (
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold text-text-2" htmlFor="block-body">
-                    {def.name === 'gallery' ? 'Images' : 'Content'}
-                  </label>
+                <FormField label={def.name === 'gallery' ? 'Images' : 'Content'} htmlFor="block-body" hint="Markdown works here.">
                   <Textarea
                     id="block-body"
                     rows={def.name === 'gallery' ? 6 : 5}
@@ -139,16 +109,15 @@ export function BlockDialog({ def, initial, mode, onOpenChange, onSubmit, onDele
                     value={values.body}
                     onChange={(e) => setValues({ ...values, body: e.target.value })}
                   />
-                  <p className="text-xs text-text-3">Markdown works here.</p>
-                </div>
+                </FormField>
               ) : null}
 
               {def.body === 'items' ? (
                 <div className="flex flex-col gap-3">
                   {values.items.map((item, n) => (
-                    <div key={n} className="rounded-lg border border-border bg-panel p-3">
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <p className="font-mono text-xs font-semibold text-text-2">
+                    <div key={n} className="rounded-xl border border-border bg-panel p-4">
+                      <div className="-mt-1 -mr-2 mb-2 flex items-center justify-between gap-2">
+                        <p className="text-sm font-semibold">
                           {itemLabel} {n + 1}
                         </p>
                         <div className="flex items-center gap-0.5">
@@ -174,8 +143,7 @@ export function BlockDialog({ def, initial, mode, onOpenChange, onSubmit, onDele
                           <Field key={f.key} field={f} value={item.attrs[f.key]} onChange={(v) => setItem(n, (i) => ({ ...i, attrs: { ...i.attrs, [f.key]: v } }))} />
                         ))}
                         {def.itemBody ? (
-                          <div className="flex flex-col gap-1.5">
-                            <span className="text-xs font-semibold text-text-2">Content</span>
+                          <FormField label="Content">
                             <Textarea
                               rows={3}
                               aria-label={`${itemLabel} ${n + 1} content`}
@@ -183,7 +151,7 @@ export function BlockDialog({ def, initial, mode, onOpenChange, onSubmit, onDele
                               value={item.body}
                               onChange={(e) => setItem(n, (i) => ({ ...i, body: e.target.value }))}
                             />
-                          </div>
+                          </FormField>
                         ) : null}
                       </div>
                     </div>
@@ -212,13 +180,13 @@ export function BlockDialog({ def, initial, mode, onOpenChange, onSubmit, onDele
               ) : null}
 
               {def.body === 'none' && !def.fields.length ? (
-                <p className="text-sm text-text-2">Nothing to set up. It fills in with live data on the published page.</p>
+                <p className="text-sm text-muted-foreground">Nothing to set up. It fills in with live data on the published page.</p>
               ) : null}
-            </div>
+            </DialogBody>
             <DialogFooter className="justify-between">
               {onDelete ? (
-                <Button type="button" variant="ghost" onClick={onDelete}>
-                  <Trash2 /> Remove block
+                <Button type="button" variant="ghost" className="text-destructive-text" onClick={onDelete}>
+                  <Trash2 /> Remove
                 </Button>
               ) : (
                 <span />
