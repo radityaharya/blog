@@ -3,6 +3,7 @@ import { aiUsageQuery } from '#/lib/queries'
 import type { TokenCounts } from '#/lib/types'
 import { cn, formatDate } from '#/lib/utils'
 import { SubHead } from './layout'
+import { RollingNumber } from './rolling-number'
 
 const compactFmt = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
 const compact = (n: number) => compactFmt.format(n)
@@ -39,7 +40,9 @@ export function AiUsageBlock() {
       <SubHead title="Tokenmaxxing">{data.since ? <p className="type-meta">Since {formatDate(Date.parse(data.since))}</p> : null}</SubHead>
       <div className="surface reveal p-5 md:p-7">
         <p>
-          <span className="type-section block tabular-nums">{totals.total.toLocaleString('en')}</span>
+          <span className="type-section block" title="Counts up at the average pace of the last 7 days">
+            <RollingNumber value={totals.total} since={data.at} perDay={data.perDay} />
+          </span>
           <span className="mt-2 block text-[15px] text-muted-foreground">tokens and counting</span>
         </p>
         <dl className="mt-7 grid grid-cols-2 gap-6 border-t border-border pt-6 sm:grid-cols-3 lg:grid-cols-6">

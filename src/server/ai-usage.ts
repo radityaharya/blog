@@ -85,6 +85,13 @@ export function modelName(id: string) {
     .join(' ')
 }
 
+/** The last 7 full days in the proxy's own calendar. Days without usage count as zero. */
+function recentPace(days: { day: string; tokens: number }[], timeZone = 'UTC') {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(Date.now())
+  const from = new Date(Date.parse(today) - 7 * 86_400_000).toISOString().slice(0, 10)
+  return Math.round(days.reduce((n, d) => (d.day >= from && d.day < today ? n + d.tokens : n), 0) / 7)
+}
+
 async function fetchUsage(url: string, key: string): Promise<AiUsage> {
   let res: Response
   try {
@@ -105,6 +112,7 @@ async function fetchUsage(url: string, key: string): Promise<AiUsage> {
     by_model?: InsightRow[]
     daily?: { day: string; tokens: number }[]
     first_seen?: string
+    timezone?: string
   } | null
   if (!body?.available || !body.totals || !body.by_model) throw new Error('That proxy has no usage history to show.')
 
@@ -120,6 +128,8 @@ async function fetchUsage(url: string, key: string): Promise<AiUsage> {
   const days = (body.daily ?? []).filter((d) => d.tokens > 0)
   return {
     totals: counts(body.totals),
+    at: Date.now(),
+    perDay: recentPace(days, body.timezone || undefined),
     activeDays: days.length,
     busiest: days.reduce<AiUsage['busiest']>((top, d) => (d.tokens > (top?.tokens ?? 0) ? { day: d.day, tokens: d.tokens } : top), null),
     since: body.first_seen ?? null,

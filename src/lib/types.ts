@@ -312,6 +312,10 @@ export interface TokenCounts {
 /** Tokens through the owner's AI proxy, all time. */
 export interface AiUsage {
   totals: TokenCounts
+  /** When the totals were read, epoch ms. */
+  at: number
+  /** Average tokens a day over the last 7 full days. */
+  perDay: number
   activeDays: number
   busiest: { day: string; tokens: number } | null
   /** First day with data, YYYY-MM-DD. */
