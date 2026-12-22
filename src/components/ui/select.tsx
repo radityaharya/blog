@@ -16,7 +16,7 @@ export function SelectTrigger({
 }: ComponentProps<typeof BaseSelect.Trigger>) {
   return (
     <BaseSelect.Trigger
-      className={cn( 'flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 text-left text-sm text-foreground hover:bg-panel focus-visible:border-ring data-[popup-open]:border-ring',
+      className={cn( 'flex h-10 w-full cursor-pointer touch:h-11 touch:text-base items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 text-left text-sm text-foreground hover:bg-panel focus-visible:border-ring data-[popup-open]:border-ring',
         className,
       )}
       {...props}
@@ -68,7 +68,7 @@ export function SelectItem({
 }: ComponentProps<typeof BaseSelect.Item>) {
   return (
     <BaseSelect.Item
-      className={cn( 'grid cursor-pointer grid-cols-[1rem_1fr] items-center gap-2 rounded-[10px] px-2 py-2 text-[13px] outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[highlighted]:bg-muted',
+      className={cn( 'grid cursor-pointer grid-cols-[1rem_1fr] items-center gap-2 rounded-[10px] px-2 py-2 text-[13px] touch:min-h-11 touch:text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[highlighted]:bg-muted',
         className,
       )}
       {...props}

@@ -51,7 +51,7 @@ export function MenuItem({
 }: ComponentProps<typeof BaseMenu.Item>) {
   return (
     <BaseMenu.Item
-      className={cn( 'flex h-[34px] cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 text-[13px] text-foreground outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[highlighted]:bg-muted [&_svg]:size-4 [&_svg]:shrink-0',
+      className={cn( 'flex min-h-[34px] cursor-pointer touch:min-h-11 touch:text-sm items-center gap-2.5 rounded-[10px] px-2.5 text-[13px] text-foreground outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[highlighted]:bg-muted [&_svg]:size-4 [&_svg]:shrink-0',
         className,
       )}
       {...props}

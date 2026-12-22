@@ -31,7 +31,7 @@ export function ConfirmDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="sm" title={title} description={description}>
-        <DialogFooter>
+        <DialogFooter className="border-t-0 bg-transparent max-sm:grid max-sm:grid-cols-2 max-sm:pb-5 [&_button]:max-sm:w-full">
           <Button variant="default" onClick={() => onOpenChange(false)} disabled={pending}>
             {cancelLabel}
           </Button>
@@ -39,7 +39,7 @@ export function ConfirmDialog({
             variant={danger ? 'danger' : 'primary'}
             onClick={onConfirm}
             disabled={pending}
-            autoFocus
+            autoFocus={!danger}
           >
             {pending ? 'Working…' : confirmLabel}
           </Button>

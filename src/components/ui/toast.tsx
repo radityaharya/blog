@@ -7,7 +7,7 @@ export function AppToastProvider({ children }: { children: ReactNode }) {
     <BaseToast.Provider timeout={4500} limit={3}>
       {children}
       <BaseToast.Portal>
-        <BaseToast.Viewport className="pointer-events-none fixed right-4 bottom-4 z-[120] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 outline-hidden">
+        <BaseToast.Viewport className="pointer-events-none fixed right-4 bottom-4 max-sm:bottom-20 z-[120] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 outline-hidden">
           <ToastList />
         </BaseToast.Viewport>
       </BaseToast.Portal>
@@ -41,7 +41,7 @@ function ToastList() {
         </BaseToast.Content>
         <BaseToast.Close
           aria-label="Dismiss notification"
-          className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-[#b9b4a7] hover:bg-white/10 hover:text-white"
+          className="grid size-6 touch:size-11 shrink-0 cursor-pointer place-items-center rounded-md text-[#b9b4a7] hover:bg-white/10 hover:text-white"
         >
           <X className="size-3.5" />
         </BaseToast.Close>

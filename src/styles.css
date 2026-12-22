@@ -5,6 +5,10 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 /* Admin sidebar collapsed state, resolved on <html> before paint so the layout never jumps. */
 @custom-variant sb-collapsed (html[data-sidebar='collapsed'] &);
+/* Fingers, not a mouse: controls grow to 44px and fields to 16px text (smaller text makes iOS zoom in). */
+@custom-variant touch {
+  @media (pointer: coarse), (max-width: 767px) { @slot; }
+}
 
 /* Design system: docs/design-system (tokens.css is the generated source of truth).
    Paper + ink do the work; lime marks the one thing that matters on a screen. */
