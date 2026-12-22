@@ -20,6 +20,7 @@ const NAV = [
   { id: 'features', label: 'Features' },
   { id: 'now', label: 'Now' },
   { id: 'integrations', label: 'Connections' },
+  { id: 'ai-usage', label: 'AI usage' },
   { id: 'passkeys', label: 'Passkeys' },
   { id: 'password', label: 'Password' },
 ]

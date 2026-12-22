@@ -299,6 +299,20 @@ export interface SpotifyListening {
   since: number
 }
 
+/** Tokens through the owner's AI proxy, all time. */
+export interface AiUsage {
+  total: number
+  /** First day with data, YYYY-MM-DD. */
+  since: string | null
+  models: { name: string; tokens: number }[]
+}
+
+export interface AiUsageState {
+  connected: boolean
+  url: string
+  shown: boolean
+}
+
 export interface DashboardStats {
   posts: { published: number; draft: number }
   pages: number

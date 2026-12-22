@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
-import { githubStatsQuery, nowPlayingQuery, postsQuery, projectsQuery, settingsQuery, spotifyListeningQuery, spotifyTopQuery } from '#/lib/queries'
+import { aiUsageQuery, githubStatsQuery, nowPlayingQuery, postsQuery, projectsQuery, settingsQuery, spotifyListeningQuery, spotifyTopQuery } from '#/lib/queries'
 import { Hero } from '#/components/site/hero'
 import { Arrow, ContactBand, Container, SectionHead, sectionGap } from '#/components/site/layout'
 import { LatelySection } from '#/components/site/lately'
@@ -17,6 +17,7 @@ export const Route = createFileRoute('/_site/')({
       queryClient.prefetchQuery(nowPlayingQuery()),
       queryClient.prefetchQuery(spotifyTopQuery()),
       queryClient.prefetchQuery(spotifyListeningQuery()),
+      queryClient.prefetchQuery(aiUsageQuery()),
     ]
     const [settings] = await Promise.all([
       queryClient.ensureQueryData(settingsQuery()),
