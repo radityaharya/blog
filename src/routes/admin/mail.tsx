@@ -630,7 +630,7 @@ function Message({ m, defaultOpen, first }: { m: MailMessage; defaultOpen: boole
   const [images, setImages] = useState(false)
   return (
     <li className={cn('px-4 py-4 sm:px-8 sm:py-5', !first && 'border-t border-border')}>
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full cursor-pointer items-center gap-3 text-left">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-11 w-full cursor-pointer items-center gap-3 text-left">
         <Avatar name={who(m)} out={m.direction === 'out'} />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">

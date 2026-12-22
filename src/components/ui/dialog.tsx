@@ -53,7 +53,7 @@ export function DialogContent({
 }: DialogContentProps) {
   return (
     <BaseDialog.Portal>
-      <BaseDialog.Backdrop className="fixed inset-0 z-[70] bg-[#16140f]/50 transition-opacity duration-[180ms] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 dark:bg-black/70" />
+      <BaseDialog.Backdrop forceRender className="fixed inset-0 z-[75] bg-[#16140f]/50 transition-opacity duration-[180ms] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 dark:bg-black/70" />
       <BaseDialog.Popup
         aria-label={ariaLabel}
         className={cn( 'fixed z-[75] flex flex-col border-border bg-card text-foreground outline-hidden transition-[opacity,translate,scale] duration-[180ms]',

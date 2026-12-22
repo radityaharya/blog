@@ -7,7 +7,7 @@ export function AppToastProvider({ children }: { children: ReactNode }) {
     <BaseToast.Provider timeout={4500} limit={3}>
       {children}
       <BaseToast.Portal>
-        <BaseToast.Viewport className="pointer-events-none fixed right-4 bottom-4 max-sm:bottom-20 z-[120] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 outline-hidden">
+        <BaseToast.Viewport className="pointer-events-none fixed right-4 bottom-4 max-sm:bottom-20 [html:has([data-save-bar])_&]:bottom-20 z-[120] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 outline-hidden">
           <ToastList />
         </BaseToast.Viewport>
       </BaseToast.Portal>

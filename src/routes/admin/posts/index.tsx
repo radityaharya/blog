@@ -379,7 +379,7 @@ function AdminPosts() {
                   >
                     <Star className={cn('size-4', post.featured && 'fill-current')} aria-hidden="true" />
                   </button>
-                  <div className="min-w-0 py-1">
+                  <div className="relative min-w-0 py-1">
                     <Link
                       to="/admin/posts/$id"
                       params={{ id: post.id }}

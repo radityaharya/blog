@@ -250,7 +250,7 @@ export function SaveStatus({ state, saved = 'Saved', className }: { state: SaveS
 /** Sits at the bottom edge while the form scrolls behind it, and comes to rest under the last section. */
 export function SaveBar({ state, saved, children }: { state: SaveState; saved?: ReactNode; children: ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-20 -mx-4 mt-6 -mb-10 flex items-center justify-between gap-3 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6">
+    <div data-save-bar className="sticky bottom-0 z-20 -mx-4 mt-6 -mb-10 flex items-center justify-between gap-3 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6">
       <SaveStatus state={state} saved={saved} />
       <div className="flex shrink-0 items-center gap-2">{children}</div>
     </div>
@@ -347,5 +347,5 @@ export function Ago({ ms, className }: { ms: number; className?: string }) {
 }
 
 export const dangerItemClass = 'text-destructive-text data-[highlighted]:bg-destructive-soft data-[highlighted]:text-destructive-text'
-/** The title link of a list row. Its hit area covers the whole text block. */
-export const rowTitleClass = 'block text-sm font-medium text-foreground no-underline underline-offset-4 hover:underline'
+/** The title link of a list row. Its hit area covers the whole text block, which needs `relative`. */
+export const rowTitleClass = 'block after:absolute after:inset-0 text-sm font-medium text-foreground no-underline underline-offset-4 hover:underline'

@@ -32,7 +32,7 @@ export function ConfirmDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="sm" title={title} description={description}>
         <DialogFooter className="border-t-0 bg-transparent max-sm:grid max-sm:grid-cols-2 max-sm:pb-5 [&_button]:max-sm:w-full">
-          <Button variant="default" onClick={() => onOpenChange(false)} disabled={pending}>
+          <Button variant="default" onClick={() => onOpenChange(false)} disabled={pending} autoFocus={danger}>
             {cancelLabel}
           </Button>
           <Button

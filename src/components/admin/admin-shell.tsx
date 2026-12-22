@@ -109,7 +109,7 @@ function SidebarBody({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className={cn('flex h-14 shrink-0 items-center px-4', rail && 'sb-collapsed:justify-center sb-collapsed:px-2')}>
-        <Link to="/admin" onClick={onNavigate} className="flex min-w-0 items-center gap-2.5 no-underline" aria-label="Admin dashboard">
+        <Link to="/admin" onClick={onNavigate} className="flex min-w-0 touch:min-h-11 items-center gap-2.5 no-underline" aria-label="Admin dashboard">
           <img src="/brand/mark-lime.svg" alt="" width={28} height={28} className="size-7 shrink-0" />
           <span className={cn('type-sub truncate text-base', rail && 'sb-collapsed:hidden')}>Admin</span>
         </Link>
@@ -330,7 +330,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => setPaletteOpen(true)}
                 aria-label="Search and jump to"
-                className="pressable inline-flex size-11 cursor-pointer items-center justify-center gap-2 rounded-md text-sm text-muted-foreground hover:bg-muted md:h-9 md:w-52 md:justify-start md:border md:border-border md:bg-card md:px-3 md:hover:border-input md:hover:bg-card"
+                className="pressable inline-flex size-11 cursor-pointer items-center justify-center gap-2 rounded-md text-sm text-muted-foreground hover:bg-muted md:h-9 md:touch:h-11 md:w-52 md:justify-start md:border md:border-border md:bg-card md:px-3 md:hover:border-input md:hover:bg-card"
               >
                 <Search className="size-[18px] shrink-0 md:size-4" aria-hidden />
                 <span className="hidden flex-1 text-left md:inline">Jump to…</span>

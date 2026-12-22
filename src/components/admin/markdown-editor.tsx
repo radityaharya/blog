@@ -102,7 +102,7 @@ function ModeButton({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-sm px-2 text-[13px] font-medium transition-colors touch:h-10 touch:min-w-11 [&_svg]:size-3.5 touch:[&_svg]:size-[18px]',
+        'inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-sm px-2 text-[13px] font-medium transition-colors touch:h-11 touch:min-w-11 [&_svg]:size-3.5 touch:[&_svg]:size-[18px]',
         active ? 'bg-card text-foreground shadow-[var(--shadow-press)]' : 'text-muted-foreground hover:text-foreground',
         className,
       )}
@@ -485,7 +485,7 @@ export function MarkdownEditor({
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder}
                 style={{ minHeight }}
-                className={cn( 'w-full resize-y bg-transparent p-4 font-mono text-sm outline-none placeholder:text-muted-foreground touch:text-base',
+                className={cn( 'block field-sizing-content w-full resize-none bg-transparent p-4 font-mono text-sm leading-[1.75] outline-none placeholder:text-muted-foreground touch:text-base touch:leading-[1.75]',
                   mounted && editorError && 'hidden',
                 )}
               />

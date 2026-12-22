@@ -147,7 +147,7 @@ function AdminVisitors() {
       {settings && !settings.trackingEnabled ? (
         <p className="mt-5 rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning">
           Tracking is off, so nothing new is recorded. Turn it on in{' '}
-          <Link to="/admin/settings" hash="features" search={{ connected: undefined, connect_error: undefined }} className="font-medium underline underline-offset-2">
+          <Link to="/admin/settings" hash="features" search={{ connected: undefined, connect_error: undefined }} className="tap font-medium underline underline-offset-2">
             Settings
           </Link>
           .

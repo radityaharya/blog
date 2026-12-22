@@ -48,7 +48,7 @@ export function TitleField({ id, label, value, onChange, error, inputRef }: { id
         aria-label={label}
         aria-invalid={error || undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className="type-title -mx-2 -my-1 block field-sizing-content w-[calc(100%+1rem)] resize-none overflow-hidden rounded-lg bg-transparent px-2 py-1 text-[clamp(1.75rem,1.4rem+1.4vw,2.5rem)] text-foreground outline-hidden transition-colors placeholder:text-muted-foreground hover:bg-muted/50 focus:bg-card"
+        className="type-title -mx-2 -my-1 block field-sizing-content w-[calc(100%+1rem)] resize-none overflow-hidden rounded-lg bg-transparent px-2 py-1 touch:min-h-11 text-[clamp(1.75rem,1.4rem+1.4vw,2.5rem)] text-foreground outline-hidden transition-colors placeholder:text-muted-foreground hover:bg-muted/50 focus:bg-card"
       />
       {error ? (
         <p id={`${id}-error`} role="alert" className="mt-1.5 text-xs font-medium text-destructive-text">

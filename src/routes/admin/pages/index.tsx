@@ -233,7 +233,7 @@ function AdminPages() {
                   onMouseEnter={() => void queryClient.prefetchQuery(adminPageQuery(page.slug))}
                   className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 py-2 pr-2 pl-4 transition-colors hover:bg-muted/50 sm:gap-x-5 sm:pr-3 sm:pl-5 md:grid-cols-[minmax(0,1fr)_7rem_auto_auto]"
                 >
-                  <div className="min-w-0 py-1">
+                  <div className="relative min-w-0 py-1">
                     <Link
                       to="/admin/pages/$slug"
                       params={{ slug: page.slug }}
