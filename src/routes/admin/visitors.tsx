@@ -93,7 +93,7 @@ function Visit({ v }: { v: VisitRow }) {
               target="_blank"
               rel="noreferrer"
               aria-label={`Map of ${place(v)}`}
-              className="tap ml-1.5 text-[13px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+              className="tap ml-1.5 text-[13px] text-muted-foreground underline underline-offset-2 hover:text-foreground touch:min-w-11"
             >
               Map
             </a>
