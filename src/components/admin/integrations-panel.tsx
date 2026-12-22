@@ -1,15 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Loader2, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { Badge } from '#/components/ui/badge'
+import { Loader2, Plus, RefreshCw, Unplug, Upload } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Switch } from '#/components/ui/switch'
 import { useToast } from '#/components/ui/toast'
 import { adminIntegrationsQuery, adminSpotifyStatusQuery, qk } from '#/lib/queries'
 import type { IntegrationAccount } from '#/lib/types'
+import { cn } from '#/lib/utils'
 import { adminDisconnectIntegration, adminRefreshIntegrations, adminSetAccountHidden } from '#/server/fns/github'
 import { adminImportSpotifyHistory, adminSyncSpotify } from '#/server/fns/spotify'
+import { ConfirmDialog } from './confirm-dialog'
+import { hintClass, LocalTime, Section, Status } from './kit'
 import { errorMessage } from './utils'
 
 function Account({
@@ -28,15 +30,15 @@ function Account({
       {account.avatarUrl ? (
         <img src={account.avatarUrl} alt="" width={32} height={32} className="size-8 rounded-full" />
       ) : (
-        <span className="size-8 rounded-full bg-muted" />
+        <span className="size-8 shrink-0 rounded-full bg-muted" />
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{account.name ?? account.login}</p>
+        <p className="truncate text-sm font-medium">{account.name ?? account.login}</p>
         <p className="truncate font-mono text-xs text-muted-foreground">@{account.login}</p>
       </div>
       {onToggleShown ? (
-        <label className="flex items-center gap-2 text-xs text-muted-foreground">
-          Show on site
+        <label className="flex cursor-pointer items-center gap-2 text-[13px] text-muted-foreground">
+          <span className="max-sm:sr-only">Show on site</span>
           <Switch
             checked={!account.hidden}
             disabled={busy}
@@ -45,27 +47,31 @@ function Account({
           />
         </label>
       ) : null}
-      <Button type="button" variant="ghost" size="icon" aria-label={`Disconnect ${account.login}`} disabled={busy} onClick={onRemove}>
-        <Trash2 />
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="text-muted-foreground"
+        aria-label={`Disconnect ${account.login}`}
+        title="Disconnect"
+        disabled={busy}
+        onClick={onRemove}
+      >
+        <Unplug />
       </Button>
     </li>
   )
 }
 
-function Provider({
-  title,
-  description,
-  children,
-}: {
-  title: string
-  description: string
-  children: React.ReactNode
-}) {
+function Provider({ title, description, status, children }: { title: string; description: string; status?: ReactNode; children: ReactNode }) {
   return (
-    <div className="p-4 sm:p-5">
-      <h3 className="text-base leading-tight font-semibold">{title}</h3>
-      <p className="mt-1 text-xs text-muted-foreground">{description}</p>
-      <div className="mt-3">{children}</div>
+    <div className="px-4 py-4 sm:px-5">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-medium">{title}</h3>
+        {status}
+      </div>
+      <p className={cn(hintClass, 'mt-0.5')}>{description}</p>
+      <div className="mt-3 flex flex-col items-start gap-3">{children}</div>
     </div>
   )
 }
@@ -137,14 +143,18 @@ function ListeningLog() {
   }
 
   return (
-    <div className="mt-4 border-t border-border pt-4">
-      <p className="text-sm font-semibold">Listening time</p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {data?.plays
-          ? `${data.plays.toLocaleString('en')} plays logged since ${new Date(data.since!).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}. `
-          : 'Nothing logged yet. '}
-        A cron adds new plays every 20 minutes. Spotify only lists the last 50, so older history comes from your data export
-        (Account → Privacy → Extended streaming history).
+    <div className="w-full border-t border-border pt-4">
+      <p className="text-sm font-medium">Listening log</p>
+      <p className={cn(hintClass, 'mt-0.5')}>
+        {data?.plays ? (
+          <>
+            {data.plays.toLocaleString('en')} plays since <LocalTime ms={new Date(data.since!).getTime()} format={{ dateStyle: 'medium' }} />.{' '}
+          </>
+        ) : data ? (
+          'Nothing logged yet. '
+        ) : null}
+        New plays are added every 20 minutes. Spotify only lists the last 50, so older ones come from your data export (Account,
+        Privacy, Extended streaming history).
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" disabled={sync.isPending || !!progress} onClick={() => sync.mutate()}>
@@ -153,7 +163,7 @@ function ListeningLog() {
         </Button>
         <Button size="sm" disabled={!!progress} onClick={() => input.current?.click()}>
           {progress ? <Loader2 className="animate-spin" /> : <Upload />}
-          {progress ? `Importing ${progress}` : 'Import history'}
+          {progress ? `Importing ${progress}` : 'Import history…'}
         </Button>
         <input ref={input} type="file" accept="application/json,.json" multiple hidden onChange={(e) => e.target.files?.length && void importFiles(e.target.files)} />
       </div>
@@ -163,7 +173,7 @@ function ListeningLog() {
 
 /** Connect/disconnect GitHub accounts (many) and Spotify (one). Reports the OAuth redirect result. */
 export function IntegrationsPanel() {
-  const { data } = useQuery(adminIntegrationsQuery())
+  const { data, error } = useQuery(adminIntegrationsQuery())
   const queryClient = useQueryClient()
   const toast = useToast()
   const navigate = useNavigate()
@@ -187,10 +197,12 @@ export function IntegrationsPanel() {
     void queryClient.invalidateQueries({ queryKey: ['github'] })
     void queryClient.invalidateQueries({ queryKey: ['now-playing'] })
   }
+  const [leaving, setLeaving] = useState<{ id: string; login: string; provider: string } | null>(null)
   const disconnect = useMutation({
     mutationFn: (id: string) => adminDisconnectIntegration({ data: { id } }),
     onSuccess: () => {
       toast.success('Disconnected')
+      setLeaving(null)
       done()
     },
     onError: (e) => toast.error('Could not disconnect', errorMessage(e)),
@@ -206,92 +218,112 @@ export function IntegrationsPanel() {
       toast.success('Cache cleared', 'Stats and now playing reload on the next visit.')
       done()
     },
+    onError: (e) => toast.error('Could not refresh', errorMessage(e)),
   })
 
-  if (!data)
-    return (
-      <div className="flex justify-center rounded-lg border border-border p-8">
-        <Loader2 className="size-5 animate-spin text-muted-foreground" />
-      </div>
-    )
+  const secrets = (id: string, secret: string) => (
+    <>
+      Add the <code className="font-mono">{id}</code> and <code className="font-mono">{secret}</code> secrets first.
+    </>
+  )
 
   return (
-    <section className="overflow-hidden rounded-lg border border-border bg-card" aria-labelledby="integrations-title">
-      <header className="flex items-center justify-between gap-3 border-b border-border bg-panel px-4 py-3">
-        <h2 id="integrations-title" className="text-base leading-tight font-semibold">
-          Connections
-        </h2>
-        <Button type="button" variant="ghost" size="sm" disabled={refresh.isPending} onClick={() => refresh.mutate()}>
+    <Section
+      id="integrations"
+      title="Connections"
+      description="Accounts the site reads from. Changes here apply at once."
+      flush
+      action={
+        <Button type="button" variant="ghost" size="sm" disabled={!data || refresh.isPending} onClick={() => refresh.mutate()} title="Clear the cached stats">
           <RefreshCw className={refresh.isPending ? 'animate-spin' : undefined} />
           Refresh data
         </Button>
-      </header>
+      }
+    >
+      {!data ? (
+        <div className="border-t border-border px-4 py-8 text-center text-sm text-muted-foreground sm:px-5" role="status">
+          {error ? `Could not load the accounts. ${errorMessage(error)}` : 'Loading accounts…'}
+        </div>
+      ) : (
+        <div className="divide-y divide-border border-t border-border">
+          <Provider
+            title="GitHub"
+            status={data.github.accounts.length ? <Status tone="on">Connected</Status> : <Status tone="off">Not connected</Status>}
+            description={
+              data.github.accounts.length
+                ? 'Commits, contributions and languages are added up across accounts. Switching an account off hides its handle and avatar; its numbers still count.'
+                : 'Commits, contributions and languages, added up across every connected account.'
+            }
+          >
+            {data.github.usingEnvToken ? (
+              <p className="w-full rounded-md bg-warning-soft px-3 py-2 text-[13px]">
+                Using the <code className="font-mono text-xs">GITHUB_ACCESS_TOKEN</code> secret until you connect an account.
+              </p>
+            ) : null}
+            {data.github.accounts.length ? (
+              <ul className="w-full divide-y divide-border">
+                {data.github.accounts.map((a) => (
+                  <Account
+                    key={a.id}
+                    account={a}
+                    busy={disconnect.isPending || setShown.isPending}
+                    onRemove={() => setLeaving({ id: a.id, login: a.login, provider: 'GitHub' })}
+                    onToggleShown={(shown) => setShown.mutate({ id: a.id, shown })}
+                  />
+                ))}
+              </ul>
+            ) : null}
+            {data.github.configured ? (
+              <a href="/api/auth/github/start" className={buttonVariants({ size: 'sm' })}>
+                <Plus />
+                {data.github.accounts.length ? 'Connect another account' : 'Connect GitHub'}
+              </a>
+            ) : (
+              <p className={hintClass}>
+                {secrets('GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET')} The app’s callback URL is <code className="font-mono">/api/auth</code>, which covers
+                sign-in and connecting.
+              </p>
+            )}
+          </Provider>
 
-      <div className="divide-y divide-border">
-        <Provider
-          title="GitHub"
-          description="Commits, contributions and languages are added up across every connected account."
-        >
-          {data.github.usingEnvToken ? (
-            <p className="mb-3 rounded-md bg-warning-soft px-3 py-2 text-xs text-warning">
-              Using the GITHUB_ACCESS_TOKEN secret until you connect an account.
-            </p>
-          ) : null}
-          {data.github.accounts.length ? (
-            <ul className="mb-3 divide-y divide-border">
-              {data.github.accounts.map((a) => (
+          <Provider
+            title="Spotify"
+            status={data.spotify.account ? <Status tone="on">Connected</Status> : <Status tone="off">Not connected</Status>}
+            description="What you are playing, plus top artists, tracks and genres. If the top lists are missing, reconnect once to grant that permission."
+          >
+            {data.spotify.account ? (
+              <ul className="w-full">
                 <Account
-                  key={a.id}
-                  account={a}
-                  busy={disconnect.isPending || setShown.isPending}
-                  onRemove={() => disconnect.mutate(a.id)}
-                  onToggleShown={(shown) => setShown.mutate({ id: a.id, shown })}
+                  account={data.spotify.account}
+                  busy={disconnect.isPending}
+                  onRemove={() => setLeaving({ id: data.spotify.account!.id, login: data.spotify.account!.login, provider: 'Spotify' })}
                 />
-              ))}
-            </ul>
-          ) : null}
-          {data.github.accounts.length ? (
-            <p className="mb-3 text-xs text-muted-foreground">
-              Turning “Show on site” off hides the handle and avatar. Its numbers still count in the totals.
-            </p>
-          ) : null}
-          {data.github.configured ? (
-            <a href="/api/auth/github/start" className={buttonVariants({ size: 'sm' })}>
-              <Plus />
-              {data.github.accounts.length ? 'Connect another account' : 'Connect GitHub'}
-            </a>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              Set the <code className="font-mono">GITHUB_CLIENT_ID</code> and <code className="font-mono">GITHUB_CLIENT_SECRET</code>{' '}
-              secrets. Set the app&rsquo;s callback URL to <code className="font-mono">/api/auth</code> (covers sign-in and connect).
-            </p>
-          )}
-        </Provider>
-
-        <Provider title="Spotify" description="Shows what you are playing, plus top artists, tracks and genres. Reconnect once if top stats are missing: they need the top-read permission.">
-          {data.spotify.account ? (
-            <ul className="mb-3">
-              <Account
-                account={data.spotify.account}
-                busy={disconnect.isPending}
-                onRemove={() => disconnect.mutate(data.spotify.account!.id)}
-              />
-            </ul>
-          ) : null}
-          {data.spotify.configured ? (
-            <a href="/api/auth/spotify/start" className={buttonVariants({ size: 'sm' })}>
-              {data.spotify.account ? 'Reconnect Spotify' : 'Connect Spotify'}
-            </a>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              Set the <code className="font-mono">SPOTIFY_CLIENT_ID</code> and <code className="font-mono">SPOTIFY_CLIENT_SECRET</code>{' '}
-              secrets. Redirect URI: <code className="font-mono">/api/auth/spotify/callback</code>
-            </p>
-          )}
-          {data.spotify.account ? <Badge tone="green" className="ml-2">Connected</Badge> : null}
-          {data.spotify.account ? <ListeningLog /> : null}
-        </Provider>
-      </div>
-    </section>
+              </ul>
+            ) : null}
+            {data.spotify.configured ? (
+              <a href="/api/auth/spotify/start" className={buttonVariants({ size: 'sm' })}>
+                {data.spotify.account ? 'Reconnect' : 'Connect Spotify'}
+              </a>
+            ) : (
+              <p className={hintClass}>
+                {secrets('SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET')} The redirect URI is{' '}
+                <code className="font-mono">/api/auth/spotify/callback</code>.
+              </p>
+            )}
+            {data.spotify.account ? <ListeningLog /> : null}
+          </Provider>
+        </div>
+      )}
+      <ConfirmDialog
+        open={!!leaving}
+        onOpenChange={(open) => !open && setLeaving(null)}
+        title={`Disconnect ${leaving?.provider ?? 'account'}?`}
+        description={`The site stops reading from @${leaving?.login ?? ''}. You can connect it again later.`}
+        confirmLabel="Disconnect"
+        danger
+        pending={disconnect.isPending}
+        onConfirm={() => leaving && disconnect.mutate(leaving.id)}
+      />
+    </Section>
   )
 }

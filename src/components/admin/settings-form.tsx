@@ -1,16 +1,50 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from '@tanstack/react-form'
-import { ArrowDown, ArrowUp, Check, Loader2, Plus, Save, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ExternalLink, Loader2, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
-import { Switch } from '#/components/ui/switch'
 import { Textarea } from '#/components/ui/textarea'
 import { useToast } from '#/components/ui/toast'
 import { qk, settingsQuery } from '#/lib/queries'
 import type { SiteSettings } from '#/lib/types'
 import { adminSaveSettings } from '#/server/fns/site'
+import { FormField, hintClass, LeaveGuard, SaveBar, Section, SectionNav, ToggleRow } from './kit'
 import { errorMessage } from './utils'
+
+const NAV = [
+  { id: 'identity', label: 'Site identity' },
+  { id: 'hero', label: 'Hero' },
+  { id: 'contact', label: 'Contact' },
+  { id: 'social', label: 'Social links' },
+  { id: 'features', label: 'Features' },
+  { id: 'now', label: 'Now' },
+  { id: 'integrations', label: 'Connections' },
+]
+
+/** What a text field needs from TanStack Form, whichever setting it edits. */
+interface TextFieldApi {
+  state: { value: string; meta: { errors: readonly unknown[] } }
+  handleChange: (value: string) => void
+  handleBlur: () => void
+}
+
+/** Value, handlers and error wiring for an <Input> or <Textarea>. */
+function bind(field: TextFieldApi, id: string) {
+  const invalid = errorText(field.state.meta.errors) ? true : undefined
+  return {
+    id,
+    value: field.state.value,
+    onChange: (e: { target: { value: string } }) => field.handleChange(e.target.value),
+    onBlur: field.handleBlur,
+    'aria-invalid': invalid,
+    'aria-describedby': invalid && `${id}-error`,
+  }
+}
+
+const max = (n: number) => ({
+  onChange: ({ value }: { value: string }) => (value.trim().length > n ? `Keep it under ${n} characters` : undefined),
+})
 
 function errorText(errors: readonly unknown[]): string {
   return errors
@@ -73,38 +107,8 @@ function snapshot(values: SiteSettings) {
   ])
 }
 
-function FieldRow({
-  label,
-  htmlFor,
-  hint,
-  error,
-  children,
-}: {
-  label: ReactNode
-  htmlFor?: string
-  hint?: ReactNode
-  error?: string
-  children: ReactNode
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-        <label htmlFor={htmlFor} className="text-xs font-semibold text-text-2">
-          {label}
-        </label>
-        {hint ? <span className="font-mono text-[10px] font-semibold text-text-3">{hint}</span> : null}
-      </div>
-      {children}
-      {error ? (
-        <p id={htmlFor ? `${htmlFor}-error` : undefined} role="alert" className="text-xs font-semibold text-danger">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  )
-}
-
-export function SettingsForm({ initial }: { initial: SiteSettings }) {
+/** `children` are sections that save on their own (the connected accounts), so they sit outside the form. */
+export function SettingsForm({ initial, children }: { initial: SiteSettings; children?: ReactNode }) {
   const queryClient = useQueryClient()
   const toast = useToast()
   const uid = useId()
@@ -171,9 +175,9 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
       formApi.reset(saved)
     },
     onSubmitInvalid: () => {
-      toast.error('Check the highlighted fields', 'Some details need attention before saving.')
+      toast.error('Check the marked fields', 'Fix them, then save again.')
       window.requestAnimationFrame(() => {
-        document.querySelector<HTMLElement>('[data-settings-form] [aria-invalid="true"]')?.focus()
+        document.querySelector<HTMLElement>('#settings-form [aria-invalid="true"]')?.focus()
       })
     },
   })
@@ -191,527 +195,271 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
   }, [form, saveMutation.isPending])
 
   return (
-    <form
-      data-settings-form
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault()
-        void form.handleSubmit()
-      }}
-      className="mt-6"
-    >
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-5">
-          <section className="overflow-hidden rounded-lg border border-border bg-surface ">
-            <header className="border-b border-border bg-surface-2 px-4 py-3">
-              <h2 className="text-base leading-tight font-semibold">Site identity</h2>
-              <p className="text-xs font-semibold text-text-3">Shown in the footer, page titles and feeds.</p>
-            </header>
-            <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
-              <form.Field
-                name="name"
-                validators={{
-                  onChange: ({ value }) =>
-                    !value.trim()
-                      ? 'Name is required'
-                      : value.trim().length > 100
-                        ? 'Keep it under 100 characters'
-                        : undefined,
-                }}
-              >
-                {(field) => {
-                  const error = errorText(field.state.meta.errors)
-                  const id = `${uid}-name`
-                  return (
-                    <FieldRow label="Name" htmlFor={id} hint={`${field.state.value.length}/100`} error={error}>
-                      <Input
-                        id={id}
-                        value={field.state.value}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        onBlur={field.handleBlur}
-                        maxLength={100}
-                        autoComplete="name"
-                        aria-invalid={error ? true : undefined}
-                        aria-describedby={error ? `${id}-error` : undefined}
-                      />
-                    </FieldRow>
-                  )
-                }}
-              </form.Field>
-              <form.Field
-                name="tagline"
-                validators={{
-                  onChange: ({ value }) =>
-                    value.trim().length > 200 ? 'Keep it under 200 characters' : undefined,
-                }}
-              >
-                {(field) => {
-                  const error = errorText(field.state.meta.errors)
-                  const id = `${uid}-tagline`
-                  return (
-                    <FieldRow
-                      label="Tagline"
-                      htmlFor={id}
-                      hint={`${field.state.value.length}/200`}
-                      error={error}
-                    >
-                      <Input
-                        id={id}
-                        value={field.state.value}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        onBlur={field.handleBlur}
-                        maxLength={200}
-                        placeholder="Software engineer"
-                        aria-invalid={error ? true : undefined}
-                        aria-describedby={error ? `${id}-error` : undefined}
-                      />
-                    </FieldRow>
-                  )
-                }}
-              </form.Field>
-            </div>
-          </section>
-
-          <section className="overflow-hidden rounded-lg border border-border bg-surface ">
-            <header className="border-b border-border bg-surface-2 px-4 py-3">
-              <h2 className="text-base leading-tight font-semibold">Hero</h2>
-              <p className="text-xs font-semibold text-text-3">
-                The big headline and intro paragraph on the home page.
-              </p>
-            </header>
-            <div className="flex flex-col gap-4 p-4 sm:p-5">
-              <form.Field
-                name="heroTitle"
-                validators={{
-                  onChange: ({ value }) =>
-                    value.trim().length > 300 ? 'Keep it under 300 characters' : undefined,
-                }}
-              >
-                {(field) => {
-                  const error = errorText(field.state.meta.errors)
-                  const id = `${uid}-hero-title`
-                  return (
-                    <FieldRow
-                      label="Hero title"
-                      htmlFor={id}
-                      hint={`${field.state.value.length}/300`}
-                      error={error}
-                    >
-                      <Input
-                        id={id}
-                        value={field.state.value}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        onBlur={field.handleBlur}
-                        maxLength={300}
-                        placeholder="I build things for the web and automate the boring parts."
-                        aria-invalid={error ? true : undefined}
-                        aria-describedby={error ? `${id}-error` : undefined}
-                      />
-                    </FieldRow>
-                  )
-                }}
-              </form.Field>
-              <form.Field
-                name="heroBody"
-                validators={{
-                  onChange: ({ value }) =>
-                    value.trim().length > 2000 ? 'Keep it under 2000 characters' : undefined,
-                }}
-              >
-                {(field) => {
-                  const error = errorText(field.state.meta.errors)
-                  const id = `${uid}-hero-body`
-                  return (
-                    <FieldRow
-                      label="Hero body"
-                      htmlFor={id}
-                      hint={`${field.state.value.length}/2000`}
-                      error={error}
-                    >
-                      <Textarea
-                        id={id}
-                        rows={4}
-                        value={field.state.value}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        onBlur={field.handleBlur}
-                        maxLength={2000}
-                        placeholder="A short intro about who you are and what you write about."
-                        aria-invalid={error ? true : undefined}
-                        aria-describedby={error ? `${id}-error` : undefined}
-                      />
-                    </FieldRow>
-                  )
-                }}
-              </form.Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {(
-                  [
-                    ['heroPrimaryCta', 'label', 'Primary button label', 'See my work'],
-                    ['heroPrimaryCta', 'href', 'Primary button link', '/projects or https://…'],
-                    ['heroSecondaryCta', 'label', 'Secondary button label', 'About me'],
-                    ['heroSecondaryCta', 'href', 'Secondary button link', '/about or https://…'],
-                  ] as const
-                ).map(([group, key, label, placeholder]) => (
-                  <form.Field key={`${group}.${key}`} name={`${group}.${key}`}>
-                    {(field) => {
-                      const id = `${uid}-${group}-${key}`
-                      return (
-                        <FieldRow label={label} htmlFor={id} hint={key === 'label' ? `${field.state.value.length}/60` : undefined}>
-                          <Input
-                            id={id}
-                            value={field.state.value}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            onBlur={field.handleBlur}
-                            maxLength={key === 'label' ? 60 : 300}
-                            placeholder={placeholder}
-                          />
-                        </FieldRow>
-                      )
-                    }}
-                  </form.Field>
-                ))}
-              </div>
-              <p className="-mt-2 text-xs font-semibold text-text-3">Leave a button label empty to hide that button.</p>
-            </div>
-          </section>
-
-          <section className="overflow-hidden rounded-lg border border-border bg-surface ">
-            <header className="border-b border-border bg-surface-2 px-4 py-3">
-              <h2 className="text-base leading-tight font-semibold">Contact</h2>
-              <p className="text-xs font-semibold text-text-3">Where you are and how people can reach you.</p>
-            </header>
-            <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
-              <form.Field
-                name="location"
-                validators={{
-                  onChange: ({ value }) =>
-                    value.trim().length > 100 ? 'Keep it under 100 characters' : undefined,
-                }}
-              >
-                {(field) => {
-                  const error = errorText(field.state.meta.errors)
-                  const id = `${uid}-location`
-                  return (
-                    <FieldRow label="Location" htmlFor={id} hint={`${field.state.value.length}/100`} error={error}>
-                      <Input
-                        id={id}
-                        value={field.state.value}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        onBlur={field.handleBlur}
-                        maxLength={100}
-                        placeholder="Indonesia"
-                        autoComplete="address-level1"
-                        aria-invalid={error ? true : undefined}
-                        aria-describedby={error ? `${id}-error` : undefined}
-                      />
-                    </FieldRow>
-                  )
-                }}
-              </form.Field>
-              <form.Field name="email" validators={{ onChange: ({ value }) => validateEmail(value) }}>
-                {(field) => {
-                  const error = errorText(field.state.meta.errors)
-                  const id = `${uid}-email`
-                  return (
-                    <FieldRow label="Email" htmlFor={id} hint="used for the footer button" error={error}>
-                      <Input
-                        id={id}
-                        type="email"
-                        inputMode="email"
-                        value={field.state.value}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        onBlur={field.handleBlur}
-                        maxLength={200}
-                        placeholder="you@example.com"
-                        autoComplete="email"
-                        aria-invalid={error ? true : undefined}
-                        aria-describedby={error ? `${id}-error` : undefined}
-                      />
-                    </FieldRow>
-                  )
-                }}
-              </form.Field>
-            </div>
-          </section>
-
-          <form.Field name="socials" mode="array">
-            {(field) => {
-              const rows = field.state.value
-              return (
-                <section className="overflow-hidden rounded-lg border border-border bg-surface ">
-                  <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-2 px-4 py-3">
-                    <div>
-                      <h2 className="text-base leading-tight font-semibold">Social links</h2>
-                      <p className="text-xs font-semibold text-text-3">
-                        Buttons in the footer. Both a label and a URL are required.
-                      </p>
-                    </div>
-                    <span className="font-mono text-[10px] font-semibold text-text-3">{rows.length}/12</span>
-                  </header>
-                  <div className="flex flex-col gap-2.5 p-4 sm:p-5">
-                    {rows.length === 0 ? (
-                      <p className="rounded-md border border-dashed border-border bg-surface-2 px-3 py-4 text-center text-xs font-semibold text-text-2">
-                        No social links yet. Add one to show it in the footer.
-                      </p>
-                    ) : null}
-                    {rows.map((_, index) => (
-                      <div
-                        key={index}
-                        className="flex flex-col gap-2 rounded-md border border-border bg-surface-2 p-2.5 sm:flex-row sm:items-start"
-                      >
-                        <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]">
-                          <form.Field
-                            name={`socials[${index}].label`}
-                            validators={{ onChange: ({ value }) => validateSocialLabel(value) }}
-                          >
-                            {(socialField) => {
-                              const error = errorText(socialField.state.meta.errors)
-                              const id = `${uid}-social-${index}-label`
-                              return (
-                                <div className="flex flex-col gap-1">
-                                  <Input
-                                    id={id}
-                                    value={socialField.state.value}
-                                    onChange={(e) => socialField.handleChange(e.target.value)}
-                                    onBlur={socialField.handleBlur}
-                                    placeholder="Label (e.g. GitHub)"
-                                    aria-label={`Social link ${index + 1} label`}
-                                    maxLength={40}
-                                    autoComplete="off"
-                                    aria-invalid={error ? true : undefined}
-                                    aria-describedby={error ? `${id}-error` : undefined}
-                                  />
-                                  {error ? (
-                                    <p id={`${id}-error`} role="alert" className="text-xs font-semibold text-danger">
-                                      {error}
-                                    </p>
-                                  ) : null}
-                                </div>
-                              )
-                            }}
-                          </form.Field>
-                          <form.Field
-                            name={`socials[${index}].href`}
-                            validators={{ onChange: ({ value }) => validateSocialHref(value) }}
-                          >
-                            {(socialField) => {
-                              const error = errorText(socialField.state.meta.errors)
-                              const id = `${uid}-social-${index}-href`
-                              return (
-                                <div className="flex flex-col gap-1">
-                                  <Input
-                                    id={id}
-                                    type="url"
-                                    inputMode="url"
-                                    value={socialField.state.value}
-                                    onChange={(e) => socialField.handleChange(e.target.value)}
-                                    onBlur={socialField.handleBlur}
-                                    placeholder="https://…"
-                                    aria-label={`Social link ${index + 1} URL`}
-                                    maxLength={300}
-                                    autoComplete="url"
-                                    aria-invalid={error ? true : undefined}
-                                    aria-describedby={error ? `${id}-error` : undefined}
-                                  />
-                                  {error ? (
-                                    <p id={`${id}-error`} role="alert" className="text-xs font-semibold text-danger">
-                                      {error}
-                                    </p>
-                                  ) : null}
-                                </div>
-                              )
-                            }}
-                          </form.Field>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <Button
-                            type="button"
-                            variant="default"
-                            size="icon"
-                            aria-label={`Move social link ${index + 1} up`}
-                            title="Move up"
-                            disabled={index === 0}
-                            onClick={() => {
-                              field.moveValue(index, index - 1)
-                              void form.validateAllFields('change')
-                            }}
-                          >
-                            <ArrowUp />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="default"
-                            size="icon"
-                            aria-label={`Move social link ${index + 1} down`}
-                            title="Move down"
-                            disabled={index === rows.length - 1}
-                            onClick={() => {
-                              field.moveValue(index, index + 1)
-                              void form.validateAllFields('change')
-                            }}
-                          >
-                            <ArrowDown />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="default"
-                            size="icon"
-                            className="hover:bg-destructive-soft"
-                            aria-label={`Remove social link ${index + 1}`}
-                            title="Remove"
-                            onClick={() => {
-                              field.removeValue(index)
-                              void form.validateAllFields('change')
-                            }}
-                          >
-                            <Trash2 />
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <p className="text-xs font-medium text-text-3">
-                        Add up to 12 links; they appear in order in the footer.
-                      </p>
-                      <Button
-                        type="button"
-                        variant="default"
-                        size="sm"
-                        disabled={rows.length >= 12}
-                        onClick={() => field.pushValue({ label: '', href: '' })}
-                      >
-                        <Plus />
-                        Add social link
-                      </Button>
-                    </div>
-                  </div>
-                </section>
-              )
+    <>
+      <LeaveGuard when={() => snapshot(form.state.values) !== snapshot(baselineRef.current)} />
+      <div className="mt-6 flex items-start gap-10">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          <form
+            id="settings-form"
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault()
+              void form.handleSubmit()
             }}
-          </form.Field>
+            className="flex min-w-0 flex-col gap-4"
+          >
+            <Section id="identity" title="Site identity" description="Used in the footer, page titles and feeds.">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <form.Field
+                  name="name"
+                  validators={{ onChange: ({ value }) => (value.trim() ? max(100).onChange({ value }) : 'Name is required') }}
+                >
+                  {(field) => (
+                    <FormField label="Name" htmlFor={`${uid}-name`} count={[field.state.value.length, 100]} error={errorText(field.state.meta.errors)}>
+                      <Input {...bind(field, `${uid}-name`)} maxLength={100} autoComplete="name" />
+                    </FormField>
+                  )}
+                </form.Field>
+                <form.Field name="tagline" validators={max(200)}>
+                  {(field) => (
+                    <FormField
+                      label="Tagline"
+                      htmlFor={`${uid}-tagline`}
+                      count={[field.state.value.length, 200]}
+                      error={errorText(field.state.meta.errors)}
+                      hint="Also the small badge above the hero headline."
+                    >
+                      <Input {...bind(field, `${uid}-tagline`)} maxLength={200} placeholder="Software engineer" />
+                    </FormField>
+                  )}
+                </form.Field>
+              </div>
+            </Section>
 
-          <section className="overflow-hidden rounded-lg border border-border bg-surface">
-            <form.Field name="blogEnabled">
-              {(field) => (
-                <div className="flex items-center justify-between gap-4 p-4 sm:p-5">
-                  <div>
-                    <label htmlFor={`${uid}-blog`} className="text-base leading-tight font-semibold">
-                      Blog
-                    </label>
-                    <p className="mt-1 text-xs text-text-3">
-                      Show Writing in the nav, the home page, search, RSS and the sitemap. Posts are kept while it is
-                      off and the blog URLs return 404.
-                    </p>
-                  </div>
-                  <Switch
-                    id={`${uid}-blog`}
-                    checked={field.state.value}
-                    onCheckedChange={(checked) => field.handleChange(checked)}
-                  />
+            <Section id="hero" title="Hero" description="The panel at the top of the home page.">
+              <form.Subscribe selector={(state) => state.values}>{(values) => <HeroPreview values={values} />}</form.Subscribe>
+              <form.Field name="heroTitle" validators={max(300)}>
+                {(field) => (
+                  <FormField label="Headline" htmlFor={`${uid}-hero-title`} count={[field.state.value.length, 300]} error={errorText(field.state.meta.errors)}>
+                    <Input {...bind(field, `${uid}-hero-title`)} maxLength={300} placeholder="I build things for the web and automate the boring parts." />
+                  </FormField>
+                )}
+              </form.Field>
+              <form.Field name="heroBody" validators={max(2000)}>
+                {(field) => (
+                  <FormField label="Intro" htmlFor={`${uid}-hero-body`} count={[field.state.value.length, 2000]} error={errorText(field.state.meta.errors)}>
+                    <Textarea {...bind(field, `${uid}-hero-body`)} rows={3} maxLength={2000} placeholder="Who you are and what you do, in a sentence or two." />
+                  </FormField>
+                )}
+              </form.Field>
+              {(
+                [
+                  ['heroPrimaryCta', 'Main button', 'See my work', '/projects or https://…'],
+                  ['heroSecondaryCta', 'Second button', 'About me', '/about or https://…'],
+                ] as const
+              ).map(([group, title, label, href]) => (
+                <div key={group} className="grid gap-4 sm:grid-cols-2">
+                  <form.Field name={`${group}.label`}>
+                    {(field) => (
+                      <FormField label={`${title} label`} htmlFor={`${uid}-${group}-label`} count={[field.state.value.length, 60]} hint="Leave empty to hide it.">
+                        <Input {...bind(field, `${uid}-${group}-label`)} maxLength={60} placeholder={label} />
+                      </FormField>
+                    )}
+                  </form.Field>
+                  <form.Field name={`${group}.href`}>
+                    {(field) => (
+                      <FormField label={`${title} link`} htmlFor={`${uid}-${group}-href`}>
+                        <Input {...bind(field, `${uid}-${group}-href`)} maxLength={300} placeholder={href} />
+                      </FormField>
+                    )}
+                  </form.Field>
                 </div>
-              )}
-            </form.Field>
-          </section>
+              ))}
+            </Section>
 
-          <section className="overflow-hidden rounded-lg border border-border bg-surface">
-            <form.Field name="trackingEnabled">
-              {(field) => (
-                <div className="flex items-center justify-between gap-4 p-4 sm:p-5">
-                  <div>
-                    <label htmlFor={`${uid}-tracking`} className="text-base leading-tight font-semibold">
-                      Visitor tracking
-                    </label>
-                    <p className="mt-1 text-xs text-text-3">
-                      Saves each page view with the visitor&rsquo;s IP, place, device and referrer, and shows them on the Visitors
-                      page. Rows are deleted after 90 days. Your own signed-in visits and browsers that send Do Not
-                      Track are skipped.
-                    </p>
-                  </div>
-                  <Switch
-                    id={`${uid}-tracking`}
-                    checked={field.state.value}
-                    onCheckedChange={(checked) => field.handleChange(checked)}
-                  />
-                </div>
-              )}
-            </form.Field>
-          </section>
+            <Section id="contact" title="Contact">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <form.Field name="email" validators={{ onChange: ({ value }) => validateEmail(value) }}>
+                  {(field) => (
+                    <FormField label="Email" htmlFor={`${uid}-email`} error={errorText(field.state.meta.errors)} hint="Public. Shown large on the contact page.">
+                      <Input {...bind(field, `${uid}-email`)} type="email" inputMode="email" maxLength={200} placeholder="you@example.com" autoComplete="email" />
+                    </FormField>
+                  )}
+                </form.Field>
+                <form.Field name="location" validators={max(100)}>
+                  {(field) => (
+                    <FormField
+                      label="Location"
+                      htmlFor={`${uid}-location`}
+                      count={[field.state.value.length, 100]}
+                      error={errorText(field.state.meta.errors)}
+                      hint="Kept here, but no page shows it right now."
+                    >
+                      <Input {...bind(field, `${uid}-location`)} maxLength={100} placeholder="Indonesia" autoComplete="address-level1" />
+                    </FormField>
+                  )}
+                </form.Field>
+              </div>
+            </Section>
 
-          <section className="overflow-hidden rounded-lg border border-border bg-surface">
-            <form.Field name="cursorsEnabled">
-              {(field) => (
-                <div className="flex items-center justify-between gap-4 p-4 sm:p-5">
-                  <div>
-                    <label htmlFor={`${uid}-cursors`} className="text-base leading-tight font-semibold">
-                      Live cursors
-                    </label>
-                    <p className="mt-1 text-xs text-text-3">
-                      Visitors on the same page see each other's cursors, with a random name they can change. Nothing
-                      is stored. Desktop only.
-                    </p>
-                  </div>
-                  <Switch
-                    id={`${uid}-cursors`}
-                    checked={field.state.value}
-                    onCheckedChange={(checked) => field.handleChange(checked)}
-                  />
-                </div>
-              )}
+            <form.Field name="socials" mode="array">
+              {(field) => {
+                const rows = field.state.value
+                return (
+                  <Section
+                    id="social"
+                    title="Social links"
+                    description="In the footer and on the contact page, in this order."
+                    action={rows.length >= 9 ? <span className="font-mono text-xs text-muted-foreground">{rows.length}/12</span> : null}
+                  >
+                    {rows.length === 0 ? <p className="text-sm text-muted-foreground">No links yet.</p> : null}
+                    <ul className="flex flex-col gap-4 sm:gap-2 empty:hidden">
+                      {rows.map((_, index) => (
+                        <li key={index} className="flex flex-col gap-2 max-sm:border-b max-sm:border-border max-sm:pb-4 sm:flex-row sm:items-start">
+                          <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
+                            <form.Field name={`socials[${index}].label`} validators={{ onChange: ({ value }) => validateSocialLabel(value) }}>
+                              {(social) => (
+                                <SocialInput
+                                  field={social}
+                                  id={`${uid}-social-${index}-label`}
+                                  placeholder="Label, like GitHub"
+                                  aria-label={`Link ${index + 1} label`}
+                                  maxLength={40}
+                                  autoComplete="off"
+                                />
+                              )}
+                            </form.Field>
+                            <form.Field name={`socials[${index}].href`} validators={{ onChange: ({ value }) => validateSocialHref(value) }}>
+                              {(social) => (
+                                <SocialInput
+                                  field={social}
+                                  id={`${uid}-social-${index}-href`}
+                                  type="url"
+                                  inputMode="url"
+                                  placeholder="https://…"
+                                  aria-label={`Link ${index + 1} URL`}
+                                  maxLength={300}
+                                  autoComplete="url"
+                                />
+                              )}
+                            </form.Field>
+                          </div>
+                          <div className="flex shrink-0 items-center max-sm:justify-end sm:h-10">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`Move link ${index + 1} up`}
+                              title="Move up"
+                              disabled={index === 0}
+                              onClick={() => {
+                                field.moveValue(index, index - 1)
+                                void form.validateAllFields('change')
+                              }}
+                            >
+                              <ArrowUp />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`Move link ${index + 1} down`}
+                              title="Move down"
+                              disabled={index === rows.length - 1}
+                              onClick={() => {
+                                field.moveValue(index, index + 1)
+                                void form.validateAllFields('change')
+                              }}
+                            >
+                              <ArrowDown />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="text-muted-foreground hover:bg-destructive-soft hover:text-destructive-text"
+                              aria-label={`Remove link ${index + 1}`}
+                              title="Remove"
+                              onClick={() => {
+                                field.removeValue(index)
+                                void form.validateAllFields('change')
+                              }}
+                            >
+                              <Trash2 />
+                            </Button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="flex items-center gap-3">
+                      <Button type="button" size="sm" disabled={rows.length >= 12} onClick={() => field.pushValue({ label: '', href: '' })}>
+                        <Plus />
+                        Add link
+                      </Button>
+                      {rows.length >= 12 ? <p className={hintClass}>12 is the limit.</p> : null}
+                    </div>
+                  </Section>
+                )
+              }}
             </form.Field>
-          </section>
 
-          <section className="overflow-hidden rounded-lg border border-border bg-surface ">
-            <header className="border-b border-border bg-surface-2 px-4 py-3">
-              <h2 className="text-base leading-tight font-semibold">Now</h2>
-              <p className="text-xs font-semibold text-text-3">
-                A short note about what you&rsquo;re focused on right now.
-              </p>
-            </header>
-            <div className="p-4 sm:p-5">
+            <Section id="features" title="Features" description="Turn parts of the site on or off. They change when you save." flush>
+              <div className="divide-y divide-border border-t border-border">
+                <form.Field name="blogEnabled">
+                  {(field) => (
+                    <ToggleRow
+                      id={`${uid}-blog`}
+                      className="px-4 py-4 sm:px-5"
+                      title="Blog"
+                      description="Shows Writing in the nav, home page, search, RSS and sitemap. While it is off, blog URLs return 404 and your posts are kept."
+                      checked={field.state.value}
+                      onCheckedChange={(checked) => field.handleChange(checked)}
+                    />
+                  )}
+                </form.Field>
+                <form.Field name="trackingEnabled">
+                  {(field) => (
+                    <ToggleRow
+                      id={`${uid}-tracking`}
+                      className="px-4 py-4 sm:px-5"
+                      title="Visitor tracking"
+                      description="Stores each page view with the visitor’s IP address, place, device and referrer for 90 days. Skips your own signed-in visits and browsers that send Do Not Track."
+                      checked={field.state.value}
+                      onCheckedChange={(checked) => field.handleChange(checked)}
+                    />
+                  )}
+                </form.Field>
+                <form.Field name="cursorsEnabled">
+                  {(field) => (
+                    <ToggleRow
+                      id={`${uid}-cursors`}
+                      className="px-4 py-4 sm:px-5"
+                      title="Live cursors"
+                      description="People on the same page see each other’s cursor with a random name. Desktop only, and nothing is stored."
+                      checked={field.state.value}
+                      onCheckedChange={(checked) => field.handleChange(checked)}
+                    />
+                  )}
+                </form.Field>
+              </div>
+            </Section>
+
+            <Section id="now" title="Now" description="A note about what you are focused on. Kept here, but no page shows it right now.">
               <form.Field
                 name="now"
-                validators={{
-                  onChange: ({ value }) =>
-                    value.length > 5000 ? 'Keep it under 5000 characters' : undefined,
-                }}
+                validators={{ onChange: ({ value }) => (value.length > 5000 ? 'Keep it under 5000 characters' : undefined) }}
               >
-                {(field) => {
-                  const error = errorText(field.state.meta.errors)
-                  const id = `${uid}-now`
-                  return (
-                    <FieldRow
-                      label="Now"
-                      htmlFor={id}
-                      hint={`${field.state.value.length}/5000`}
-                      error={error}
-                    >
-                      <Textarea
-                        id={id}
-                        rows={6}
-                        value={field.state.value}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        onBlur={field.handleBlur}
-                        maxLength={5000}
-                        placeholder="Currently building…"
-                        aria-invalid={error ? true : undefined}
-                        aria-describedby={error ? `${id}-error` : undefined}
-                      />
-                    </FieldRow>
-                  )
-                }}
+                {(field) => (
+                  <FormField label="Note" htmlFor={`${uid}-now`} count={[field.state.value.length, 5000]} error={errorText(field.state.meta.errors)}>
+                    <Textarea {...bind(field, `${uid}-now`)} rows={4} maxLength={5000} placeholder="Currently building…" />
+                  </FormField>
+                )}
               </form.Field>
-            </div>
-          </section>
+            </Section>
+          </form>
+          {children}
         </div>
-
-        <aside className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-20" aria-label="Live hero preview">
-          <form.Subscribe selector={(state) => state.values}>
-            {(values) => <HeroPreview values={values} />}
-          </form.Subscribe>
-          <p className="text-xs leading-relaxed font-medium text-text-3">
-            The preview updates as you type. It mirrors the lime hero panel on the home page.
-          </p>
-        </aside>
+        <SectionNav items={NAV} />
       </div>
 
       <form.Subscribe selector={(state) => state.values}>
@@ -719,96 +467,77 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
           const dirty = snapshot(values) !== snapshot(baseline)
           const pending = saveMutation.isPending || form.state.isSubmitting
           return (
-            <div className="sticky bottom-3 z-20 mt-6">
-              <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-surface px-4 py-3  sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-                <div
-                  className="flex min-w-0 flex-1 items-center gap-2 text-xs font-semibold"
-                  role="status"
-                  aria-live="polite"
+            <SaveBar state={pending ? 'saving' : dirty ? (saveMutation.isError ? 'error' : 'dirty') : 'saved'} saved="All changes saved">
+              {dirty ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={pending}
+                  onClick={() => {
+                    form.reset(baseline)
+                    toast.info('Changes discarded')
+                  }}
                 >
-                  {dirty ? (
-                    <>
-                      <span
-                        className="size-2.5 shrink-0 rounded-full border border-border bg-muted"
-                        aria-hidden="true"
-                      />
-                      <span className="truncate text-text">Unsaved changes</span>
-                    </>
-                  ) : (
-                    <>
-                      <Check className="size-4 shrink-0 text-accent-text" aria-hidden="true" />
-                      <span className="truncate text-text-2">All changes saved</span>
-                    </>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="default"
-                    size="md"
-                    className="flex-1 sm:flex-none"
-                    disabled={!dirty || pending}
-                    onClick={() => {
-                      form.reset(baseline)
-                      toast.info('Changes discarded')
-                    }}
-                  >
-                    Discard
-                  </Button>
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="md"
-                    className="flex-1 sm:flex-none"
-                    disabled={!dirty || pending}
-                  >
-                    {pending ? <Loader2 className="animate-spin" /> : <Save />}
-                    {pending ? 'Saving…' : 'Save changes'}
-                  </Button>
-                </div>
-                <kbd className="hidden rounded-sm border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-text-2 sm:inline">
-                  ⌘S
-                </kbd>
-              </div>
-            </div>
+                  Discard
+                </Button>
+              ) : (
+                <a href="/" target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'ghost' })}>
+                  <ExternalLink />
+                  View site
+                </a>
+              )}
+              <Button type="submit" form="settings-form" variant="primary" disabled={!dirty || pending} title="Save (⌘S)">
+                {pending ? <Loader2 className="animate-spin" /> : null}
+                Save
+              </Button>
+            </SaveBar>
           )
         }}
       </form.Subscribe>
-    </form>
+    </>
   )
 }
 
-function HeroPreview({ values }: { values: SiteSettings }) {
+function SocialInput({ field, id, ...props }: { field: TextFieldApi; id: string } & Omit<React.ComponentProps<typeof Input>, 'id'>) {
+  const error = errorText(field.state.meta.errors)
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-brand p-6 text-brand-foreground">
-      <span className="hero-disc -top-10 -right-10 size-40" aria-hidden="true" />
-      <div className="relative">
-        <span className="inline-flex h-[22px] items-center rounded-xs bg-primary px-2 text-[11.5px] font-semibold text-primary-foreground">
-          {values.tagline.trim() || 'Tagline'}
-        </span>
-        <h2 className="mt-3 font-display text-[clamp(1.5rem,1.1rem+1.4vw,2rem)] leading-[1.02] tracking-[-0.03em] break-words">
-          {values.heroTitle.trim() || 'Your hero headline'}
-        </h2>
-        <p className="mt-3 line-clamp-4 text-sm leading-relaxed text-[#2e3a10]">
-          {values.heroBody.trim() || 'Your hero body shows here.'}
+    <div className="flex min-w-0 flex-col gap-1">
+      <Input {...props} {...bind(field, id)} />
+      {error ? (
+        <p id={`${id}-error`} role="alert" className="text-xs font-medium text-destructive-text">
+          {error}
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {values.heroPrimaryCta.label.trim() ? (
-            <span className="inline-flex h-8 items-center rounded-full bg-[#16140F] px-3.5 text-xs font-semibold text-[#F5F3EE]">
-              {values.heroPrimaryCta.label.trim()}
-            </span>
-          ) : null}
-          {values.heroSecondaryCta.label.trim() ? (
-            <span className="inline-flex h-8 items-center rounded-full border border-[#16140F]/40 px-3.5 text-xs font-semibold">
-              {values.heroSecondaryCta.label.trim()}
-            </span>
-          ) : null}
+      ) : null}
+    </div>
+  )
+}
+
+/** The real hero at a smaller size: same panel, same type, two dots for the drawing. */
+function HeroPreview({ values }: { values: SiteSettings }) {
+  const primary = values.heroPrimaryCta.label.trim()
+  const secondary = values.heroSecondaryCta.label.trim()
+  return (
+    <div role="img" aria-label="Preview of the hero" className="relative overflow-hidden rounded-xl bg-brand p-5 text-brand-foreground sm:p-6">
+      <span className="inline-flex h-[22px] max-w-full items-center rounded-xs bg-[#16140F] px-2 text-[11.5px] font-semibold text-[#F5F3EE]">
+        <span className="truncate">{values.tagline.trim() || 'Tagline'}</span>
+      </span>
+      <p className="mt-4 font-display text-[clamp(1.5rem,1.1rem+1.4vw,2.125rem)] leading-none font-bold tracking-[-0.028em] text-balance break-words">
+        {values.heroTitle.trim() || 'Your headline'}
+      </p>
+      <p className="mt-4 line-clamp-4 max-w-[33rem] pr-0 text-sm leading-normal text-[#2e3a10] sm:pr-24">{values.heroBody.trim() || 'Your intro shows here.'}</p>
+      {primary || secondary ? (
+        <div className="mt-5 flex flex-wrap gap-2">
+          {primary ? <span className="inline-flex h-8 items-center rounded-sm bg-[#16140F] px-3 text-xs font-semibold text-[#F5F3EE]">{primary}</span> : null}
+          {secondary ? <span className="inline-flex h-8 items-center px-3 text-xs font-semibold">{secondary}</span> : null}
         </div>
-        <p className="mt-4 text-xs font-medium text-[#2e3a10]">
-          {[values.name.trim(), values.location.trim()].filter(Boolean).join(' · ')}
-        </p>
-      </div>
-    </section>
+      ) : null}
+      <svg aria-hidden viewBox="0 0 312 312" className="absolute right-6 bottom-6 hidden w-20 sm:block">
+        {[[0, 0, 72], [120, 0, 72], [240, 0, 72], [0, 120, 72], [120, 120, 192], [0, 240, 72], [120, 240, 72]].map(([x, y, w]) => (
+          <rect key={`${x}-${y}`} x={x} y={y} width={w} height="72" rx="36" fill="#16140F" />
+        ))}
+        <circle cx="276" cy="276" r="33" fill="none" stroke="#16140F" strokeWidth="6" />
+      </svg>
+    </div>
   )
 }
 

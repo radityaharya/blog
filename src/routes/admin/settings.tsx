@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { IntegrationsPanel } from '#/components/admin/integrations-panel'
+import { AdminPage, PageHeader } from '#/components/admin/kit'
 import { SettingsForm } from '#/components/admin/settings-form'
 import { adminIntegrationsQuery, settingsQuery } from '#/lib/queries'
 
@@ -9,10 +10,9 @@ export const Route = createFileRoute('/admin/settings')({
     connected: typeof search.connected === 'string' ? search.connected : undefined,
     connect_error: typeof search.connect_error === 'string' ? search.connect_error : undefined,
   }),
-  loader: ({ context: { queryClient } }) => {
-    void queryClient.prefetchQuery(adminIntegrationsQuery())
-    return queryClient.ensureQueryData(settingsQuery())
-  },
+  // Prefetch, not ensure: if the accounts cannot be read, the rest of the settings still open.
+  loader: ({ context: { queryClient } }) =>
+    Promise.all([queryClient.ensureQueryData(settingsQuery()), queryClient.prefetchQuery(adminIntegrationsQuery())]),
   head: () => ({ meta: [{ title: 'Settings · Admin' }] }),
   component: AdminSettings,
 })
@@ -20,20 +20,11 @@ export const Route = createFileRoute('/admin/settings')({
 function AdminSettings() {
   const { data } = useSuspenseQuery(settingsQuery())
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-      <div>
-        <h1 className="font-display text-3xl leading-none sm:text-4xl">Settings</h1>
-        <p className="mt-2 max-w-xl text-sm text-text-2">
-          Connections, the blog toggle, hero copy, contact details and social links. Saving updates the public
-          site immediately.
-        </p>
-      </div>
-      <div className="mt-6">
+    <AdminPage>
+      <PageHeader title="Settings" description="Saving updates the public site right away." />
+      <SettingsForm initial={data}>
         <IntegrationsPanel />
-      </div>
-      <div className="mt-6">
-        <SettingsForm initial={data} />
-      </div>
-    </div>
+      </SettingsForm>
+    </AdminPage>
   )
 }
