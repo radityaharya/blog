@@ -47,6 +47,8 @@ function AdminLogin() {
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Signed in, next page still loading: keep the form busy until it is replaced.
+  const [entering, setEntering] = useState(false)
   const ts = useTurnstile('login')
   const cardRef = useRef<HTMLDivElement | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
@@ -86,6 +88,7 @@ function AdminLogin() {
 
   /** Signed in: resume an MCP/OAuth authorization if one brought us here, otherwise open the admin. */
   function enter(res: { redirect?: boolean; url?: string }) {
+    setEntering(true)
     if (res.redirect && res.url) {
       window.location.href = res.url
       return
@@ -124,6 +127,8 @@ function AdminLogin() {
     onSettled: () => ts.reset(),
   })
 
+  const busy = mutation.isPending || entering
+
   const passkey = useMutation({
     mutationFn: () => authClient.signIn.passkey(),
     onMutate: () => setError(null),
@@ -140,7 +145,7 @@ function AdminLogin() {
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!password || mutation.isPending) return
+    if (!password || busy) return
     setError(null)
     mutation.mutate(password)
   }
@@ -197,7 +202,7 @@ function AdminLogin() {
                   aria-invalid={shownError ? true : undefined}
                   aria-describedby={shownError ? 'admin-login-error' : undefined}
                   className="h-11 pr-11"
-                  disabled={mutation.isPending}
+                  disabled={busy}
                 />
                 <button
                   type="button"
@@ -229,9 +234,9 @@ function AdminLogin() {
               variant="primary"
               size="lg"
               className="w-full"
-              disabled={!password || mutation.isPending || !configured}
+              disabled={!password || busy || !configured}
             >
-              {mutation.isPending ? <Loader2 className="animate-spin" /> : <LogIn />}
+              {busy ? <Loader2 className="animate-spin" /> : <LogIn />}
               Sign in
             </Button>
           </form>
@@ -245,13 +250,13 @@ function AdminLogin() {
               </div>
               <div className="flex flex-col gap-2">
                 {passkeyReady ? (
-                  <Button type="button" variant="default" size="lg" className="w-full" disabled={passkey.isPending} onClick={() => passkey.mutate()}>
+                  <Button type="button" variant="default" size="lg" className="w-full" disabled={passkey.isPending || busy} onClick={() => passkey.mutate()}>
                     {passkey.isPending ? <Loader2 className="animate-spin" /> : <KeyRound />}
                     Sign in with a passkey
                   </Button>
                 ) : null}
                 {githubReady ? (
-                  <Button type="button" variant="default" size="lg" className="w-full" onClick={signInWithGithub}>
+                  <Button type="button" variant="default" size="lg" className="w-full" disabled={busy} onClick={signInWithGithub}>
                     <GithubMark />
                     Sign in with GitHub
                   </Button>

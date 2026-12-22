@@ -1,4 +1,4 @@
-import { Outlet, createFileRoute, redirect, useRouterState } from '@tanstack/react-router'
+import { Outlet, createFileRoute, redirect, useChildMatches } from '@tanstack/react-router'
 import { AdminShell } from '#/components/admin/admin-shell'
 import { adminInboxQuery, adminMailCountsQuery, authQuery } from '#/lib/queries'
 
@@ -32,8 +32,9 @@ export const Route = createFileRoute('/admin')({
 })
 
 function AdminLayout() {
-  const pathname = useRouterState({ select: (s) => s.location.pathname })
-  if (pathname === '/admin/login') return <Outlet />
+  // The page on screen, not the URL: the URL changes first, which would put the shell around the sign-in form while the next page loads.
+  const isLogin = useChildMatches({ select: (matches) => matches.some((m) => m.routeId === '/admin/login') })
+  if (isLogin) return <Outlet />
   return (
     <AdminShell>
       <Outlet />
