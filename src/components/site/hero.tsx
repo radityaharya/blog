@@ -1,29 +1,35 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '#/lib/utils'
 
-/** Dot pattern bleeding in from the right: the hero's one decoration. */
-function Dots() {
+type Shape = { x: number; y: number; w?: number; ring?: boolean }
+
+// One dot is 72 across and dots sit 48 apart: the same grid, once as a square and once as a single row.
+const SQUARE: Shape[] = [
+  { x: 0, y: 0 }, { x: 120, y: 0 }, { x: 240, y: 0 },
+  { x: 0, y: 120 }, { x: 120, y: 120, w: 192 },
+  { x: 0, y: 240 }, { x: 120, y: 240 }, { x: 240, y: 240, ring: true },
+]
+const ROW: Shape[] = [{ x: 0, y: 0 }, { x: 108, y: 0 }, { x: 216, y: 0, w: 180 }, { x: 432, y: 0, ring: true }]
+
+/** The hero's one decoration: separate dots, two of them joined into a pill, the last still an outline. */
+function Dots({ shapes, viewBox, className }: { shapes: Shape[]; viewBox: string; className?: string }) {
   return (
-    <svg
-      aria-hidden
-      viewBox="0 0 360 360"
-      className="dots pointer-events-none absolute top-14 right-14 hidden size-[360px] lg:block"
-    >
-      <g fill="#16140F" opacity=".9">
-        <circle cx="60" cy="60" r="36" />
-        <circle cx="180" cy="60" r="36" />
-        <circle cx="300" cy="60" r="36" />
-        <circle cx="60" cy="180" r="36" />
-        <rect x="144" y="144" width="192" height="72" rx="36" />
-        <circle cx="60" cy="300" r="36" />
-        <circle cx="180" cy="300" r="36" />
-      </g>
-      <circle className="dot-ring" cx="300" cy="300" r="36" fill="none" stroke="#16140F" strokeWidth="3" />
+    <svg aria-hidden viewBox={viewBox} className={cn('overflow-visible', className)}>
+      {shapes.map(({ x, y, w = 72, ring }, i) =>
+        ring ? (
+          <circle key={i} className="dot-ring" cx={x + 36} cy={y + 36} r="33" pathLength={100} fill="transparent" stroke="#16140F" strokeWidth="6" />
+        ) : (
+          <rect key={i} className={cn('dot', w > 72 && 'dot-pill')} x={x} y={y} width={w} height="72" rx="36" fill="#16140F" style={{ '--i': i } as CSSProperties} />
+        ),
+      )}
     </svg>
   )
 }
 
-/** The one lime panel on the site. Ink badge, display headline, one line of body, two buttons. */
+/**
+ * The one lime panel on the site. The headline has the full width to itself; the dots answer from the
+ * bottom right corner, level with the first line of body and the buttons. On a phone they line up as a single row along the foot of the panel.
+ */
 export function Hero({
   badge,
   title,
@@ -36,27 +42,20 @@ export function Hero({
   children?: ReactNode
 }) {
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-brand px-6 pt-14 pb-12 text-brand-foreground md:px-16 md:pt-[72px] md:pb-16">
-      <Dots />
-      <div className="hero-seq relative">
+    <section className="relative overflow-hidden rounded-3xl bg-brand px-5 py-6 text-brand-foreground sm:p-10 lg:p-16">
+      <div className="hero-seq">
         {badge ? (
-          <span className="inline-flex h-[22px] items-center rounded-xs bg-[#16140F] px-2 text-[11.5px] font-semibold text-[#F5F3EE]">
-            {badge}
-          </span>
+          <span className="inline-flex h-7 items-center rounded-xs bg-[#16140F] px-2.5 text-[13px] font-semibold text-[#F5F3EE]">{badge}</span>
         ) : null}
-        <h1
-          className={cn(
-            'mt-6 mb-5 font-display leading-[0.95] font-bold tracking-[-0.035em] text-balance',
-            // The design's two-line headline runs at 96px; longer copy steps down to stay at three lines.
-            title.length > 36
-              ? 'max-w-[760px] text-[clamp(2.5rem,1.2rem+5vw,4.5rem)]'
-              : 'max-w-[680px] text-[clamp(2.75rem,1.2rem+6.4vw,6rem)]',
-          )}
-        >
-          {title}
-        </h1>
-        {body ? <p className="max-w-[540px] text-[19px] leading-[30px] text-[#2e3a10]">{body}</p> : null}
-        {children ? <div className="mt-8 flex flex-wrap gap-2.5">{children}</div> : null}
+        <h1 className="type-hero mt-7 lg:mt-8">{title}</h1>
+        <div className="mt-5 flex flex-col gap-10 sm:mt-8 sm:flex-row sm:justify-between lg:mt-14">
+          <div className="flex min-w-0 flex-col justify-between gap-8">
+            {body ? <p className="type-lead max-w-[33rem] sm:-mt-1.5 text-[#2e3a10]">{body}</p> : null}
+            {children ? <div className="flex flex-wrap gap-2">{children}</div> : null}
+          </div>
+          <Dots shapes={ROW} viewBox="0 0 504 72" className="w-full sm:hidden" />
+          <Dots shapes={SQUARE} viewBox="0 0 312 312" className="dots hidden w-36 shrink-0 self-end sm:block md:w-44 lg:w-60" />
+        </div>
       </div>
     </section>
   )

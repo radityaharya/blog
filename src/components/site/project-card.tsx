@@ -10,129 +10,136 @@ export function repoHref(repo: string | null | undefined, githubBase: string) {
   return repo.includes('/') ? `https://github.com/${repo}` : `${githubBase}/${repo}`
 }
 
-export type ArtTone = 'brand' | 'paper' | 'ink'
+export const projectYear = (p: Pick<Project, 'pushedAt'>) => (p.pushedAt ? new Date(p.pushedAt).getUTCFullYear() : null)
+export const isCaseStudy = (p: Pick<Project, 'body'>) => Boolean(p.body.trim())
 
-/** Card header art. Lime for the one featured card, paper and ink variants otherwise. */
+/** 16:9 cover on ink, the ratio every cover is drawn at. Without one, the project's name fills the frame. */
 export function ProjectArt({
   project,
-  tone,
   className,
+  imgClassName,
+  eager,
 }: {
-  project: Pick<Project, 'name' | 'coverUrl' | 'language'>
-  tone: ArtTone
+  project: Pick<Project, 'name' | 'coverUrl'>
   className?: string
+  imgClassName?: string
+  eager?: boolean
 }) {
-  const base = 'flex items-center justify-center overflow-hidden'
-  if (project.coverUrl) {
-    return (
-      <div className={cn(base, 'bg-panel', className)}>
-        <img src={project.coverUrl} alt="" loading="lazy" className="size-full object-cover" />
-      </div>
-    )
-  }
-  if (tone === 'brand')
-    return (
-      <div className={cn(base, 'flex-col gap-1.5 bg-brand text-brand-foreground', className)}>
-        <span className="px-6 text-center font-mono text-[clamp(1.25rem,1rem+0.8vw,1.75rem)] leading-tight font-semibold tracking-[0.02em] text-balance [overflow-wrap:anywhere]">
-          {project.name.toLowerCase().replace(/\s+/g, '-')}
-        </span>
-        {project.language ? <span className="text-[13px] font-semibold">{project.language}</span> : null}
-      </div>
-    )
-  if (tone === 'ink')
-    return (
-      <div className={cn(base, 'border-b border-[#2E2B25]', className)}>
-        <svg viewBox="0 0 120 120" width="132" height="132" aria-hidden fill="#F3F1EA">
-          <rect x="0" y="0" width="34" height="34" rx="6" />
-          <rect x="86" y="0" width="34" height="34" rx="6" />
-          <rect x="0" y="86" width="34" height="34" rx="6" />
-          <rect x="9" y="9" width="16" height="16" rx="3" fill="#16140F" />
-          <rect x="95" y="9" width="16" height="16" rx="3" fill="#16140F" />
-          <rect x="9" y="95" width="16" height="16" rx="3" fill="#16140F" />
-          <g fill="#C9F25D">
-            {[[50, 8], [66, 20], [50, 36], [8, 54], [28, 66], [54, 58], [74, 72], [96, 54], [112, 70], [60, 94], [78, 110], [100, 96], [112, 112], [44, 112]].map(([cx, cy]) => (
-              <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="5" />
-            ))}
-          </g>
-        </svg>
-      </div>
-    )
   return (
-    <div className={cn(base, 'border-b border-border bg-panel', className)}>
-      <svg viewBox="0 0 220 160" width="220" height="160" aria-hidden>
-        <g stroke="var(--input)" strokeWidth="1.5">
-          <line x1="110" y1="80" x2="40" y2="30" />
-          <line x1="110" y1="80" x2="180" y2="30" />
-          <line x1="110" y1="80" x2="30" y2="110" />
-          <line x1="110" y1="80" x2="190" y2="110" />
-          <line x1="110" y1="80" x2="110" y2="146" />
-        </g>
-        <circle cx="110" cy="80" r="26" fill="var(--foreground)" />
-        <circle cx="110" cy="80" r="9" fill="var(--brand)" />
-        <g fill="var(--aqua)">
-          <circle cx="40" cy="30" r="12" />
-          <circle cx="180" cy="30" r="12" />
-          <circle cx="30" cy="110" r="12" />
-          <circle cx="190" cy="110" r="12" />
-          <circle cx="110" cy="146" r="12" />
-        </g>
-      </svg>
+    <div className={cn('relative aspect-video overflow-hidden bg-[#12110E]', className)}>
+      {project.coverUrl ? (
+        <img
+          src={project.coverUrl}
+          alt=""
+          width={1600}
+          height={900}
+          loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+          className={cn('absolute inset-0 size-full object-cover object-top', imgClassName)}
+        />
+      ) : (
+        <span aria-hidden className="type-title absolute inset-0 flex items-end p-6 text-[#F3F1EA] [overflow-wrap:anywhere]">
+          {project.name}
+        </span>
+      )}
     </div>
   )
 }
 
-/** Project card: art header, badges, title, one line, link. `index` picks the art; only index 0 is lime. */
-export function ProjectCard({ project, index = 0 }: { project: Project; index?: number }) {
-  const tone: ArtTone = index === 0 ? 'brand' : index % 2 === 1 ? 'paper' : 'ink'
-  const ink = tone === 'ink'
+/** Language, year and stars on one mono line. */
+export function ProjectMeta({ project, className }: { project: Project; className?: string }) {
+  const parts = [project.language, projectYear(project)].filter(Boolean)
+  if (!parts.length && !project.stars) return null
+  return (
+    <p className={cn('type-meta flex flex-wrap items-center gap-x-3 gap-y-1', className)}>
+      {parts.map((p) => (
+        <span key={String(p)}>{p}</span>
+      ))}
+      {project.stars ? (
+        <span className="inline-flex items-center gap-1">
+          <Star className="size-3.5" aria-hidden />
+          <span className="sr-only">Stars: </span>
+          {project.stars}
+        </span>
+      ) : null}
+    </p>
+  )
+}
+
+const zoom = 'transition-transform duration-(--duration-enter) ease-(--ease-out) group-hover:scale-[1.02]'
+
+/**
+ * Project card. `lead` runs full width with the art beside the text (stacked on small screens).
+ * `ink` is the one dark card in a group, so a row never reads as copies of the same card.
+ */
+export function ProjectCard({
+  project,
+  lead = false,
+  ink = false,
+  heading: H = 'h3',
+}: {
+  project: Project
+  lead?: boolean
+  ink?: boolean
+  heading?: 'h2' | 'h3'
+}) {
+  const year = projectYear(project)
+  const quiet = ink ? 'text-[#B9B4A7]' : 'text-muted-foreground'
   return (
     <Link
       to="/projects/$slug"
       params={{ slug: project.slug }}
       className={cn(
-        'group flex flex-col overflow-hidden rounded-2xl border no-underline transition-[border-color,translate] duration-[var(--duration-base)] ease-[var(--ease-out-quick)] hover:-translate-y-1',
-        ink
-          ? 'border-transparent bg-[#16140F] text-[#F5F3EE] dark:bg-[#2A2822]'
-          : 'border-border bg-card text-foreground hover:border-input',
+        'group surface card-link grid min-w-0 grid-cols-[minmax(0,1fr)] content-start overflow-hidden',
+        ink && 'border-transparent bg-[#16140F] text-[#F5F3EE] dark:bg-[#2A2822]',
+        lead && 'lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]',
       )}
     >
-      <div className="overflow-hidden">
-        <ProjectArt
-          project={project}
-          tone={tone}
-          className="h-[210px] transition-transform duration-[var(--duration-slow)] ease-[var(--ease-out-quick)] group-hover:scale-[1.04]"
-        />
-      </div>
-      <div className="flex flex-1 flex-col p-5 pb-[22px]">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {index === 0 ? (
-            <span className="inline-flex h-[22px] items-center rounded-xs bg-primary px-2 text-[11.5px] font-semibold text-primary-foreground">
-              Featured
-            </span>
+      <ProjectArt
+        project={project}
+        className={cn('border-b', ink ? 'border-[#2E2B25]' : 'border-border', lead && 'lg:aspect-auto lg:min-h-[26rem] lg:border-r lg:border-b-0')}
+        imgClassName={cn(zoom, lead && 'object-center')}
+      />
+      <div className={cn('flex min-w-0 flex-col p-5 md:p-7', lead && 'lg:p-10')}>
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          {lead ? (
+            <span className="inline-flex h-6 items-center rounded-xs bg-primary px-2 text-xs font-semibold text-primary-foreground">Featured</span>
           ) : null}
           {project.language ? <TagBadge name={project.language} /> : null}
-          {project.stars ? (
-            <span className={cn('ml-auto inline-flex items-center gap-1 font-mono text-xs', ink ? 'text-[#B9B4A7]' : 'text-muted-foreground')}>
-              <Star className="size-3" aria-hidden /> {project.stars}
-            </span>
-          ) : null}
+          <span className={cn('type-meta ml-auto inline-flex items-center gap-3', quiet)}>
+            {project.stars ? (
+              <span className="inline-flex items-center gap-1">
+                <Star className="size-3.5" aria-hidden />
+                <span className="sr-only">Stars: </span>
+                {project.stars}
+              </span>
+            ) : null}
+            {year}
+          </span>
         </div>
-        <h3 className="mt-3.5 mb-1.5 font-display text-2xl leading-tight font-bold tracking-[-0.02em]">{project.name}</h3>
+        <H className={cn('mt-4', lead ? 'type-section lg:mt-auto lg:pt-10' : 'type-title')}>{project.name}</H>
         {project.description ? (
-          <p className={cn('line-clamp-3 text-[15px] leading-6', ink ? 'text-[#B9B4A7]' : 'text-muted-foreground')}>
-            {project.description}
-          </p>
+          <p className={cn('mt-3', quiet, lead ? 'text-[1.0625rem] leading-7' : 'line-clamp-4 leading-[1.6]')}>{project.description}</p>
         ) : null}
-        <span
-          className={cn(
-            'mt-auto inline-flex items-center gap-1.5 pt-3.5 text-[15px] font-medium',
-            ink ? 'text-brand' : 'text-brand-text',
-          )}
-        >
-          {project.body.trim() ? 'Case study' : 'View project'}
-          <Arrow className="transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5" />
+        <span className={cn('inline-flex items-center gap-1.5 pt-6 text-[15px] font-medium', ink ? 'text-brand' : 'text-brand-text', !lead && 'mt-auto')}>
+          <span className="link-line">{isCaseStudy(project) ? 'Case study' : 'View project'}</span>
+          <Arrow className="group-hover:translate-x-1" />
         </span>
       </div>
     </Link>
+  )
+}
+
+/** First project leads at full width, the rest pair up beneath it, and the last card is the dark one. */
+export function ProjectGrid({ projects, heading }: { projects: Project[]; heading?: 'h2' | 'h3' }) {
+  const lead = projects.length % 2 === 1
+  return (
+    <div className="reveal-stagger grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 md:gap-6">
+      {projects.map((p, i) => (
+        <div key={p.id} className={cn('grid min-w-0', lead && i === 0 && 'md:col-span-2')}>
+          <ProjectCard project={p} lead={lead && i === 0} ink={projects.length > 1 && i === projects.length - 1} heading={heading} />
+        </div>
+      ))}
+    </div>
   )
 }
