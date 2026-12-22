@@ -11,7 +11,7 @@ import { cn } from '#/lib/utils'
 import { GithubStatsBlock } from './github-stats'
 import { SpotifyBlock } from './now-playing'
 import { PostRow } from './post-row'
-import { ProjectCard } from './project-card'
+import { ProjectGrid } from './project-card'
 
 type Attrs = Record<string, unknown>
 const str = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback)
@@ -27,11 +27,7 @@ function ProjectsWidget({ attrs }: { attrs: Attrs }) {
   const shown = (data ?? []).slice(0, count(attrs.count, 3))
   if (!shown.length) return null
   return (
-    <div className="reveal-stagger grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-      {shown.map((p, i) => (
-        <ProjectCard key={p.id} project={p} index={i} />
-      ))}
-    </div>
+    <ProjectGrid projects={shown} />
   )
 }
 
@@ -106,17 +102,17 @@ function FormWidget({ attrs, page }: { attrs: Attrs; page?: string }) {
           {k.name ? (
             <div>
               <label htmlFor={`${form}-name`} className={label}>Name</label>
-              <input id={`${form}-name`} name="name" required autoComplete="name" maxLength={100} className={cn(fieldClass, 'h-10')} />
+              <input id={`${form}-name`} name="name" required autoComplete="name" maxLength={100} className={cn(fieldClass, 'h-11 text-base md:text-sm')} />
             </div>
           ) : null}
           <div>
             <label htmlFor={`${form}-email`} className={label}>Email{kind === 'feedback' ? ' (optional)' : ''}</label>
-            <input id={`${form}-email`} name="email" type="email" required={kind !== 'feedback'} autoComplete="email" maxLength={200} className={cn(fieldClass, 'h-10')} />
+            <input id={`${form}-email`} name="email" type="email" required={kind !== 'feedback'} autoComplete="email" maxLength={200} className={cn(fieldClass, 'h-11 text-base md:text-sm')} />
           </div>
           {k.message ? (
             <div>
               <label htmlFor={`${form}-message`} className={label}>{k.messageLabel}</label>
-              <textarea id={`${form}-message`} name="message" required rows={5} maxLength={5000} className={cn(fieldClass, 'resize-y py-2.5 leading-6')} />
+              <textarea id={`${form}-message`} name="message" required rows={5} maxLength={5000} className={cn(fieldClass, 'resize-y py-2.5 text-base leading-6 md:text-sm')} />
             </div>
           ) : null}
           {/* Honeypot: people never see or fill this. */}

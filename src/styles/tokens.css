@@ -84,6 +84,17 @@
   --duration-fast: 120ms; /* Hovers, colour changes. */
   --duration-base: 180ms; /* Menus, popovers, ease-out. */
   --duration-slow: 320ms; /* Page-level transitions. Off under reduced motion. */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); /* The one curve: entrances, hovers, presses. */
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1); /* Brand shapes only: dots, mark, heatmap squares. */
+  --duration-enter: 300ms; /* Load sequences and scroll reveals. */
+  --stagger: 45ms; /* Delay between siblings that enter together. */
+  --size-hero: clamp(1.75rem, min(8.8vw, 1.45rem + 3.9vw), 4.5rem); /* Home headline. */
+  --size-page: clamp(3rem, 1.75rem + 5.4vw, 6rem); /* Page titles. */
+  --size-section: clamp(2rem, 1.55rem + 1.9vw, 3.25rem); /* Section headings. */
+  --size-title: clamp(1.5rem, 1.3rem + 0.85vw, 2rem); /* Card titles, big list items. */
+  --size-lead: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem); /* Opening paragraphs. */
+  --rhythm-section: clamp(5rem, 3.6rem + 5.6vw, 9rem); /* Between page sections. */
+  --rhythm-block: clamp(2rem, 1.6rem + 1.6vw, 3rem); /* Section heading to its content, block to block. */
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;

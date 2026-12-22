@@ -22,6 +22,8 @@ const buttonBase = cva( 'pressable group/btn inline-flex shrink-0 cursor-pointer
         sm: 'h-8 rounded-sm px-[11px] text-[12.5px]',
         md: 'h-9 rounded-md px-3.5 text-[13px]',
         lg: 'h-11 rounded-lg px-[18px] text-sm',
+        // Main actions on public pages.
+        xl: 'h-12 rounded-lg px-5 text-[15px] [&_svg]:size-4',
         icon: 'size-8 rounded-sm p-0', 'icon-sm': 'size-7 rounded-sm p-0',
       },
     },

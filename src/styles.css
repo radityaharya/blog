@@ -84,7 +84,7 @@
   --radius-2xl: 20px;
   --radius-3xl: 28px;
 
-  --ease-out-quick: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out-quick: cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-blink: blink 1.05s steps(1) infinite;
   --animate-pop-in: pop-in 0.18s ease-out both;
 
@@ -92,8 +92,8 @@
     50% { opacity: 0; }
   }
   @keyframes eq {
-    0%, 100% { height: 4px; }
-    50% { height: 14px; }
+    0%, 100% { transform: scaleY(0.3); }
+    50% { transform: scaleY(1); }
   }
   @keyframes pop-in {
     from { opacity: 0; translate: 0 4px; }
@@ -124,8 +124,11 @@
     line-height: 1.15;
     letter-spacing: -0.02em;
     text-wrap: balance;
+    overflow-wrap: break-word;
   }
   p { text-wrap: pretty; }
+  /* One icon weight everywhere. */
+  svg.lucide { stroke-width: 1.75; }
   strong, b { font-weight: 600; }
   ::selection { background: var(--brand); color: var(--brand-foreground); }
   :focus-visible {
@@ -146,6 +149,80 @@
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
+}
+
+/* Type scale. Sizes live in tokens.css; each step carries its own leading and tracking. */
+@utility type-hero {
+  font: 700 var(--size-hero) / 0.98 var(--font-display);
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+@utility type-page {
+  font: 700 var(--size-page) / 0.95 var(--font-display);
+  letter-spacing: -0.034em;
+  text-wrap: balance;
+}
+@utility type-section {
+  font: 700 var(--size-section) / 1.02 var(--font-display);
+  letter-spacing: -0.032em;
+}
+@utility type-title {
+  font: 700 var(--size-title) / 1.12 var(--font-display);
+  letter-spacing: -0.024em;
+}
+@utility type-sub {
+  font: 700 1.1875rem / 1.25 var(--font-display);
+  letter-spacing: -0.014em;
+}
+@utility type-lead {
+  font: 400 var(--size-lead) / 1.5 var(--font-sans);
+}
+@utility type-meta {
+  font: 500 0.8125rem / 1.4 var(--font-mono);
+  color: var(--muted-foreground);
+}
+
+/* The one card: hairline border, 20px corners. `card-link` adds the shared hover and press. */
+@utility surface {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  color: var(--foreground);
+}
+@utility card-link {
+  text-decoration: none;
+  transition: translate var(--duration-base) var(--ease-out), scale var(--duration-base) var(--ease-out), border-color var(--duration-base);
+  @media (hover: hover) {
+    &:hover { translate: 0 -3px; border-color: var(--input); }
+  }
+  &:active { translate: 0 0; scale: 0.995; }
+}
+
+/* A quiet rule that a darker one draws over on hover. */
+@utility link-line {
+  position: relative;
+  text-decoration: none;
+  &::before, &::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: -3px;
+    height: 1px;
+    background: currentColor;
+  }
+  &::before { opacity: 0.3; }
+  &::after { transform: scaleX(0); transform-origin: right; transition: transform var(--duration-enter) var(--ease-out); }
+  &:hover::after, .group:hover &::after { transform: scaleX(1); transform-origin: left; }
+}
+
+/* 44px touch target without changing how a small link looks. */
+@utility tap {
+  position: relative;
+  @media (pointer: coarse), (max-width: 767px) {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+  }
 }
 
 /* Cards use a border, not a shadow. */
@@ -170,7 +247,7 @@
   transition: background-color var(--duration-fast), opacity var(--duration-fast), border-color var(--duration-fast), scale var(--duration-fast);
 }
 
-/* The one big decorative disc in the hero. */
+/* The decorative disc in the admin's hero preview. */
 @utility hero-disc {
   position: absolute;
   border-radius: 9999px;
@@ -233,6 +310,8 @@
     background: var(--muted);
     font-weight: 500;
     font-size: 0.88em;
+    overflow-wrap: anywhere;
+    box-decoration-break: clone;
   }
   & :where(:not(pre) > code)::before,
   & :where(:not(pre) > code)::after { content: none; }
@@ -263,6 +342,13 @@
     height: auto;
   }
   & .prose-figure figcaption { text-align: center; margin-top: 0.8em; }
+  /* Case studies: tall phone-shaped screenshots stay inside one screen, and captions line up with the text. */
+  @media (min-width: 48rem) {
+    &.prose-case .prose-figure img { width: auto; max-height: min(40rem, 80svh); }
+  }
+  &.prose-case .prose-figure figcaption { text-align: left; max-width: 42rem; }
+  &.prose-case > :first-child { margin-top: 0; }
+  &.prose-case > :last-child { margin-bottom: 0; }
 
   & .code-block {
     margin: 1.6em 0;
@@ -284,7 +370,8 @@
     font-weight: 500;
   }
   & .copy-btn {
-    padding: 0.15rem 0.6rem;
+    padding: 0.3rem 0.7rem;
+    transition: background-color var(--duration-fast), scale var(--duration-fast) var(--ease-out);
     border: 1px solid var(--input);
     border-radius: var(--radius-xs);
     background: transparent;
@@ -293,6 +380,8 @@
     cursor: pointer;
   }
   & .copy-btn:hover { background: var(--muted); }
+  & .copy-btn:active { scale: 0.96; }
+  @media (max-width: 767px) { & .copy-btn { min-height: 44px; padding-inline: 1rem; } }
   & .copy-btn[data-copied] { background: var(--brand); color: var(--brand-foreground); border-color: var(--brand); }
   & .prose-diagram {
     --pele-bg: var(--panel);
@@ -318,6 +407,12 @@
     overflow-x: auto;
   }
   & .prose-diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  /* On a phone a diagram keeps readable labels and scrolls sideways instead of shrinking to fit. */
+  @media (max-width: 767px) {
+    & .prose-diagram { padding: 1rem; }
+    & .prose-diagram svg { margin: 0; max-width: 60rem !important; width: auto; }
+    & .prose-diagram details { position: sticky; left: 0; }
+  }
   & .prose-diagram details { margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 0.6rem; }
   & .prose-diagram summary {
     cursor: pointer;
@@ -526,114 +621,62 @@
 }
 
 /* ───────────────────────── motion ─────────────────────────
-   Load sequences are plain keyframes. Scroll reveals are one-shot transitions armed by
-   <RevealController>: content is visible by default and only below-the-fold elements are hidden
-   (data-rv="wait") until they intersect or the page bottom is reached, so nothing can stay hidden
-   regardless of viewport size, full-page captures, print or a failed script.
-   Entry animations use `transform` and hover lifts use the `translate` property, so they compose. */
+   One curve for interface motion (120-300ms), one soft spring kept for the brand's own shapes: the hero dots,
+   the mark, the heatmap squares. Transform and opacity only. Load sequences are plain keyframes. Scroll reveals
+   are one-shot transitions armed by <RevealController>: content is visible by default and only
+   below-the-fold elements are hidden (data-rv="wait") until they intersect or the page bottom is
+   reached, so nothing can stay hidden regardless of viewport size, full-page captures, print or a
+   failed script. Entrances use `transform`, hover lifts use `translate` and `scale`, so they compose. */
+
 @media (prefers-reduced-motion: no-preference) {
   @keyframes rise {
-    from { opacity: 0; transform: translateY(14px); }
+    from { opacity: 0; transform: translateY(12px); }
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.88); }
   }
   @keyframes dot-pop {
     from { opacity: 0; transform: scale(0); }
   }
   @keyframes ring-draw {
-    from { stroke-dashoffset: 227; }
+    from { stroke-dashoffset: 100; }
   }
-  @keyframes pill-breathe {
-    50% { transform: scaleX(1.08); }
+  /* One pass of light over the finished heatmap. */
+  @keyframes cell-glint {
+    45% { opacity: 0.6; scale: 0.82; }
   }
-
-  @keyframes pop {
-    from { opacity: 0; transform: scale(0.6); }
-  }
-  @keyframes disc-in {
-    from { transform: scale(0); }
-  }
-  @keyframes pill-in {
-    from { opacity: 0; transform: scaleX(0.55); }
+  @keyframes today {
+    50% { opacity: 0.45; }
   }
 
   /* Load sequence: children rise in one after another. `.rise` is the single-element form (--d = delay). */
   .hero-seq > *,
-  .seq > * { animation: rise 640ms var(--ease-out-quick) both; }
-  .hero-seq > :nth-child(1), .seq > :nth-child(1) { animation-delay: 60ms; }
-  .hero-seq > :nth-child(2), .seq > :nth-child(2) { animation-delay: 140ms; }
-  .hero-seq > :nth-child(3), .seq > :nth-child(3) { animation-delay: 220ms; }
-  .hero-seq > :nth-child(4), .seq > :nth-child(4) { animation-delay: 300ms; }
-  .seq > :nth-child(5) { animation-delay: 380ms; }
-  .seq > :nth-child(6) { animation-delay: 460ms; }
-  .rise { animation: rise 640ms var(--ease-out-quick) var(--d, 0ms) both; }
-  .pop { animation: pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0ms) both; }
-  .disc-in { transform-origin: 25% 75%; animation: disc-in 720ms cubic-bezier(0.34, 1.2, 0.64, 1) 120ms both; }
-  .pill-in { animation: pill-in 700ms cubic-bezier(0.34, 1.4, 0.64, 1) 80ms both; }
+  .seq > * { animation: rise var(--duration-enter) var(--ease-out) both; }
+  .hero-seq > :nth-child(2), .seq > :nth-child(2) { animation-delay: var(--stagger); }
+  .hero-seq > :nth-child(3), .seq > :nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+  .hero-seq > :nth-child(4), .seq > :nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
+  .seq > :nth-child(n + 5) { animation-delay: calc(var(--stagger) * 4); }
+  .rise { animation: rise var(--duration-enter) var(--ease-out) var(--d, 0ms) both; }
+  .pop { animation: pop 420ms var(--ease-spring) var(--d, 0ms) both; }
 
-  .dots g > * {
+  /* The hero dots: each lands with a small overshoot, the outline draws itself last. On scroll the grid tilts
+     away from the page; under a fine pointer each dot answers, and the outline fills in. */
+  .dot {
     transform-box: fill-box;
     transform-origin: center;
-    animation: dot-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    transition: scale var(--duration-base) var(--ease-out);
+    animation: dot-pop 480ms var(--ease-spring) calc(120ms + var(--i, 0) * 60ms) backwards;
   }
-  .dots g > :nth-child(1) { animation-delay: 160ms; }
-  .dots g > :nth-child(2) { animation-delay: 230ms; }
-  .dots g > :nth-child(3) { animation-delay: 300ms; }
-  .dots g > :nth-child(4) { animation-delay: 370ms; }
-  .dots g > :nth-child(5) { animation-delay: 440ms; }
-  .dots g > :nth-child(6) { animation-delay: 510ms; }
-  .dots g > :nth-child(7) { animation-delay: 580ms; }
-  .dots g > rect:nth-child(5) {
-    animation: dot-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) 440ms both, pill-breathe 5.5s ease-in-out 1.8s infinite;
+  .dot-ring {
+    stroke-dasharray: 100;
+    transition: fill var(--duration-base) var(--ease-out);
+    animation: ring-draw 700ms var(--ease-out) 640ms backwards;
   }
-  .dots .dot-ring {
-    stroke-dasharray: 227;
-    animation: ring-draw 900ms var(--ease-out-quick) 760ms both;
+  @media (hover: hover) {
+    .dot:hover { scale: 1.1; }
+    .dot-pill:hover { scale: 1.05; }
+    .dot-ring:hover { fill: #16140f; }
   }
-
-  /* Scroll reveals: [data-rv] is set only by <RevealController>. "wait" = armed below the fold,
-     "in" = released, "seen" = was already on screen at load (never hidden). */
-  .reveal[data-rv],
-  .reveal-stagger > [data-rv] {
-    transition:
-      opacity 560ms var(--ease-out-quick) var(--rv-d, 0ms),
-      transform 720ms var(--ease-out-quick) var(--rv-d, 0ms);
-  }
-  .reveal[data-rv='wait'],
-  .reveal-stagger > [data-rv='wait'] { opacity: 0; transform: translateY(28px); }
-  .reveal-stagger > :nth-child(4n + 2) { --rv-d: 70ms; }
-  .reveal-stagger > :nth-child(4n + 3) { --rv-d: 140ms; }
-  .reveal-stagger > :nth-child(4n + 4) { --rv-d: 210ms; }
-
-  .reveal-grow { transform-origin: left; }
-  .reveal-grow[data-rv] { transition: transform 900ms var(--ease-out-quick) 120ms; }
-  .reveal-grow[data-rv='wait'] { transform: scaleX(0); }
-
-  /* Cells (heatmap squares, language segments): each pops in from nothing on a spring, staggered by
-     column (--c) and row (--r), then a glint sweeps across the lit ones every few seconds. */
-  @keyframes cell-glint {
-    0%, 20%, 100% { opacity: 1; transform: scale(1); }
-    6% { opacity: 0.55; transform: scale(0.8); }
-    13% { opacity: 1; transform: scale(1.16); }
-  }
-  .reveal-cells .cell {
-    transition:
-      transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--c, 0) * 13ms + var(--r, 0) * 22ms),
-      opacity 260ms var(--ease-out-quick) calc(var(--c, 0) * 13ms + var(--r, 0) * 22ms);
-  }
-  .reveal-cells[data-rv='wait'] .cell { opacity: 0; transform: scale(0); }
-  .reveal-cells:not([data-rv='wait']) .cell.lit {
-    animation: cell-glint 7s ease-in-out calc(1600ms + var(--c, 0) * 70ms) infinite;
-  }
-  @supports (corner-shape: squircle) {
-    .reveal-cells .cell.sq { corner-shape: squircle; border-radius: 6px; }
-  }
-
-  /* Section index tick: a short olive/lime stroke on each section's hairline that draws in on reveal,
-     so the hairlines read as one ruled sheet the page is written on. */
-  .section-rule::before {
-    transition: transform 900ms var(--ease-out-quick) 120ms;
-  }
-  .section-rule[data-rv='wait']::before { transform: scaleX(0); }
-
   @supports (animation-timeline: scroll()) {
     @keyframes drift {
       to { rotate: -6deg; translate: 0 36px; }
@@ -641,22 +684,55 @@
     @keyframes field-drift {
       to { transform: translate3d(0, -240px, 0); }
     }
-
-    /* The hero dots tilt to -6deg and sink a little as the page scrolls away from the hero. */
     .dots {
       animation: drift linear both;
       animation-timeline: scroll(root);
       animation-range: 0 520px;
     }
-
-    /* The background sheet moves at a fraction of the content speed: depth without a scroll listener. */
+    /* The paper moves at a fraction of the content speed: depth without a scroll listener. */
     .field-dots {
       animation: field-drift linear both;
       animation-timeline: scroll(root);
     }
   }
+
+  /* Scroll reveals: [data-rv] is set only by <RevealController>. "wait" = armed below the fold,
+     "in" = released, "seen" = was already on screen at load (never hidden). */
+  .reveal[data-rv],
+  .reveal-stagger > [data-rv] {
+    transition:
+      opacity var(--duration-enter) var(--ease-out) var(--rv-d, 0ms),
+      transform var(--duration-enter) var(--ease-out) var(--rv-d, 0ms),
+      translate var(--duration-base) var(--ease-out),
+      scale var(--duration-base) var(--ease-out),
+      border-color var(--duration-base);
+  }
+  .reveal[data-rv='wait'],
+  .reveal-stagger > [data-rv='wait'] { opacity: 0; transform: translateY(14px); }
+  .reveal-grow { transform-origin: left; }
+  .reveal-grow[data-rv] { transition: transform 600ms var(--ease-out) 120ms; }
+  .reveal-grow[data-rv='wait'],
+  .section-rule[data-rv='wait']::before { transform: scaleX(0); }
+  .section-rule::before { transition: transform 600ms var(--ease-out) 120ms; }
+  .reveal-stagger > :nth-child(4n + 2) { --rv-d: var(--stagger); }
+  .reveal-stagger > :nth-child(4n + 3) { --rv-d: calc(var(--stagger) * 2); }
+  .reveal-stagger > :nth-child(4n + 4) { --rv-d: calc(var(--stagger) * 3); }
+
+  /* Cells (heatmap squares, language segments) fill in as a wave: column (--c) then row (--r). */
+  .reveal-cells .cell {
+    transition:
+      transform 420ms var(--ease-spring) calc(var(--c, 0) * 12ms + var(--r, 0) * 14ms),
+      opacity var(--duration-base) var(--ease-out) calc(var(--c, 0) * 12ms + var(--r, 0) * 14ms),
+      scale var(--duration-fast) var(--ease-out);
+  }
+  .reveal-cells[data-rv='wait'] .cell { opacity: 0; transform: scale(0); }
+  .reveal-cells[data-rv='in'] .cell.lit { animation: cell-glint 420ms var(--ease-out) calc(1100ms + var(--c, 0) * 22ms); }
+  .reveal-cells .cell.sq:hover { scale: 1.3; }
+  /* The one status light: today's square. */
+  .reveal-cells:not([data-rv='wait']) .cell.today { animation: today 2.4s ease-in-out infinite; }
 }
 
+/* A short olive (lime at night) tick on each section's hairline. */
 .section-rule { position: relative; }
 .section-rule::before {
   content: '';
@@ -670,10 +746,40 @@
   transform-origin: left;
 }
 
+/* Squircles where the browser can draw them. */
+@supports (corner-shape: squircle) {
+  .cell.sq { corner-shape: squircle; border-radius: 45%; }
+}
+
+/* Header hairline: appears once the page has scrolled under it. */
+.site-header::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--border);
+  pointer-events: none;
+}
+@supports (animation-timeline: scroll()) {
+  @keyframes hairline {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: no-preference) { .site-header::after {
+    animation: hairline linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 64px;
+  } }
+}
+html:has([data-menu='open']) { overflow: hidden; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
+    transition-delay: 0ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }

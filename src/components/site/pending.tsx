@@ -1,19 +1,40 @@
 import { cn } from '#/lib/utils'
 import { Container } from './layout'
+import { pageTop } from './page-header'
 
-const bar = 'animate-pulse rounded-md bg-muted'
+const bar = 'animate-pulse rounded-lg bg-muted'
 
-/** Quiet placeholder shown while a route's data loads. */
+function Title() {
+  return (
+    <div className="mb-12 md:mb-16">
+      <div className={cn(bar, 'h-(--size-page) w-2/3 max-w-md')} />
+      <div className={cn(bar, 'mt-6 h-6 w-full max-w-lg')} />
+    </div>
+  )
+}
+
+/** Title and a block of text, shown while a page loads. */
 export function PagePending({ className }: { className?: string }) {
   return (
-    <Container className={cn('mt-14 space-y-4 md:mt-20', className)}>
-      <div aria-hidden className="space-y-4">
-        <div className={cn(bar, 'h-14 w-2/3 max-w-xl')} />
-        <div className={cn(bar, 'h-5 w-1/2 max-w-md')} />
-        <div className="grid gap-5 pt-8 md:grid-cols-3">
-          {Array.from({ length: 3 }, (_, i) => (
-            <div key={i} className={cn(bar, 'h-64 rounded-2xl')} />
-          ))}
+    <Container className={cn(pageTop, className)}>
+      <div aria-hidden>
+        <Title />
+        <div className={cn(bar, 'aspect-video w-full rounded-2xl')} />
+      </div>
+    </Container>
+  )
+}
+
+/** Same shape as the work page: one lead card, then a pair. */
+export function ProjectsPending() {
+  return (
+    <Container className={pageTop}>
+      <div aria-hidden>
+        <Title />
+        <div className="grid gap-5 md:grid-cols-2 md:gap-6">
+          <div className={cn(bar, 'h-[25rem] rounded-2xl md:col-span-2')} />
+          <div className={cn(bar, 'h-[30rem] rounded-2xl')} />
+          <div className={cn(bar, 'h-[30rem] rounded-2xl')} />
         </div>
       </div>
     </Container>
@@ -22,4 +43,3 @@ export function PagePending({ className }: { className?: string }) {
 
 export const BlogPending = PagePending
 export const PostPending = PagePending
-export const ProjectsPending = PagePending
