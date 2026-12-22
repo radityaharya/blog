@@ -3,30 +3,27 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
   Copy,
   ExternalLink,
+  FileText,
   MoreHorizontal,
   Pencil,
   Plus,
-  Search,
   Send,
   Star,
   Trash2,
   Undo2,
-  X,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
-import { Input } from '#/components/ui/input'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '#/components/ui/menu'
 import { SelectContent, SelectItem, SelectRoot, SelectTrigger, SelectValue } from '#/components/ui/select'
-import { TabsList, TabsRoot, TabsTab } from '#/components/ui/tabs'
 import { useToast } from '#/components/ui/toast'
 import { ConfirmDialog } from '#/components/admin/confirm-dialog'
+import { AdminPage, Ago, dangerItemClass, EmptyState, FilterChips, PageHeader, rowTitleClass, SearchField, Section, Status } from '#/components/admin/kit'
 import { errorMessage } from '#/components/admin/utils'
 import { adminDeletePost, adminSavePost } from '#/server/fns/posts'
 import { adminPostQuery, adminPostsQuery, qk } from '#/lib/queries'
 import type { PostEditable, PostStatus, PostSummary } from '#/lib/types'
-import { cn, formatDate, timeAgo } from '#/lib/utils'
+import { cn, formatDate } from '#/lib/utils'
 
 export const Route = createFileRoute('/admin/posts/')({
   loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(adminPostsQuery()),
@@ -89,7 +86,7 @@ function RowActions({
         <MenuSeparator />
         <MenuItem
           onClick={onDelete}
-          className="text-danger data-[highlighted]:bg-destructive-soft data-[highlighted]:text-foreground"
+          className={dangerItemClass}
         >
           <Trash2 />
           Delete
@@ -283,273 +280,139 @@ function AdminPosts() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl leading-none sm:text-4xl">Posts</h1>
-          <p className="mt-2 text-sm text-text-2">
-            {counts.all} {counts.all === 1 ? 'post' : 'posts'} · {counts.published} published · {counts.draft}{' '}
-            {counts.draft === 1 ? 'draft' : 'drafts'}
-          </p>
-        </div>
-        <Link to="/admin/posts/new" className={buttonVariants({ variant: 'primary', size: 'md' })}>
-          <Plus />
-          New post
-        </Link>
-      </div>
+    <AdminPage>
+      <PageHeader
+        title="Posts"
+        description="Everything you have written. Drafts stay private until you publish them."
+        actions={
+          <Link to="/admin/posts/new" className={buttonVariants({ variant: 'primary' })}>
+            <Plus />
+            New post
+          </Link>
+        }
+      />
 
-      <div className="mt-6 flex flex-wrap items-center gap-2.5">
-        <TabsRoot
-          value={status}
-          onValueChange={(v) => setStatus((v as StatusFilter) ?? 'all')}
-          aria-label="Filter posts by status"
-        >
-          <TabsList>
-            <TabsTab value="all">
-              All <span className="font-mono text-[11px] opacity-70">{counts.all}</span>
-            </TabsTab>
-            <TabsTab value="published">
-              Published <span className="font-mono text-[11px] opacity-70">{counts.published}</span>
-            </TabsTab>
-            <TabsTab value="draft">
-              Drafts <span className="font-mono text-[11px] opacity-70">{counts.draft}</span>
-            </TabsTab>
-          </TabsList>
-        </TabsRoot>
-
-        <div className="ml-auto flex flex-1 flex-wrap items-center justify-end gap-2 sm:flex-nowrap">
-          <div className="relative min-w-0 flex-1 sm:w-60 sm:flex-none">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-3"
-              aria-hidden="true"
-            />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search title, slug, tag…"
-              aria-label="Search posts"
-              className="h-9 pr-8 pl-9"
-            />
-            {search ? (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                aria-label="Clear search"
-                className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded-sm text-text-3 hover:bg-surface-2 hover:text-text"
-              >
-                <X className="size-3.5" />
-              </button>
-            ) : null}
-          </div>
-          <div className="w-40 shrink-0">
-            <SelectRoot
-              value={sort}
-              onValueChange={(v) => setSort((v as SortKey) ?? 'updated')}
-              items={sortLabels}
-            >
-              <SelectTrigger className="h-9" aria-label="Sort posts">
-                <SelectValue>{(v) => sortLabels[(v as SortKey) ?? 'updated']}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {(Object.keys(sortLabels) as SortKey[]).map((k) => (
-                  <SelectItem key={k} value={k}>
-                    {sortLabels[k]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </SelectRoot>
-          </div>
-        </div>
-      </div>
-
-      <section className="mt-4 overflow-hidden rounded-lg border border-border bg-surface ">
-        {posts.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
-            <h2 className="text-lg font-semibold">No posts yet</h2>
-            <p className="max-w-sm text-sm text-text-2">
-              Write the first one — drafts save automatically while you type.
-            </p>
-            <Link to="/admin/posts/new" className={buttonVariants({ variant: 'primary', size: 'md' })}>
-              <Plus />
-              New post
-            </Link>
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
-            <h2 className="text-base font-semibold">Nothing matches those filters</h2>
-            <p className="text-sm text-text-2">Try a different search or status.</p>
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => {
-                setSearch('')
-                setStatus('all')
-              }}
-            >
-              Clear filters
-            </Button>
-          </div>
-        ) : (
-          <>
-            <ul className="divide-y-2 divide-border sm:hidden">
-              {filtered.map((post) => {
-                const pending = patchMutation.isPending && patchMutation.variables?.post.id === post.id
-                return (
-                  <li
-                    key={post.id}
-                    className="p-3"
-                    onMouseEnter={() => void queryClient.prefetchQuery(adminPostQuery(post.id))}
-                  >
-                    <div className="flex items-start gap-2">
-                      <button
-                        type="button"
-                        aria-label={post.featured ? `Unfeature ${post.title}` : `Feature ${post.title}`}
-                        aria-pressed={post.featured}
-                        disabled={pending}
-                        onClick={() => patchMutation.mutate({ post, patch: { featured: !post.featured } })}
-                        className={cn( 'pressable grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border border-border  disabled:opacity-60',
-                          post.featured
-                            ? 'bg-brand text-ink'
-                            : 'bg-surface text-text-3 hover:bg-surface-2 hover:text-text',
-                        )}
-                      >
-                        <Star className={cn('size-4', post.featured && 'fill-current')} aria-hidden="true" />
-                      </button>
-                      <div className="min-w-0 flex-1">
-                        <Link
-                          to="/admin/posts/$id"
-                          params={{ id: post.id }}
-                          onFocus={() => void queryClient.prefetchQuery(adminPostQuery(post.id))}
-                          className="line-clamp-2 text-sm leading-snug font-semibold text-text no-underline hover:underline"
-                        >
-                          {post.title}
-                        </Link>
-                        <p className="mt-0.5 truncate font-mono text-[11px] font-medium text-text-3">
-                          /blog/{post.slug}
-                        </p>
-                      </div>
-                      <RowActions post={post} {...actionsFor(post, pending)} />
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 pl-10">
-                      <Badge tone={post.status === 'published' ? 'green' : 'yellow'}>
-                        {post.status === 'published' ? 'Published' : 'Draft'}
-                      </Badge>
-                      <span className="font-mono text-[11px] font-semibold text-text-3">
-                        {post.publishedAt ? formatDate(post.publishedAt) : 'No publish date'} ·{' '}
-                        {timeAgo(post.updatedAt)}
-                      </span>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-            <div className="hidden overflow-x-auto sm:block">
-              <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-border bg-surface-2 text-left font-mono text-[11px] font-semibold text-text-3">
-                  <th scope="col" className="w-11 px-3 py-2.5 font-semibold">
-                    <span className="sr-only">Featured</span>
-                  </th>
-                  <th scope="col" className="px-2 py-2.5 font-semibold">Title</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold">Status</th>
-                  <th scope="col" className="hidden px-3 py-2.5 font-semibold xl:table-cell">Tags</th>
-                  <th scope="col" className="hidden px-3 py-2.5 font-semibold sm:table-cell">Published</th>
-                  <th scope="col" className="hidden px-3 py-2.5 font-semibold lg:table-cell">Updated</th>
-                  <th scope="col" className="w-12 px-3 py-2.5 text-right font-semibold">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((post) => {
-                  const pending = patchMutation.isPending && patchMutation.variables?.post.id === post.id
-                  return (
-                    <tr
-                      key={post.id}
-                      onMouseEnter={() => void queryClient.prefetchQuery(adminPostQuery(post.id))}
-                      className="border-b border-border transition-colors last:border-b-0 hover:bg-surface-2"
-                    >
-                      <td className="px-3 py-2.5 align-middle">
-                        <button
-                          type="button"
-                          aria-label={post.featured ? `Unfeature ${post.title}` : `Feature ${post.title}`}
-                          aria-pressed={post.featured}
-                          title={post.featured ? 'Featured — click to unfeature' : 'Feature this post'}
-                          disabled={pending}
-                          onClick={() =>
-                            patchMutation.mutate({
-                              post,
-                              patch: { featured: !post.featured },
-                            })
-                          }
-                          className={cn( 'pressable grid size-8 cursor-pointer place-items-center rounded-md border border-border  disabled:opacity-60',
-                            post.featured
-                              ? 'bg-brand text-ink'
-                              : 'bg-surface text-text-3 hover:bg-surface-2 hover:text-text',
-                          )}
-                        >
-                          <Star className={cn('size-4', post.featured && 'fill-current')} aria-hidden="true" />
-                        </button>
-                      </td>
-                      <td className="px-2 py-2.5">
-                        <Link
-                          to="/admin/posts/$id"
-                          params={{ id: post.id }}
-                          onFocus={() => void queryClient.prefetchQuery(adminPostQuery(post.id))}
-                          className="line-clamp-1 font-semibold text-text no-underline hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-2"
-                          title={post.title}
-                        >
-                          {post.title}
-                        </Link>
-                        <span className="mt-0.5 block truncate font-mono text-[11px] font-medium text-text-3">
-                          /blog/{post.slug}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5 align-middle">
-                        <Badge tone={post.status === 'published' ? 'green' : 'yellow'}>
-                          {post.status === 'published' ? 'Published' : 'Draft'}
-                        </Badge>
-                      </td>
-                      <td className="hidden px-3 py-2.5 align-middle whitespace-nowrap xl:table-cell">
-                        <div className="flex items-center gap-1 whitespace-nowrap">
-                          {post.tags.slice(0, 1).map((t) => (
-                            <Badge key={t.slug} tone="neutral" className="font-semibold">
-                              {t.name}
-                            </Badge>
-                          ))}
-                          {post.tags.length > 1 ? (
-                            <span className="font-mono text-[11px] font-semibold text-text-3">
-                              +{post.tags.length - 1}
-                            </span>
-                          ) : null}
-                          {post.tags.length === 0 ? (
-                            <span className="text-xs text-text-3">—</span>
-                          ) : null}
-                        </div>
-                      </td>
-                      <td className="hidden px-3 py-2.5 align-middle font-mono text-xs font-semibold text-text-2 whitespace-nowrap sm:table-cell">
-                        {post.publishedAt ? formatDate(post.publishedAt) : '—'}
-                      </td>
-                      <td className="hidden px-3 py-2.5 align-middle font-mono text-xs font-medium text-text-3 whitespace-nowrap lg:table-cell">
-                        {timeAgo(post.updatedAt)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right align-middle">
-                        <RowActions post={post} {...actionsFor(post, pending)} />
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-            </div>
-          </>
-        )}
-      </section>
       {posts.length > 0 ? (
-        <p className="mt-3 font-mono text-[11px] font-semibold text-text-3">
-          Showing {filtered.length} of {posts.length} posts
-        </p>
+        <div className="mt-6 flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4">
+          <FilterChips
+            label="Status"
+            value={status}
+            onChange={setStatus}
+            options={[
+              { value: 'all', label: 'All', count: counts.all },
+              { value: 'published', label: 'Published', count: counts.published },
+              { value: 'draft', label: 'Drafts', count: counts.draft },
+            ]}
+          />
+          <div className="flex min-w-0 gap-2">
+            <SearchField value={search} onChange={setSearch} label="Search posts" placeholder="Search title or tag" className="flex-1 md:w-60" />
+            <div className="w-36 shrink-0">
+              <SelectRoot value={sort} onValueChange={(v) => setSort((v as SortKey) ?? 'updated')} items={sortLabels}>
+                <SelectTrigger className="h-9" aria-label="Sort posts">
+                  <SelectValue>{(v) => sortLabels[(v as SortKey) ?? 'updated']}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {(Object.keys(sortLabels) as SortKey[]).map((k) => (
+                    <SelectItem key={k} value={k}>
+                      {sortLabels[k]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </SelectRoot>
+            </div>
+          </div>
+        </div>
       ) : null}
+
+      <Section flush className={posts.length ? 'mt-3' : 'mt-6'}>
+        {posts.length === 0 ? (
+          <EmptyState
+            icon={FileText}
+            title="No posts yet"
+            action={
+              <Link to="/admin/posts/new" className={buttonVariants()}>
+                <Plus />
+                Write the first one
+              </Link>
+            }
+          >
+            Drafts save by themselves while you type.
+          </EmptyState>
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            title={status === 'draft' && !search ? 'No drafts' : 'No posts match'}
+            action={
+              <Button
+                onClick={() => {
+                  setSearch('')
+                  setStatus('all')
+                }}
+              >
+                Show all posts
+              </Button>
+            }
+          >
+            {search ? `Nothing found for “${search.trim()}”.` : null}
+          </EmptyState>
+        ) : (
+          <ul className="divide-y divide-border">
+            {filtered.map((post) => {
+              const pending = patchMutation.isPending && patchMutation.variables?.post.id === post.id
+              const live = post.status === 'published'
+              return (
+                <li
+                  key={post.id}
+                  onMouseEnter={() => void queryClient.prefetchQuery(adminPostQuery(post.id))}
+                  className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-2 py-2 pr-2 pl-1.5 transition-colors hover:bg-muted/50 touch:grid-cols-[2.75rem_minmax(0,1fr)_auto] sm:gap-x-3 sm:pr-3 sm:pl-3 md:grid-cols-[2.25rem_minmax(0,1fr)_6.5rem_6.5rem_auto]"
+                >
+                  <button
+                    type="button"
+                    aria-label={`Feature ${post.title}`}
+                    aria-pressed={post.featured}
+                    title={post.featured ? 'Featured. Click to remove.' : 'Feature this post'}
+                    disabled={pending}
+                    onClick={() => patchMutation.mutate({ post, patch: { featured: !post.featured } })}
+                    className={cn(
+                      'pressable grid size-9 cursor-pointer place-items-center rounded-md hover:bg-muted disabled:opacity-60 touch:size-11',
+                      post.featured ? 'text-foreground' : 'text-input hover:text-foreground',
+                    )}
+                  >
+                    <Star className={cn('size-4', post.featured && 'fill-current')} aria-hidden="true" />
+                  </button>
+                  <div className="min-w-0 py-1">
+                    <Link
+                      to="/admin/posts/$id"
+                      params={{ id: post.id }}
+                      onFocus={() => void queryClient.prefetchQuery(adminPostQuery(post.id))}
+                      className={cn(rowTitleClass, 'line-clamp-2 md:line-clamp-1')}
+                      title={post.title}
+                    >
+                      {post.title || 'Untitled post'}
+                    </Link>
+                    <p className="mt-0.5 flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
+                      <Status tone={live ? 'on' : 'wait'} className="md:hidden">
+                        {live ? 'Published' : 'Draft'}
+                      </Status>
+                      <Ago ms={post.updatedAt} className="md:hidden" />
+                      <span className="truncate max-md:hidden">
+                        /blog/{post.slug}
+                        {post.tags.length ? ` · ${post.tags.map((t) => t.name).join(', ')}` : ''}
+                      </span>
+                    </p>
+                  </div>
+                  <Status tone={live ? 'on' : 'wait'} className="max-md:hidden">
+                    {live ? 'Published' : 'Draft'}
+                  </Status>
+                  <span className="text-right text-[13px] text-muted-foreground max-md:hidden">
+                    {sort === 'published' ? formatDate(post.publishedAt) : <Ago ms={post.updatedAt} />}
+                  </span>
+                  <RowActions post={post} {...actionsFor(post, pending)} />
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Section>
 
       <ConfirmDialog
         open={!!deleteTarget}
@@ -570,6 +433,6 @@ function AdminPosts() {
         pending={deleteMutation.isPending}
         onConfirm={() => void confirmDelete()}
       />
-    </div>
+    </AdminPage>
   )
 }

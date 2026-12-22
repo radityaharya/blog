@@ -3,19 +3,21 @@ import { createFileRoute } from '@tanstack/react-router'
 import {
   ArrowDown,
   ArrowUp,
+  ExternalLink,
   FolderGit2,
   GripVertical,
+  MoreHorizontal,
   Pencil,
   Plus,
-  Star,
   Trash2,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '#/components/ui/menu'
 import { Switch } from '#/components/ui/switch'
 import { useToast } from '#/components/ui/toast'
 import { ConfirmDialog } from '#/components/admin/confirm-dialog'
+import { AdminPage, dangerItemClass, EmptyState, PageHeader, Section } from '#/components/admin/kit'
 import { ProjectFormDialog, sortProjects } from '#/components/admin/project-form'
 import { errorMessage } from '#/components/admin/utils'
 import { adminProjectsQuery, qk, reposQuery } from '#/lib/queries'
@@ -196,18 +198,13 @@ function AdminProjects() {
     const index = current.findIndex((entry) => entry.id === project.id)
     const targetIndex = index + direction
     if (index < 0 || targetIndex < 0 || targetIndex >= current.length) return
-    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const fromHandle = active?.dataset.dragHandle === project.id
     const next = current.slice()
     const [moved] = next.splice(index, 1)
     next.splice(targetIndex, 0, moved)
     queryClient.setQueryData<Project[]>(adminProjectsQuery().queryKey, next)
     reorderMutation.mutate({ ids: next.map((entry) => entry.id), before: current })
     window.requestAnimationFrame(() => {
-      const selector = fromHandle
-        ? `[data-drag-handle="${project.id}"]`
-        : `[data-move-id="${project.id}"][data-move-dir="${direction < 0 ? 'up' : 'down'}"]`
-      document.querySelector<HTMLButtonElement>(selector)?.focus()
+      document.querySelector<HTMLButtonElement>(`[data-drag-handle="${project.id}"]`)?.focus()
     })
   }
 
@@ -284,204 +281,144 @@ function AdminProjects() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl leading-none sm:text-4xl">Projects</h1>
-          <p className="mt-2 text-sm text-text-2">
-            {projects.length} {projects.length === 1 ? 'project' : 'projects'}
-            {projects.length > 0
-              ? ` · ${projects.filter((project) => project.featured).length} featured · ${
-                  projects.filter((project) => project.hidden).length
-                } hidden`
-              : ''}
-          </p>
-        </div>
-        <Button variant="primary" size="md" onClick={openCreate}>
-          <Plus />
-          Add project
-        </Button>
-      </div>
-
-      {projects.length === 0 ? (
-        <section className="mt-6 rounded-lg border border-border bg-surface px-4 py-14 text-center ">
-          <h2 className="mt-3 text-lg font-semibold">No projects yet</h2>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-text-2">
-            Add something you&rsquo;ve built — link a GitHub repo to pull in stars, language and a description
-            automatically.
-          </p>
-          <Button variant="primary" size="md" className="mt-4" onClick={openCreate}>
+    <AdminPage>
+      <PageHeader
+        title="Projects"
+        description="Your work, in the order visitors see it. Featured projects come first."
+        actions={
+          <Button variant="primary" onClick={openCreate}>
             <Plus />
             Add project
           </Button>
-        </section>
-      ) : (
-        <>
-          <p className="mt-3 text-xs font-medium text-text-3">
-            Drag the handle or use the arrow buttons to reorder. Featured projects appear first on the site; toggles
-            save instantly.
-          </p>
-          <section className="mt-3 overflow-hidden rounded-lg border border-border bg-surface ">
-            <ul className="divide-y-2 divide-border" aria-label="Projects">
-              {projects.map((project, index) => {
-                const dragging = draggingId === project.id
-                return (
-                  <li
-                    key={project.id}
-                    ref={(el) => {
-                      if (el) rowRefs.current.set(project.id, el)
-                      else rowRefs.current.delete(project.id)
+        }
+      />
+
+      <Section flush className="mt-6">
+        {projects.length === 0 ? (
+          <EmptyState
+            icon={FolderGit2}
+            title="No projects yet"
+            action={
+              <Button onClick={openCreate}>
+                <Plus />
+                Add the first one
+              </Button>
+            }
+          >
+            Link a GitHub repo to fill in stars, language and a description.
+          </EmptyState>
+        ) : (
+          <ul className="divide-y divide-border" aria-label="Projects">
+            {projects.map((project, index) => {
+              const dragging = draggingId === project.id
+              const saving = patchMutation.isPending && patchMutation.variables?.project.id === project.id
+              const meta = [
+                project.repo,
+                project.language,
+                project.stars ? `${project.stars.toLocaleString('en')} ${project.stars === 1 ? 'star' : 'stars'}` : null,
+              ].filter(Boolean)
+              return (
+                <li
+                  key={project.id}
+                  ref={(el) => {
+                    if (el) rowRefs.current.set(project.id, el)
+                    else rowRefs.current.delete(project.id)
+                  }}
+                  data-project-row={project.id}
+                  className={cn(
+                    'grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-1 py-2 pr-2 pl-1 transition-colors hover:bg-muted/50 touch:grid-cols-[2.75rem_minmax(0,1fr)_auto] sm:gap-x-2 sm:pr-3 sm:pl-2 lg:grid-cols-[2.25rem_minmax(0,1fr)_auto_auto] lg:gap-x-4',
+                    dragging && 'relative z-10 bg-muted hover:bg-muted',
+                  )}
+                >
+                  <button
+                    type="button"
+                    data-drag-handle={project.id}
+                    aria-label={`Reorder ${project.name}. Drag, or use the up and down arrow keys.`}
+                    title="Drag, or use the arrow keys"
+                    onPointerDown={(e) => startDrag(e, project)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowUp') {
+                        e.preventDefault()
+                        moveProject(project, -1)
+                      } else if (e.key === 'ArrowDown') {
+                        e.preventDefault()
+                        moveProject(project, 1)
+                      }
                     }}
-                    data-project-row={project.id}
-                    className={cn( 'flex flex-col gap-3 px-3 py-3 transition-colors sm:flex-row sm:items-center sm:gap-4 sm:px-4',
-                      project.hidden ? 'bg-surface-2' : 'hover:bg-surface-2/60',
-                      dragging && 'relative z-10 bg-muted',
+                    className={cn(
+                      'grid size-9 shrink-0 cursor-grab touch-none place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground touch:size-11',
+                      dragging && 'cursor-grabbing text-foreground',
                     )}
                   >
-                    <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
-                      <button
-                        type="button"
-                        data-drag-handle={project.id}
-                        aria-label={`Drag to reorder ${project.name}`}
-                        title="Drag or use arrow keys to reorder"
-                        onPointerDown={(e) => startDrag(e, project)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'ArrowUp') {
-                            e.preventDefault()
-                            moveProject(project, -1)
-                          } else if (e.key === 'ArrowDown') {
-                            e.preventDefault()
-                            moveProject(project, 1)
-                          }
-                        }}
-                        className={cn( 'pressable grid size-9 shrink-0 cursor-grab touch-none place-items-center rounded-md border border-border bg-surface text-text-2  hover:bg-muted hover:text-text active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50',
-                          dragging && 'cursor-grabbing bg-brand text-text',
-                        )}
-                      >
-                        <GripVertical className="size-4" aria-hidden="true" />
-                      </button>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <h2 className="min-w-0 truncate text-sm leading-tight font-semibold text-text sm:text-[0.95rem]">
-                            {project.name}
-                          </h2>
-                          {project.hidden ? <Badge tone="neutral">Hidden</Badge> : null}
-                          {project.featured ? (
-                            <Badge tone="accent" className="gap-0.5">
-                              <Star className="fill-current" aria-hidden="true" />
-                              Featured
-                            </Badge>
-                          ) : null}
-                        </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[11px] font-semibold text-text-3">
-                          {project.repo ? (
-                            <span className="inline-flex items-center gap-1">
-                              <FolderGit2 className="size-3" aria-hidden="true" />
-                              {project.repo}
-                            </span>
-                          ) : null}
-                          {typeof project.stars === 'number' ? (
-                            <span
-                              className="inline-flex items-center gap-1"
-                              title={`${project.stars} GitHub stars`}
-                            >
-                              <Star className="size-3" aria-hidden="true" />
-                              {project.stars.toLocaleString('en')}
-                            </span>
-                          ) : null}
-                          {project.language ? (
-                            <span className="inline-flex items-center gap-1">
-                              <span className="size-2 rounded-full border border-border bg-muted" aria-hidden="true" />
-                              {project.language}
-                            </span>
-                          ) : null}
-                        </div>
-                        {project.description ? (
-                          <p className="mt-1 line-clamp-1 text-xs font-medium text-text-2" title={project.description}>
-                            {project.description}
-                          </p>
-                        ) : null}
-                      </div>
-                    </div>
+                    <GripVertical className="size-4" aria-hidden="true" />
+                  </button>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:flex-nowrap sm:gap-3">
-                      <div className="flex items-center gap-1.5">
-                        <Switch
-                          checked={project.featured}
-                          onCheckedChange={(checked) =>
-                            patchMutation.mutate({ project, patch: { featured: checked } })
-                          }
-                          aria-label={`Featured: ${project.name}`}
-                        />
-                        <span className="text-xs font-semibold text-text-2">Featured</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <Switch
-                          checked={project.hidden}
-                          onCheckedChange={(checked) =>
-                            patchMutation.mutate({ project, patch: { hidden: checked } })
-                          }
-                          aria-label={`Hidden: ${project.name}`}
-                        />
-                        <span className="text-xs font-semibold text-text-2">Hidden</span>
-                      </div>
-                      <div className="ml-auto flex items-center gap-1.5 sm:ml-0">
-                        <Button
-                          type="button"
-                          variant="default"
-                          size="icon"
-                          data-move-id={project.id}
-                          data-move-dir="up"
-                          aria-label={`Move ${project.name} up`}
-                          title="Move up"
-                          disabled={index === 0}
-                          onClick={() => moveProject(project, -1)}
-                        >
-                          <ArrowUp />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="default"
-                          size="icon"
-                          data-move-id={project.id}
-                          data-move-dir="down"
-                          aria-label={`Move ${project.name} down`}
-                          title="Move down"
-                          disabled={index === projects.length - 1}
-                          onClick={() => moveProject(project, 1)}
-                        >
-                          <ArrowDown />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="default"
-                          size="icon"
-                          aria-label={`Edit ${project.name}`}
-                          title="Edit"
-                          onClick={() => openEdit(project)}
-                        >
-                          <Pencil />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="default"
-                          size="icon"
-                          className="hover:bg-destructive-soft"
-                          aria-label={`Delete ${project.name}`}
-                          title="Delete"
-                          onClick={() => setDeleteTarget(project)}
-                        >
-                          <Trash2 />
-                        </Button>
-                      </div>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-        </>
-      )}
+                  <button type="button" onClick={() => openEdit(project)} className="min-w-0 cursor-pointer py-1 text-left" aria-label={`Edit ${project.name}`}>
+                    <span className={cn('block truncate text-sm font-medium underline-offset-4 hover:underline', project.hidden && 'text-muted-foreground')}>{project.name}</span>
+                    {project.description ? (
+                      <span className="mt-0.5 block truncate text-[13px] text-muted-foreground" title={project.description}>
+                        {project.description}
+                      </span>
+                    ) : null}
+                    {meta.length ? <span className="mt-0.5 block truncate text-xs text-muted-foreground">{meta.join(' · ')}</span> : null}
+                  </button>
+
+                  <div className="flex items-center gap-5 text-[13px] text-muted-foreground max-lg:col-start-2 max-lg:row-start-2 max-lg:pt-1 max-lg:pb-2">
+                    <label className="flex cursor-pointer items-center gap-2">
+                      <Switch
+                        checked={project.featured}
+                        disabled={saving}
+                        onCheckedChange={(checked) => patchMutation.mutate({ project, patch: { featured: checked } })}
+                        aria-label={`Featured: ${project.name}`}
+                      />
+                      Featured
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-2">
+                      <Switch
+                        checked={project.hidden}
+                        disabled={saving}
+                        onCheckedChange={(checked) => patchMutation.mutate({ project, patch: { hidden: checked } })}
+                        aria-label={`Hidden: ${project.name}`}
+                      />
+                      Hidden
+                    </label>
+                  </div>
+
+                  <Menu>
+                    <MenuTrigger aria-label={`Actions for ${project.name}`} className="max-lg:col-start-3 max-lg:row-start-1">
+                      <MoreHorizontal />
+                    </MenuTrigger>
+                    <MenuContent>
+                      <MenuItem onClick={() => openEdit(project)}>
+                        <Pencil />
+                        Edit
+                      </MenuItem>
+                      <MenuItem disabled={project.hidden} onClick={() => window.open(`/projects/${project.slug}`, '_blank', 'noopener')}>
+                        <ExternalLink />
+                        {project.hidden ? 'View (hidden)' : 'View'}
+                      </MenuItem>
+                      <MenuSeparator />
+                      <MenuItem disabled={index === 0 || reorderMutation.isPending} onClick={() => moveProject(project, -1)}>
+                        <ArrowUp />
+                        Move up
+                      </MenuItem>
+                      <MenuItem disabled={index === projects.length - 1 || reorderMutation.isPending} onClick={() => moveProject(project, 1)}>
+                        <ArrowDown />
+                        Move down
+                      </MenuItem>
+                      <MenuSeparator />
+                      <MenuItem onClick={() => setDeleteTarget(project)} className={dangerItemClass}>
+                        <Trash2 />
+                        Delete
+                      </MenuItem>
+                    </MenuContent>
+                  </Menu>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Section>
 
       <ProjectFormDialog
         open={formOpen}
@@ -509,6 +446,6 @@ function AdminProjects() {
         pending={deleteMutation.isPending}
         onConfirm={() => void confirmDelete()}
       />
-    </div>
+    </AdminPage>
   )
 }

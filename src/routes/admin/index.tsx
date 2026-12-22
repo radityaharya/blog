@@ -173,7 +173,7 @@ function AdminDashboard() {
             <Link to="/admin/posts/new" className={buttonVariants({ variant: 'primary' })}>
               <Plus /> New post
             </Link>
-            <a href="/" target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'default' })}>
+            <a href="/" target="_blank" rel="noopener noreferrer" className={buttonVariants({ className: 'max-sm:hidden' })}>
               View site <ArrowUpRight />
             </a>
           </>

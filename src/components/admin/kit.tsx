@@ -19,15 +19,13 @@ export function AdminPage({ children, className, wide }: { children: ReactNode; 
   )
 }
 
-/** Page title, one line about the page, and its main action on the right (full width under the title on phones). */
+/** Page title, its main action beside it, and one line about the page. */
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-      <div className="min-w-0 max-w-2xl">
-        <h1 className="type-title">{title}</h1>
-        {description ? <p className="mt-1.5 text-sm text-muted-foreground">{description}</p> : null}
-      </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+    <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 sm:gap-x-6">
+      <h1 className="type-title">{title}</h1>
+      {actions ? <div className="flex flex-wrap items-center justify-end gap-2 sm:row-span-2 sm:self-end">{actions}</div> : null}
+      {description ? <p className="col-span-full mt-1.5 max-w-2xl text-sm text-muted-foreground sm:col-span-1">{description}</p> : null}
     </header>
   )
 }
@@ -347,3 +345,7 @@ export function Ago({ ms, className }: { ms: number; className?: string }) {
     </time>
   )
 }
+
+export const dangerItemClass = 'text-destructive-text data-[highlighted]:bg-destructive-soft data-[highlighted]:text-destructive-text'
+/** The title link of a list row. Its hit area covers the whole text block. */
+export const rowTitleClass = 'block text-sm font-medium text-foreground no-underline underline-offset-4 hover:underline'

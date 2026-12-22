@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
-  ChevronDown,
-  ChevronUp,
+  ArrowDown,
+  ArrowUp,
+  BookOpen,
   ExternalLink,
   MoreHorizontal,
   Pencil,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { ConfirmDialog } from '#/components/admin/confirm-dialog'
+import { AdminPage, Ago, dangerItemClass, EmptyState, PageHeader, rowTitleClass, Section } from '#/components/admin/kit'
 import { errorMessage } from '#/components/admin/utils'
 import { buttonVariants } from '#/components/ui/button'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '#/components/ui/menu'
@@ -18,7 +20,7 @@ import { Switch } from '#/components/ui/switch'
 import { useToast } from '#/components/ui/toast'
 import { adminPageQuery, adminPagesQuery, pageQuery, qk } from '#/lib/queries'
 import type { Page } from '#/lib/types'
-import { timeAgo } from '#/lib/utils'
+import { cn } from '#/lib/utils'
 import { adminDeletePage, adminSavePage } from '#/server/fns/site'
 
 export const Route = createFileRoute('/admin/pages/')({
@@ -33,8 +35,6 @@ function AdminPages() {
   const navigate = useNavigate()
   const toast = useToast()
   const [deleteTarget, setDeleteTarget] = useState<Page | null>(null)
-
-  const navCount = pages.filter((p) => p.showInNav).length
 
   function patchPageCaches(orderBySlug: Map<string, number>, updatedAt: number) {
     const updater = (old: Page | undefined) => {
@@ -196,157 +196,104 @@ function AdminPages() {
   const reordering = reorderMutation.isPending
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl leading-none sm:text-4xl">Pages</h1>
-          <p className="mt-2 text-sm text-text-2">
-            {pages.length} {pages.length === 1 ? 'page' : 'pages'} · {navCount} in nav
-          </p>
-        </div>
-        <Link to="/admin/pages/new" className={buttonVariants({ variant: 'primary', size: 'md' })}>
-          <Plus />
-          New page
-        </Link>
-      </div>
+    <AdminPage>
+      <PageHeader
+        title="Pages"
+        description="Standalone pages like Contact. The order here is the order in the site menu."
+        actions={
+          <Link to="/admin/pages/new" className={buttonVariants({ variant: 'primary' })}>
+            <Plus />
+            New page
+          </Link>
+        }
+      />
 
-      <section className="mt-6 overflow-hidden rounded-lg border border-border bg-surface ">
+      <Section flush className="mt-6">
         {pages.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
-            <h2 className="text-lg font-semibold">No pages yet</h2>
-            <p className="max-w-sm text-sm text-text-2">
-              Make a page for your about, contact or anything else that doesn&rsquo;t belong in a blog post.
-            </p>
-            <Link to="/admin/pages/new" className={buttonVariants({ variant: 'primary', size: 'md' })}>
-              <Plus />
-              New page
-            </Link>
-          </div>
+          <EmptyState
+            icon={BookOpen}
+            title="No pages yet"
+            action={
+              <Link to="/admin/pages/new" className={buttonVariants()}>
+                <Plus />
+                Make a page
+              </Link>
+            }
+          >
+            For anything that is not a blog post or a project.
+          </EmptyState>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-border bg-surface-2 text-left font-mono text-[11px] font-semibold text-text-3">
-                  <th scope="col" className="w-full px-2 py-2.5 font-semibold sm:px-3">Title</th>
-                  <th scope="col" className="w-20 px-3 py-2.5 font-semibold">In nav</th>
-                  <th scope="col" className="w-28 px-3 py-2.5 font-semibold">Nav order</th>
-                  <th scope="col" className="hidden w-32 px-3 py-2.5 font-semibold lg:table-cell">Updated</th>
-                  <th scope="col" className="w-14 px-3 py-2.5 text-right font-semibold">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {pages.map((page, index) => {
-                  const patchPending =
-                    patchMutation.isPending && patchMutation.variables?.page.slug === page.slug
-                  const deletePending = deleteMutation.isPending && deleteMutation.variables === page.slug
-                  return (
-                    <tr
-                      key={page.slug}
-                      onMouseEnter={() => void queryClient.prefetchQuery(adminPageQuery(page.slug))}
-                      className="border-b border-border transition-colors last:border-b-0 hover:bg-surface-2"
+          <ul className="divide-y divide-border">
+            {pages.map((page, index) => {
+              const patchPending = patchMutation.isPending && patchMutation.variables?.page.slug === page.slug
+              const deletePending = deleteMutation.isPending && deleteMutation.variables === page.slug
+              return (
+                <li
+                  key={page.slug}
+                  onMouseEnter={() => void queryClient.prefetchQuery(adminPageQuery(page.slug))}
+                  className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 py-2 pr-2 pl-4 transition-colors hover:bg-muted/50 sm:gap-x-5 sm:pr-3 sm:pl-5 md:grid-cols-[minmax(0,1fr)_7rem_auto_auto]"
+                >
+                  <div className="min-w-0 py-1">
+                    <Link
+                      to="/admin/pages/$slug"
+                      params={{ slug: page.slug }}
+                      onFocus={() => void queryClient.prefetchQuery(adminPageQuery(page.slug))}
+                      className={cn(rowTitleClass, 'truncate')}
+                      title={page.title}
                     >
-                      <td className="max-w-0 px-2 py-2.5 sm:px-3">
-                        <Link
-                          to="/admin/pages/$slug"
-                          params={{ slug: page.slug }}
-                          onFocus={() => void queryClient.prefetchQuery(adminPageQuery(page.slug))}
-                          className="block truncate font-semibold text-text no-underline hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-2"
-                          title={page.title}
-                        >
-                          {page.title}
-                        </Link>
-                        <span className="mt-0.5 block truncate font-mono text-[11px] font-medium text-text-3">
-                          /{page.slug}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5 align-middle">
-                        <Switch
-                          checked={page.showInNav}
-                          disabled={patchPending}
-                          onCheckedChange={(checked) =>
-                            patchMutation.mutate({ page, patch: { showInNav: checked } })
-                          }
-                          aria-label={
-                            page.showInNav
-                              ? `Hide ${page.title} from navigation`
-                              : `Show ${page.title} in navigation`
-                          }
-                        />
-                      </td>
-                      <td className="px-3 py-2.5 align-middle">
-                        <div className="flex items-center gap-1.5">
-                          <div className="flex flex-col gap-0.5">
-                            <button
-                              type="button"
-                              aria-label={`Move ${page.title} up`}
-                              title="Move up"
-                              disabled={index === 0 || reordering}
-                              onClick={() => movePage(index, -1)}
-                              className="pressable grid h-6 w-7 cursor-pointer place-items-center rounded-sm border border-border bg-surface text-text  hover:bg-highlight disabled:pointer-events-none disabled:opacity-35"
-                            >
-                              <ChevronUp className="size-3.5" aria-hidden="true" />
-                            </button>
-                            <button
-                              type="button"
-                              aria-label={`Move ${page.title} down`}
-                              title="Move down"
-                              disabled={index === pages.length - 1 || reordering}
-                              onClick={() => movePage(index, 1)}
-                              className="pressable grid h-6 w-7 cursor-pointer place-items-center rounded-sm border border-border bg-surface text-text  hover:bg-highlight disabled:pointer-events-none disabled:opacity-35"
-                            >
-                              <ChevronDown className="size-3.5" aria-hidden="true" />
-                            </button>
-                          </div>
-                          <span className="font-mono text-xs font-semibold text-text-2" aria-hidden="true">
-                            {page.navOrder}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="hidden px-3 py-2.5 align-middle font-mono text-xs font-medium whitespace-nowrap text-text-3 lg:table-cell">
-                        {timeAgo(page.updatedAt)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right align-middle">
-                        <Menu>
-                          <MenuTrigger aria-label={`Actions for ${page.title}`}>
-                            <MoreHorizontal />
-                          </MenuTrigger>
-                          <MenuContent>
-                            <MenuItem
-                              onClick={() =>
-                                navigate({ to: '/admin/pages/$slug', params: { slug: page.slug } })
-                              }
-                            >
-                              <Pencil />
-                              Edit
-                            </MenuItem>
-                            <MenuItem
-                              onClick={() => window.open(`/${page.slug}`, '_blank', 'noopener')}
-                            >
-                              <ExternalLink />
-                              View
-                            </MenuItem>
-                            <MenuSeparator />
-                            <MenuItem
-                              disabled={deletePending}
-                              onClick={() => setDeleteTarget(page)}
-                              className="text-danger data-[highlighted]:bg-destructive-soft data-[highlighted]:text-foreground"
-                            >
-                              <Trash2 />
-                              Delete
-                            </MenuItem>
-                          </MenuContent>
-                        </Menu>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+                      {page.title}
+                    </Link>
+                    <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
+                      /{page.slug}
+                      {page.subdomain ? ` · ${page.subdomain}.radityaharya.com` : ''}
+                    </p>
+                  </div>
+                  <Ago ms={page.updatedAt} className="text-right text-[13px] text-muted-foreground max-md:hidden" />
+                  <label className="flex cursor-pointer items-center gap-2 text-[13px] text-muted-foreground">
+                    <span className="max-sm:sr-only">In menu</span>
+                    <Switch
+                      checked={page.showInNav}
+                      disabled={patchPending}
+                      onCheckedChange={(checked) => patchMutation.mutate({ page, patch: { showInNav: checked } })}
+                      aria-label={`Show ${page.title} in the site menu`}
+                    />
+                  </label>
+                  <Menu>
+                    <MenuTrigger aria-label={`Actions for ${page.title}`}>
+                      <MoreHorizontal />
+                    </MenuTrigger>
+                    <MenuContent>
+                      <MenuItem onClick={() => navigate({ to: '/admin/pages/$slug', params: { slug: page.slug } })}>
+                        <Pencil />
+                        Edit
+                      </MenuItem>
+                      <MenuItem onClick={() => window.open(`/${page.slug}`, '_blank', 'noopener')}>
+                        <ExternalLink />
+                        View
+                      </MenuItem>
+                      <MenuSeparator />
+                      <MenuItem disabled={index === 0 || reordering} onClick={() => movePage(index, -1)}>
+                        <ArrowUp />
+                        Move up
+                      </MenuItem>
+                      <MenuItem disabled={index === pages.length - 1 || reordering} onClick={() => movePage(index, 1)}>
+                        <ArrowDown />
+                        Move down
+                      </MenuItem>
+                      <MenuSeparator />
+                      <MenuItem disabled={deletePending} onClick={() => setDeleteTarget(page)} className={dangerItemClass}>
+                        <Trash2 />
+                        Delete
+                      </MenuItem>
+                    </MenuContent>
+                  </Menu>
+                </li>
+              )
+            })}
+          </ul>
         )}
-      </section>
+      </Section>
+      {pages.length ? <p className="mt-3 text-[13px] text-muted-foreground sm:hidden">The switch shows a page in the site menu.</p> : null}
 
       <ConfirmDialog
         open={!!deleteTarget}
@@ -367,6 +314,6 @@ function AdminPages() {
         pending={deleteMutation.isPending}
         onConfirm={() => void confirmDelete()}
       />
-    </div>
+    </AdminPage>
   )
 }
