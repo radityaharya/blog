@@ -20,6 +20,8 @@ const NAV = [
   { id: 'features', label: 'Features' },
   { id: 'now', label: 'Now' },
   { id: 'integrations', label: 'Connections' },
+  { id: 'passkeys', label: 'Passkeys' },
+  { id: 'password', label: 'Password' },
 ]
 
 /** What a text field needs from TanStack Form, whichever setting it edits. */

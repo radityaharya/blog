@@ -69,7 +69,7 @@ Bindings and vars are declared in `wrangler.jsonc`. Secrets are set with
 
 | Name                  | Purpose                                                                              |
 | --------------------- | ------------------------------------------------------------------------------------ |
-| `ADMIN_PASSWORD`      | Password for the `/admin` CMS login                                                  |
+| `ADMIN_PASSWORD`      | First password for `/admin`. Changing it in Settings replaces it with a hash in D1    |
 | `SESSION_SECRET`      | HMAC key for signing admin session cookies                                           |
 | `GITHUB_ACCESS_TOKEN` | Optional token for GitHub repo / activity / now-playing fetches (higher rate limits) |
 

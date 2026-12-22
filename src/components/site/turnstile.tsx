@@ -34,7 +34,7 @@ function loadTurnstile() {
  * Cloudflare Turnstile in "interaction only" mode: visitors see nothing unless Cloudflare is unsure about them.
  * Off until both keys are set on the server. Put `box` in the form, call `getToken()` on submit and `reset()` after.
  */
-export function useTurnstile() {
+export function useTurnstile(action = 'form') {
   const { data: siteKey } = useQuery(turnstileQuery())
   const box = useRef<HTMLDivElement>(null)
   const widget = useRef<string | null>(null)
@@ -49,7 +49,7 @@ export function useTurnstile() {
         if (gone || !box.current) return
         widget.current = api.render(box.current, {
           sitekey: siteKey,
-          action: 'form',
+          action,
           appearance: 'interaction-only',
           theme: 'auto',
           callback: (t: string) => {
@@ -66,7 +66,7 @@ export function useTurnstile() {
       if (widget.current) window.turnstile?.remove(widget.current)
       widget.current = null
     }
-  }, [siteKey])
+  }, [siteKey, action])
 
   return {
     enabled: !!siteKey,

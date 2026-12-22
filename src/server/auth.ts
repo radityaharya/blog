@@ -15,19 +15,30 @@ export const adminOnly = createMiddleware({ type: 'function' }).server(async ({ 
 
 export const getAuthState = createServerFn({ method: 'GET' }).handler(async () => {
   const { readSession } = await import('./session')
+  const { passwordConfigured } = await import('./admin-password')
   return {
     authenticated: await readSession(),
-    configured: !!env.ADMIN_PASSWORD,
+    configured: await passwordConfigured(),
     github: !!(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
+    passkey: !!(await env.DB.prepare('SELECT 1 FROM passkey LIMIT 1').first()),
   }
 })
 
-export const login = createServerFn({ method: 'POST' })
-  .validator(z.object({ password: z.string().min(1).max(500) }))
+/** Asks for the current password even though you are signed in, so a borrowed session can't take the account over. */
+export const adminChangePassword = createServerFn({ method: 'POST' })
+  .middleware([adminOnly])
+  .validator(z.object({ current: z.string().min(1).max(500), next: z.string().min(10).max(500) }))
   .handler(async ({ data }) => {
     const { getAuth } = await import('./better-auth')
-    const res = await getAuth().api.signInAdminPassword({ body: data, headers: getRequestHeaders() })
-    return { ok: res.ok }
+    const { changePassword, checkPassword } = await import('./admin-password')
+    const session = await getAuth().api.getSession({ headers: getRequestHeaders() })
+    if (!session) throw new Error('UNAUTHORIZED')
+    if (!(await checkPassword(data.current))) {
+      await new Promise((r) => setTimeout(r, 400))
+      return { ok: false }
+    }
+    await changePassword(data.next, session.session.token)
+    return { ok: true }
   })
 
 export const logout = createServerFn({ method: 'POST' }).handler(async () => {

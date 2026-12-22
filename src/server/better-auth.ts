@@ -1,14 +1,17 @@
-// Server-only. Better Auth instance: GitHub sign-in (connected accounts only) + a password fallback.
+// Server-only. Better Auth instance: GitHub sign-in (connected accounts only), passkeys + a password fallback.
 import { APIError, betterAuth } from 'better-auth'
 import { createAuthEndpoint } from 'better-auth/api'
 import { setSessionCookie } from 'better-auth/cookies'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
-import { jwt } from 'better-auth/plugins'
+import { captcha, jwt } from 'better-auth/plugins'
 import { mcp } from '@better-auth/mcp'
+import { getAuthenticatorName, passkey } from '@better-auth/passkey'
 import type { BetterAuthPlugin } from 'better-auth'
 import { z } from 'zod'
+import { ROOT_DOMAIN } from '#/lib/subdomain'
+import { checkPassword, passwordConfigured } from './admin-password'
 import { env } from './env'
-import { safeEqual } from './safe-equal'
+import { parseUA } from './visits'
 
 /** The origin MCP clients see. Tokens are bound to `${MCP_ORIGIN}/mcp`. */
 export const MCP_ORIGIN = import.meta.env.DEV ? 'http://localhost:3000' : env.SITE_URL
@@ -28,9 +31,8 @@ const adminPassword = () =>
         '/admin-password/sign-in',
         { method: 'POST', body: z.object({ password: z.string().min(1).max(500) }) },
         async (ctx) => {
-          const expected = env.ADMIN_PASSWORD
-          if (!expected) throw new APIError('SERVICE_UNAVAILABLE', { message: 'ADMIN_PASSWORD is not configured' })
-          if (!(await safeEqual(ctx.body.password, expected))) {
+          if (!(await passwordConfigured())) throw new APIError('SERVICE_UNAVAILABLE', { message: 'ADMIN_PASSWORD is not configured' })
+          if (!(await checkPassword(ctx.body.password))) {
             await new Promise((r) => setTimeout(r, 400))
             return ctx.json({ ok: false as const })
           }
@@ -95,6 +97,24 @@ function create() {
     disabledPaths: ['/token'],
     plugins: [
       adminPassword(),
+      // Same rule as the forms: on only when both keys are set. Passkey and GitHub sign-in have nothing to guess, so they skip it.
+      ...(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY
+        ? [captcha({ provider: 'cloudflare-turnstile', secretKey: env.TURNSTILE_SECRET_KEY, endpoints: ['/admin-password/sign-in'] })]
+        : []),
+      passkey({
+        // Must be explicit: with several allowed hosts the plugin would fall back to "localhost". The apex covers v4. too.
+        rpID: import.meta.env.DEV ? 'localhost' : ROOT_DOMAIN,
+        rpName: 'Raditya Harya',
+        origin: import.meta.env.DEV ? 'http://localhost:3000' : [`https://${ROOT_DOMAIN}`, `https://v4.${ROOT_DOMAIN}`],
+        // Stored on the device so no username is needed, and always unlocked: it stands in for the password.
+        authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+        registration: {
+          afterVerification: ({ ctx, verification }) => {
+            const { browser, os } = parseUA(ctx.headers?.get('user-agent') ?? '')
+            return { name: getAuthenticatorName(verification.registrationInfo?.aaguid) ?? `${browser} on ${os}` }
+          },
+        },
+      }),
       jwt({ disableSettingJwtHeader: true, jwt: { issuer: MCP_ISSUER, audience: MCP_RESOURCE } }),
       mcp({
         loginPage: '/admin/login',

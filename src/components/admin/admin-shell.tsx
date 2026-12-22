@@ -193,7 +193,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     try {
       await logout()
     } finally {
-      queryClient.setQueryData(authQuery().queryKey, (prev) => ({ configured: true, github: false, ...prev, authenticated: false }))
+      queryClient.setQueryData(authQuery().queryKey, (prev) => ({ configured: true, github: false, passkey: false, ...prev, authenticated: false }))
       await queryClient.invalidateQueries({ queryKey: authQuery().queryKey })
       setMobileOpen(false)
       navigate({ to: '/admin/login', replace: true })

@@ -241,7 +241,7 @@ export function CommandPalette({
         keywords: 'sign out exit',
         run: go(async () => {
           await logout()
-          queryClient.setQueryData(authQuery().queryKey, (prev) => ({ configured: true, github: false, ...prev, authenticated: false }))
+          queryClient.setQueryData(authQuery().queryKey, (prev) => ({ configured: true, github: false, passkey: false, ...prev, authenticated: false }))
           await queryClient.invalidateQueries({ queryKey: authQuery().queryKey })
           router.history.replace('/admin/login')
         }),

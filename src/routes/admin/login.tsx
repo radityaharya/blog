@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, Eye, EyeOff, Loader2, LogIn, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, KeyRound, Loader2, LogIn, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { labelClass } from '#/components/admin/kit'
 import { errorMessage } from '#/components/admin/utils'
 import { authClient } from '#/lib/auth-client'
-import { authQuery } from '#/lib/queries'
+import { useTurnstile } from '#/components/site/turnstile'
+import { authQuery, turnstileQuery } from '#/lib/queries'
 
 export const Route = createFileRoute('/admin/login')({
   // Spread the raw search first: an OAuth authorization request arrives here with signed params
@@ -21,6 +22,7 @@ export const Route = createFileRoute('/admin/login')({
   head: () => ({
     meta: [{ title: 'Sign in · Admin' }, { name: 'robots', content: 'noindex, nofollow' }],
   }),
+  loader: ({ context: { queryClient } }) => queryClient.prefetchQuery(turnstileQuery()),
   component: AdminLogin,
 })
 
@@ -45,11 +47,13 @@ function AdminLogin() {
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const ts = useTurnstile('login')
   const cardRef = useRef<HTMLDivElement | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
 
   const configured = auth?.configured !== false
   const githubReady = !!auth?.github
+  const passkeyReady = !!auth?.passkey
   const shownError = error ?? (oauthError ? (oauthDescription ?? 'GitHub sign-in failed. Try again.') : null)
 
   function signInWithGithub() {
@@ -80,35 +84,58 @@ function AdminLogin() {
     inputRef.current?.select()
   }
 
+  /** Signed in: resume an MCP/OAuth authorization if one brought us here, otherwise open the admin. */
+  function enter(res: { redirect?: boolean; url?: string }) {
+    if (res.redirect && res.url) {
+      window.location.href = res.url
+      return
+    }
+    setError(null)
+    queryClient.setQueryData(authQuery().queryKey, (prev) => ({ configured: true, github: false, passkey: false, ...prev, authenticated: true }))
+    void queryClient.invalidateQueries({ queryKey: authQuery().queryKey })
+    navigate({ to: safeRedirect(redirect) as '/admin', replace: true })
+  }
+
   const mutation = useMutation({
     // Through the auth client so an in-flight MCP/OAuth authorization (signed query in the URL) resumes.
     mutationFn: async (pw: string) => {
+      const token = ts.enabled ? await ts.getToken() : null
+      if (ts.enabled && !token) throw new Error('Could not verify you are human. Reload the page, or use another way to sign in.')
       const res = await authClient.$fetch<{ ok?: boolean; redirect?: boolean; url?: string }>('/admin-password/sign-in', {
         method: 'POST',
         body: { password: pw },
+        headers: token ? { 'x-captcha-response': token } : undefined,
       })
       if (res.error) throw new Error(res.error.message || 'Sign-in failed')
       return res.data ?? {}
     },
     onSuccess: (res) => {
-      if (res.redirect && res.url) {
-        window.location.href = res.url
-        return
-      }
-      if (!res.ok) {
+      if (!res.ok && !res.redirect) {
         setError('That password is not right. Try again.')
         shake()
         return
       }
-      setError(null)
-      queryClient.setQueryData(authQuery().queryKey, (prev) => ({ configured: true, github: false, ...prev, authenticated: true }))
-      void queryClient.invalidateQueries({ queryKey: authQuery().queryKey })
-      navigate({ to: safeRedirect(redirect) as '/admin', replace: true })
+      enter(res)
     },
     onError: (err) => {
       setError(errorMessage(err))
       shake()
     },
+    onSettled: () => ts.reset(),
+  })
+
+  const passkey = useMutation({
+    mutationFn: () => authClient.signIn.passkey(),
+    onMutate: () => setError(null),
+    onSuccess: ({ data, error: failed }) => {
+      if (!failed) return enter((data ?? {}) as { redirect?: boolean; url?: string })
+      const code = 'code' in failed ? failed.code : undefined
+      if (code === 'PASSKEY_NOT_FOUND') setError('That passkey was removed from this site. Use another way to sign in.')
+      // Closing the browser's prompt is a choice, not a failure.
+      else if (code !== 'AUTH_CANCELLED' && code !== 'ERROR_CEREMONY_ABORTED' && code !== 'ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY')
+        setError(failed.message || 'Passkey sign-in failed. Try again.')
+    },
+    onError: (err) => setError(errorMessage(err)),
   })
 
   function onSubmit(e: React.FormEvent) {
@@ -195,6 +222,8 @@ function AdminLogin() {
               </p>
             ) : null}
 
+            <div ref={ts.box} className="empty:hidden" />
+
             <Button
               type="submit"
               variant="primary"
@@ -207,17 +236,27 @@ function AdminLogin() {
             </Button>
           </form>
 
-          {githubReady ? (
+          {githubReady || passkeyReady ? (
             <>
               <div className="my-5 flex items-center gap-3 text-[13px] text-muted-foreground">
                 <span className="h-px flex-1 bg-border" />
                 or
                 <span className="h-px flex-1 bg-border" />
               </div>
-              <Button type="button" variant="default" size="lg" className="w-full" onClick={signInWithGithub}>
-                <GithubMark />
-                Sign in with GitHub
-              </Button>
+              <div className="flex flex-col gap-2">
+                {passkeyReady ? (
+                  <Button type="button" variant="default" size="lg" className="w-full" disabled={passkey.isPending} onClick={() => passkey.mutate()}>
+                    {passkey.isPending ? <Loader2 className="animate-spin" /> : <KeyRound />}
+                    Sign in with a passkey
+                  </Button>
+                ) : null}
+                {githubReady ? (
+                  <Button type="button" variant="default" size="lg" className="w-full" onClick={signInWithGithub}>
+                    <GithubMark />
+                    Sign in with GitHub
+                  </Button>
+                ) : null}
+              </div>
             </>
           ) : null}
         </div>

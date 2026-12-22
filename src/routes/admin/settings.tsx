@@ -2,8 +2,10 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { IntegrationsPanel } from '#/components/admin/integrations-panel'
 import { AdminPage, PageHeader } from '#/components/admin/kit'
+import { PasskeysPanel } from '#/components/admin/passkeys-panel'
+import { PasswordPanel } from '#/components/admin/password-panel'
 import { SettingsForm } from '#/components/admin/settings-form'
-import { adminIntegrationsQuery, settingsQuery } from '#/lib/queries'
+import { adminIntegrationsQuery, adminPasskeysQuery, settingsQuery } from '#/lib/queries'
 
 export const Route = createFileRoute('/admin/settings')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -12,7 +14,11 @@ export const Route = createFileRoute('/admin/settings')({
   }),
   // Prefetch, not ensure: if the accounts cannot be read, the rest of the settings still open.
   loader: ({ context: { queryClient } }) =>
-    Promise.all([queryClient.ensureQueryData(settingsQuery()), queryClient.prefetchQuery(adminIntegrationsQuery())]),
+    Promise.all([
+      queryClient.ensureQueryData(settingsQuery()),
+      queryClient.prefetchQuery(adminIntegrationsQuery()),
+      queryClient.prefetchQuery(adminPasskeysQuery()),
+    ]),
   head: () => ({ meta: [{ title: 'Settings · Admin' }] }),
   component: AdminSettings,
 })
@@ -24,6 +30,8 @@ function AdminSettings() {
       <PageHeader title="Settings" description="Saving updates the public site right away." />
       <SettingsForm initial={data}>
         <IntegrationsPanel />
+        <PasskeysPanel />
+        <PasswordPanel />
       </SettingsForm>
     </AdminPage>
   )
