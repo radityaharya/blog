@@ -1,17 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from '@tanstack/react-form'
-import { FolderGit2, Image as ImageIcon, Loader2, Star, X } from 'lucide-react'
+import { FolderGit2, Image as ImageIcon, Loader2, X } from 'lucide-react'
 import { useId, useMemo, useRef, useState } from 'react'
 import { Button } from '#/components/ui/button'
-import { Dialog, DialogContent, DialogFooter } from '#/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogFooter, dialogFormClass } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
-import { Switch } from '#/components/ui/switch'
 import { Textarea } from '#/components/ui/textarea'
 import { useToast } from '#/components/ui/toast'
 import { adminProjectsQuery, qk, reposQuery } from '#/lib/queries'
 import type { GithubRepo, Project } from '#/lib/types'
 import { cn } from '#/lib/utils'
 import { adminSaveProject } from '#/server/fns/site'
+import { FormField, ToggleRow } from './kit'
 import { MediaPickerDialog } from './media-picker'
 import { errorMessage, mediaKeyUrl } from './utils'
 
@@ -94,12 +94,7 @@ export function ProjectFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         size="lg"
-        title={project ? 'Edit project' : 'Add project'}
-        description={
-          project
-            ? 'Update how this project appears on your site.'
-            : 'Link a GitHub repo to pull in stars, language and description.'
-        }
+        title={project ? project.name : 'Add project'}
       >
         <ProjectForm
           key={`${project?.id ?? 'new'}-${formKey}`}
@@ -232,9 +227,9 @@ function ProjectForm({
           e.stopPropagation()
           void form.handleSubmit()
         }}
-        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        className={dialogFormClass}
       >
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-5">
+        <DialogBody>
           <form.Subscribe selector={(state) => state.values.repo}>
             {(repoValue) => {
               const selectedRepo = repoValue.trim()
@@ -242,87 +237,71 @@ function ProjectForm({
                 : null
               return (
                 <>
-                  <form.Field name="name" validators={{ onChange: ({ value }) => validateName(value) }}>
-                    {(field) => {
-                      const error = errorText(field.state.meta.errors)
-                      const id = `${uid}-name`
-                      return (
-                        <div className="flex flex-col gap-1.5">
-                          <label htmlFor={id} className="text-xs font-semibold text-text-2">
-                            Name
-                          </label>
-                          <Input
-                            id={id}
-                            value={field.state.value}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            onBlur={field.handleBlur}
-                            placeholder={selectedRepo?.name ?? 'Project name'}
-                            maxLength={120}
-                            autoFocus
-                            autoComplete="off"
-                            aria-invalid={error ? true : undefined}
-                            aria-describedby={error ? `${id}-error` : undefined}
-                          />
-                          {error ? (
-                            <p id={`${id}-error`} role="alert" className="text-xs font-semibold text-danger">
-                              {error}
-                            </p>
-                          ) : null}
-                        </div>
-                      )
-                    }}
-                  </form.Field>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <form.Field name="name" validators={{ onChange: ({ value }) => validateName(value) }}>
+                      {(field) => {
+                        const error = errorText(field.state.meta.errors)
+                        const id = `${uid}-name`
+                        return (
+                          <FormField label="Name" htmlFor={id} error={error}>
+                            <Input
+                              id={id}
+                              value={field.state.value}
+                              onChange={(e) => field.handleChange(e.target.value)}
+                              onBlur={field.handleBlur}
+                              placeholder={selectedRepo?.name ?? 'Project name'}
+                              maxLength={120}
+                              autoFocus={!project}
+                              autoComplete="off"
+                              aria-invalid={error ? true : undefined}
+                              aria-describedby={error ? `${id}-error` : undefined}
+                            />
+                          </FormField>
+                        )
+                      }}
+                    </form.Field>
 
-                  <form.Field name="repo">
-                    {(field) => (
-                      <div className="flex flex-col gap-1.5">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <label htmlFor={`${uid}-repo`} className="text-xs font-semibold text-text-2">
-                            GitHub repo
-                          </label>
-                          <span className="font-mono text-[10px] font-semibold text-text-3">optional</span>
-                        </div>
-                        <RepoCombobox
-                          id={`${uid}-repo`}
-                          value={field.state.value}
-                          repos={repos}
-                          loading={reposLoading}
-                          placeholder="Search your repos…"
-                          onValueChange={field.handleChange}
-                          onSelectRepo={(repo) => {
-                            const currentName = form.getFieldValue('name')
-                            const previousRepo = form.getFieldValue('repo')
-                            if (
-                              !currentName.trim() ||
-                              currentName.trim().toLowerCase() === previousRepo.trim().toLowerCase()
-                            ) {
-                              form.setFieldValue('name', repo.name)
-                            }
-                          }}
-                        />
-                        <p className="text-xs font-medium text-text-3">
-                          {selectedRepo
-                            ? `★ ${selectedRepo.stars.toLocaleString('en')}${
-                                selectedRepo.language ? ` · ${selectedRepo.language}` : ''
-                              } · from GitHub`
-                            : 'Pick a repo to borrow its name and description from GitHub.'}
-                        </p>
-                      </div>
-                    )}
-                  </form.Field>
+                    <form.Field name="repo">
+                      {(field) => (
+                        <FormField
+                          label="GitHub repo"
+                          htmlFor={`${uid}-repo`}
+                          optional
+                          hint={
+                            selectedRepo
+                              ? [`${selectedRepo.stars.toLocaleString('en')} stars`, selectedRepo.language].filter(Boolean).join(' · ')
+                              : 'Fills in stars, language and a description.'
+                          }
+                        >
+                          <RepoCombobox
+                            id={`${uid}-repo`}
+                            value={field.state.value}
+                            repos={repos}
+                            loading={reposLoading}
+                            placeholder="Search your repos"
+                            onValueChange={field.handleChange}
+                            onSelectRepo={(repo) => {
+                              const currentName = form.getFieldValue('name')
+                              const previousRepo = form.getFieldValue('repo')
+                              if (
+                                !currentName.trim() ||
+                                currentName.trim().toLowerCase() === previousRepo.trim().toLowerCase()
+                              ) {
+                                form.setFieldValue('name', repo.name)
+                              }
+                            }}
+                          />
+                        </FormField>
+                      )}
+                    </form.Field>
+                  </div>
 
                   <form.Field name="url" validators={{ onChange: ({ value }) => validateUrl(value) }}>
                     {(field) => {
                       const error = errorText(field.state.meta.errors)
                       const id = `${uid}-url`
                       return (
-                        <div className="flex flex-col gap-1.5">
-                          <div className="flex items-baseline justify-between gap-2">
-                            <label htmlFor={id} className="text-xs font-semibold text-text-2">
-                              Live URL
-                            </label>
-                            <span className="font-mono text-[10px] font-semibold text-text-3">optional</span>
-                          </div>
+                        <FormField label="Live URL" htmlFor={id} optional error={error}>
                           <Input
                             id={id}
                             type="url"
@@ -335,33 +314,17 @@ function ProjectForm({
                             aria-invalid={error ? true : undefined}
                             aria-describedby={error ? `${id}-error` : undefined}
                           />
-                          {error ? (
-                            <p id={`${id}-error`} role="alert" className="text-xs font-semibold text-danger">
-                              {error}
-                            </p>
-                          ) : null}
-                        </div>
+                        </FormField>
                       )
                     }}
                   </form.Field>
 
-                  <form.Field
-                    name="description"
-                    validators={{ onChange: ({ value }) => validateDescription(value) }}
-                  >
+                  <form.Field name="description" validators={{ onChange: ({ value }) => validateDescription(value) }}>
                     {(field) => {
                       const error = errorText(field.state.meta.errors)
                       const id = `${uid}-description`
                       return (
-                        <div className="flex flex-col gap-1.5">
-                          <div className="flex items-baseline justify-between gap-2">
-                            <label htmlFor={id} className="text-xs font-semibold text-text-2">
-                              Description
-                            </label>
-                            <span className="font-mono text-[10px] font-semibold text-text-3">
-                              {field.state.value.length}/1000
-                            </span>
-                          </div>
+                        <FormField label="Description" htmlFor={id} count={[field.state.value.length, 1000]} error={error} hint="One or two lines for the project card. Leave it empty to use the one from GitHub.">
                           <Textarea
                             id={id}
                             rows={3}
@@ -369,18 +332,11 @@ function ProjectForm({
                             onChange={(e) => field.handleChange(e.target.value)}
                             onBlur={field.handleBlur}
                             maxLength={1000}
-                            placeholder={
-                              selectedRepo?.description || 'What is it? Leave blank to use the GitHub description.'
-                            }
+                            placeholder={selectedRepo?.description || 'What is it?'}
                             aria-invalid={error ? true : undefined}
                             aria-describedby={error ? `${id}-error` : undefined}
                           />
-                          {error ? (
-                            <p id={`${id}-error`} role="alert" className="text-xs font-semibold text-danger">
-                              {error}
-                            </p>
-                          ) : null}
-                        </div>
+                        </FormField>
                       )
                     }}
                   </form.Field>
@@ -389,22 +345,18 @@ function ProjectForm({
                     {(field) => {
                       const id = `${uid}-body`
                       return (
-                        <div className="flex flex-col gap-1.5">
-                          <label htmlFor={id} className="text-xs font-semibold text-text-2">
-                            Case study <span className="font-normal text-text-3">(optional, markdown)</span>
-                          </label>
+                        <FormField label="Case study" htmlFor={id} optional hint="Markdown. Each ## heading becomes a section on the project page.">
                           <Textarea
                             id={id}
-                            rows={8}
+                            rows={10}
                             value={field.state.value}
                             onChange={(e) => field.handleChange(e.target.value)}
                             onBlur={field.handleBlur}
                             maxLength={50000}
-                            className="font-mono text-[13px]"
+                            className="font-mono text-[13px] leading-6"
                             placeholder={'## The problem\n\nWhat was painful.\n\n## The approach\n\nWhat you did about it.'}
                           />
-                          <p className="text-xs text-text-3">Each ## heading becomes a section on the project page.</p>
-                        </div>
+                        </FormField>
                       )
                     }}
                   </form.Field>
@@ -414,48 +366,38 @@ function ProjectForm({
                       const preview = mediaKeyUrl(field.state.value || null)
                       const picked = !!field.state.value && !/^https?:\/\//.test(field.state.value)
                       return (
-                        <div className="flex flex-col gap-2">
-                          <div className="flex items-baseline justify-between gap-2">
-                            <span className="text-xs font-semibold text-text-2">Cover image</span>
-                            <span className="font-mono text-[10px] font-semibold text-text-3">optional · 16:9 looks best</span>
-                          </div>
+                        <FormField
+                          label="Cover image"
+                          htmlFor={`${uid}-cover-url`}
+                          optional
+                          hint={picked ? `From your media: ${field.state.value.split('/').pop()}` : 'Wide images (16:9) look best.'}
+                        >
                           {preview ? (
-                            <div
-                              key={field.state.value}
-                              className="relative overflow-hidden rounded-md border border-border bg-sunken"
-                            >
+                            <div key={field.state.value} className="relative overflow-hidden rounded-lg bg-muted">
                               <img
                                 src={preview}
                                 alt=""
-                                className="h-28 w-full object-cover"
+                                className="aspect-video max-h-56 w-full object-cover"
                                 onError={(e) => {
                                   e.currentTarget.style.visibility = 'hidden'
                                 }}
                               />
-                              <button
-                                type="button"
+                              <Button
+                                size="icon"
+                                className="absolute top-2 right-2 bg-card"
                                 onClick={() => {
                                   setUrlText('')
                                   field.handleChange('')
                                 }}
                                 aria-label="Remove cover image"
-                                className="pressable absolute top-2 right-2 grid size-8 cursor-pointer place-items-center rounded-md border border-border bg-surface text-text  hover:bg-destructive-soft"
                               >
-                                <X className="size-4" />
-                              </button>
+                                <X />
+                              </Button>
                             </div>
-                          ) : (
-                            <div className="grid h-24 w-full place-items-center rounded-md border border-dashed border-border bg-surface-2 text-text-3">
-                              <span className="flex items-center gap-2 text-xs font-semibold">
-                                <ImageIcon className="size-4" aria-hidden="true" />
-                                No cover image
-                              </span>
-                            </div>
-                          )}
+                          ) : null}
                           <div className="flex flex-col gap-2 sm:flex-row">
                             <Input
                               id={`${uid}-cover-url`}
-                              aria-label="Cover image URL"
                               type="url"
                               inputMode="url"
                               value={urlText}
@@ -464,26 +406,15 @@ function ProjectForm({
                                 setUrlText(next)
                                 field.handleChange(next.trim())
                               }}
-                              placeholder="Or paste an image URL"
+                              placeholder="Paste an image URL"
                               autoComplete="off"
                             />
-                            <Button
-                              type="button"
-                              variant="default"
-                              size="md"
-                              className="shrink-0"
-                              onClick={() => setPickerOpen(true)}
-                            >
+                            <Button className="h-10 shrink-0" onClick={() => setPickerOpen(true)}>
                               <ImageIcon />
                               Pick from media
                             </Button>
                           </div>
-                          {picked ? (
-                            <p className="truncate font-mono text-[10px] font-semibold text-text-3">
-                              Using media library file · {field.state.value.split('/').pop()}
-                            </p>
-                          ) : null}
-                        </div>
+                        </FormField>
                       )
                     }}
                   </form.Field>
@@ -492,49 +423,31 @@ function ProjectForm({
             }}
           </form.Subscribe>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex flex-col gap-4 border-t border-border pt-4">
             <form.Field name="featured">
               {(field) => (
-                <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface p-3 ">
-                  <div className="min-w-0">
-                    <label htmlFor={`${uid}-featured`} className="block cursor-pointer text-sm font-semibold text-text">
-                      Featured
-                    </label>
-                    <p className="mt-0.5 text-xs font-medium text-text-2">
-                      Show in the home page projects strip.
-                    </p>
-                  </div>
-                  <Switch
-                    id={`${uid}-featured`}
-                    checked={field.state.value}
-                    onCheckedChange={(checked) => field.handleChange(checked)}
-                    aria-label="Featured"
-                  />
-                </div>
+                <ToggleRow
+                  id={`${uid}-featured`}
+                  title="Featured"
+                  description="Shows on the home page and first in the project list."
+                  checked={field.state.value}
+                  onCheckedChange={(checked) => field.handleChange(checked)}
+                />
               )}
             </form.Field>
             <form.Field name="hidden">
               {(field) => (
-                <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface p-3 ">
-                  <div className="min-w-0">
-                    <label htmlFor={`${uid}-hidden`} className="block cursor-pointer text-sm font-semibold text-text">
-                      Hidden
-                    </label>
-                    <p className="mt-0.5 text-xs font-medium text-text-2">
-                      Hide from the public projects page.
-                    </p>
-                  </div>
-                  <Switch
-                    id={`${uid}-hidden`}
-                    checked={field.state.value}
-                    onCheckedChange={(checked) => field.handleChange(checked)}
-                    aria-label="Hidden"
-                  />
-                </div>
+                <ToggleRow
+                  id={`${uid}-hidden`}
+                  title="Hidden"
+                  description="Keeps it out of the public site. Only you see it here."
+                  checked={field.state.value}
+                  onCheckedChange={(checked) => field.handleChange(checked)}
+                />
               )}
             </form.Field>
           </div>
-        </div>
+        </DialogBody>
 
         <DialogFooter>
           <Button type="button" variant="default" onClick={onDone} disabled={saveMutation.isPending}>
@@ -672,9 +585,9 @@ function RepoCombobox({
           placeholder={placeholder}
           autoComplete="off"
           spellCheck={false}
-          className="pr-9 font-mono text-xs"
+          className="pr-9"
         />
-        <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-text-3">
+        <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground">
           {loading ? (
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
           ) : (
@@ -687,15 +600,15 @@ function RepoCombobox({
           id={listboxId}
           role="listbox"
           aria-label="GitHub repositories"
-          className="absolute inset-x-0 top-full z-40 mt-1 max-h-60 overflow-y-auto rounded-md border border-border bg-surface p-1 "
+          className="absolute inset-x-0 top-full z-40 mt-1 max-h-60 overflow-y-auto rounded-lg border border-border bg-card p-1 shadow-[var(--shadow-float)]"
         >
           {filtered.length === 0 ? (
-            <li className="px-2 py-2 text-xs font-semibold text-text-2">
+            <li className="px-2 py-2 text-[13px] text-muted-foreground">
               {loading
                 ? 'Loading repos…'
                 : value.trim()
-                  ? 'No matching repo — you can keep typing.'
-                  : 'No repos available. Type the repo name.'}
+                  ? 'No match. You can still type a repo name.'
+                  : 'No repos found. Type the repo name.'}
             </li>
           ) : (
             filtered.map((repo, index) => (
@@ -707,22 +620,18 @@ function RepoCombobox({
                 onMouseDown={(e) => e.preventDefault()}
                 onMouseEnter={() => setActiveIndex(index)}
                 onClick={() => choose(repo)}
-                className={cn( 'flex cursor-pointer flex-col gap-0.5 rounded-sm px-2 py-1.5 text-left',
-                  index === activeIndex ? 'bg-muted' : 'hover:bg-surface-2',
+                className={cn('flex cursor-pointer flex-col justify-center rounded-sm px-2 py-1.5 text-left touch:min-h-11',
+                  index === activeIndex && 'bg-muted',
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className="truncate font-mono text-xs font-semibold text-text">{repo.name}</span>
-                  <span className="flex shrink-0 items-center gap-2 font-mono text-[11px] font-semibold text-text-2">
-                    <span className="inline-flex items-center gap-0.5">
-                      <Star className="size-3" aria-hidden="true" />
-                      {repo.stars.toLocaleString('en')}
-                    </span>
-                    {repo.language ? <span>{repo.language}</span> : null}
+                  <span className="truncate text-sm font-medium">{repo.name}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {[repo.language, repo.stars ? `${repo.stars.toLocaleString('en')} stars` : null].filter(Boolean).join(' · ')}
                   </span>
                 </span>
                 {repo.description ? (
-                  <span className="line-clamp-1 text-[11px] font-medium text-text-2">{repo.description}</span>
+                  <span className="line-clamp-1 text-xs text-muted-foreground">{repo.description}</span>
                 ) : null}
               </li>
             ))

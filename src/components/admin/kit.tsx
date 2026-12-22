@@ -25,7 +25,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
     <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 sm:gap-x-6">
       <h1 className="type-title">{title}</h1>
       {actions ? <div className="flex flex-wrap items-center justify-end gap-2 sm:row-span-2 sm:self-end">{actions}</div> : null}
-      {description ? <p className="col-span-full mt-1.5 max-w-2xl text-sm text-muted-foreground sm:col-span-1">{description}</p> : null}
+      {description ? <p className="col-span-full mt-1.5 max-w-2xl text-sm text-muted-foreground sm:col-span-1 sm:col-start-1">{description}</p> : null}
     </header>
   )
 }

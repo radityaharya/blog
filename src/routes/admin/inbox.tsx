@@ -1,21 +1,23 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { Mail, MailOpen, Trash2 } from 'lucide-react'
+import { CircleCheck, Mail, MailOpen, MessageSquare, Reply, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { NotifyPanel } from '#/components/admin/notify-panel'
+import { AdminPage, Ago, EmptyState, FilterChips, PageHeader, Section } from '#/components/admin/kit'
 import { ConfirmDialog } from '#/components/admin/confirm-dialog'
 import { errorMessage } from '#/components/admin/utils'
+import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { useToast } from '#/components/ui/toast'
 import { adminInboxQuery, adminNotifyQuery, qk } from '#/lib/queries'
 import type { FormSubmission } from '#/lib/types'
-import { cn, timeAgo } from '#/lib/utils'
+import { cn } from '#/lib/utils'
 import { adminDeleteSubmission, adminMarkSubmission } from '#/server/fns/forms'
 
 export const Route = createFileRoute('/admin/inbox')({
   loader: ({ context: { queryClient } }) =>
     Promise.all([queryClient.ensureQueryData(adminInboxQuery()), queryClient.ensureQueryData(adminNotifyQuery())]),
-  head: () => ({ meta: [{ title: 'Inbox · Admin' }] }),
+  head: () => ({ meta: [{ title: 'Form replies · Admin' }] }),
   component: AdminInbox,
 })
 
@@ -36,88 +38,85 @@ function AdminInbox() {
     mutationFn: (id: string) => adminDeleteSubmission({ data: { id } }),
     onSuccess: () => {
       setRemoving(null)
+      toast.success('Reply deleted')
       return refresh()
     },
     onError: (err) => toast.error('Could not delete', errorMessage(err)),
   })
 
   const forms = [...new Set(items.map((i) => i.form))]
-  const shown = filter === 'all' ? items : items.filter((i) => i.form === filter)
   const unread = items.filter((i) => !i.read).length
+  const shown = items.filter((i) => filter === 'all' || (filter === 'new' ? !i.read : i.form === filter.slice(5)))
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
-      <h1 className="font-display text-3xl leading-none sm:text-4xl">Inbox</h1>
-      <p className="mt-2 max-w-xl text-sm text-text-2">
-        Replies from the forms you add to pages with Insert → Form. {unread ? `${unread} unread.` : 'All caught up.'}
-      </p>
+    <AdminPage>
+      <PageHeader title="Form replies" description="Messages sent with the forms on your pages." />
 
-      <NotifyPanel />
-
-      {forms.length > 1 ? (
-        <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label="Filter by form">
-          {['all', ...forms].map((f) => (
-            <button
-              key={f}
-              type="button"
-              aria-pressed={filter === f}
-              onClick={() => setFilter(f)}
-              className={cn(
-                'cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
-                filter === f ? 'border-foreground bg-foreground text-background' : 'border-border text-text-2 hover:bg-muted',
-              )}
-            >
-              {f === 'all' ? 'All' : f}
-            </button>
-          ))}
+      <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-5">
+        <div className="min-w-0">
+          {items.length ? (
+            <FilterChips
+              label="Filter replies"
+              value={filter}
+              onChange={setFilter}
+              className="mb-3"
+              options={[
+                { value: 'all', label: 'All', count: items.length },
+                { value: 'new', label: 'New', count: unread },
+                ...(forms.length > 1 ? forms.map((f) => ({ value: `form:${f}`, label: f, count: items.filter((i) => i.form === f).length })) : []),
+              ]}
+            />
+          ) : null}
+          <Section flush>
+            {shown.length ? (
+              <ul className="divide-y divide-border">
+                {shown.map((s) => (
+                  <li key={s.id} className="px-4 py-4 sm:px-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className={cn('flex min-w-0 items-center gap-2 text-sm', s.read ? 'font-medium' : 'font-semibold')}>
+                          <span className="truncate">{s.name || s.email || 'Anonymous'}</span>
+                          {!s.read ? <Badge tone="accent">New</Badge> : null}
+                        </p>
+                        <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
+                          {[s.name ? s.email : null, `${s.form} form`, s.page ? `/${s.page}` : null].filter(Boolean).join(' · ')}
+                        </p>
+                      </div>
+                      <Ago ms={s.createdAt} className="shrink-0 text-[13px] text-muted-foreground" />
+                    </div>
+                    {s.message ? <p className="mt-3 max-w-[68ch] text-sm leading-6 break-words whitespace-pre-wrap">{s.message}</p> : null}
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      {s.email ? (
+                        <a href={`mailto:${s.email}`} className={buttonVariants()}>
+                          <Reply /> Reply
+                        </a>
+                      ) : null}
+                      <Button
+                        variant="ghost"
+                        disabled={mark.isPending && mark.variables?.id === s.id}
+                        onClick={() => mark.mutate({ id: s.id, read: !s.read })}
+                      >
+                        {s.read ? <Mail /> : <MailOpen />}
+                        {s.read ? 'Mark unread' : 'Mark read'}
+                      </Button>
+                      <Button variant="ghost" size="icon" className="ml-auto" aria-label={`Delete the message from ${s.name || s.email || 'anonymous'}`} title="Delete" onClick={() => setRemoving(s)}>
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : items.length ? (
+              <EmptyState icon={CircleCheck} title={filter === 'new' ? 'No new replies' : 'No replies here'} action={<Button onClick={() => setFilter('all')}>Show all</Button>} />
+            ) : (
+              <EmptyState icon={MessageSquare} title="No replies yet">
+                Add a form to a page with Insert, then Form. What people send lands here.
+              </EmptyState>
+            )}
+          </Section>
         </div>
-      ) : null}
-
-      {shown.length ? (
-        <ul className="mt-6 flex flex-col gap-3">
-          {shown.map((s) => (
-            <li key={s.id} className={cn('rounded-xl border bg-card p-4', s.read ? 'border-border' : 'border-foreground')}>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">
-                    {s.name || s.email || 'Anonymous'}
-                    {!s.read ? <span className="ml-2 rounded-full bg-brand px-1.5 py-0.5 align-middle font-mono text-[10px] text-brand-foreground">New</span> : null}
-                  </p>
-                  {s.name && s.email ? (
-                    <a href={`mailto:${s.email}`} className="text-xs text-text-2 underline-offset-2 hover:underline">
-                      {s.email}
-                    </a>
-                  ) : null}
-                </div>
-                <p className="font-mono text-xs text-text-3">
-                  {s.form}
-                  {s.page ? ` · /${s.page}` : ''} · {timeAgo(s.createdAt)}
-                </p>
-              </div>
-              {s.message ? <p className="mt-3 text-sm leading-6 break-words whitespace-pre-wrap">{s.message}</p> : null}
-              <div className="mt-3 flex items-center gap-1">
-                <Button size="sm" variant="ghost" onClick={() => mark.mutate({ id: s.id, read: !s.read })}>
-                  {s.read ? <Mail /> : <MailOpen />}
-                  {s.read ? 'Mark unread' : 'Mark read'}
-                </Button>
-                {s.email ? (
-                  <a href={`mailto:${s.email}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-                    Reply
-                  </a>
-                ) : null}
-                <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setRemoving(s)}>
-                  <Trash2 /> Delete
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="mt-10 rounded-xl border border-dashed border-input px-6 py-12 text-center">
-          <p className="font-semibold">Nothing here yet</p>
-          <p className="mt-1 text-sm text-text-2">Add a form to a page from the editor's Insert menu and replies land here.</p>
-        </div>
-      )}
+        <NotifyPanel />
+      </div>
 
       <ConfirmDialog
         open={!!removing}
@@ -129,6 +128,6 @@ function AdminInbox() {
         pending={remove.isPending}
         onConfirm={() => removing && remove.mutate(removing.id)}
       />
-    </div>
+    </AdminPage>
   )
 }

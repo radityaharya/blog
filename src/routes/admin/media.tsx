@@ -4,8 +4,7 @@ import {
   Copy,
   ExternalLink,
   FileText,
-  Loader2,
-  Search,
+  Image as ImageIcon,
   Trash2,
   X,
 } from 'lucide-react'
@@ -16,6 +15,7 @@ import { Input } from '#/components/ui/input'
 import { SelectContent, SelectItem, SelectRoot, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { useToast } from '#/components/ui/toast'
 import { ConfirmDialog } from '#/components/admin/confirm-dialog'
+import { AdminPage, EmptyState, FilterChips, FormField, PageHeader, SearchField, Section } from '#/components/admin/kit'
 import { FileTypeTile, isImageType, MediaGrid, type PendingUpload } from '#/components/admin/media-grid'
 import { UploadZone } from '#/components/admin/upload-zone'
 import { copyText, errorMessage, formatBytes } from '#/components/admin/utils'
@@ -303,95 +303,48 @@ function AdminMedia() {
   const savingAltFor = altMutation.isPending ? altMutation.variables?.key : null
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl leading-none sm:text-4xl">Media</h1>
-          <p className="mt-2 text-sm text-text-2">
-            {counts.all} {counts.all === 1 ? 'file' : 'files'}
-            {counts.all > 0
-              ? ` · ${counts.images} ${counts.images === 1 ? 'image' : 'images'} · ${formatBytes(totalBytes)} stored`
-              : ''}
-          </p>
-        </div>
-      </div>
+    <AdminPage>
+      <PageHeader
+        title="Media"
+        description={items.length ? `${counts.all} ${counts.all === 1 ? 'file' : 'files'}, ${formatBytes(totalBytes)} in total.` : 'Images and files for your posts, pages and projects.'}
+      />
 
       <UploadZone onFiles={handleFiles} className="mt-6" />
 
-      <div className="mt-5 flex flex-wrap items-center gap-2.5">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter media by type">
-          {(
-            [
-              { key: 'all', label: 'All', count: counts.all },
-              { key: 'images', label: 'Images', count: counts.images },
-              { key: 'other', label: 'Other', count: counts.other },
-            ] as const
-          ).map((chip) => {
-            const active = filter === chip.key
-            return (
-              <button
-                key={chip.key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setFilter(chip.key)}
-                className={cn( 'pressable inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold ',
-                  active ? 'bg-muted text-foreground' : 'bg-surface text-text-2 hover:bg-surface-2 hover:text-text',
-                )}
-              >
-                {chip.label}
-                <span className="font-mono text-[10px] font-semibold opacity-70">{chip.count}</span>
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2 sm:ml-auto sm:w-auto sm:flex-1 sm:flex-nowrap">
-          <div className="relative min-w-0 flex-1 sm:w-60 sm:flex-none">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-3"
-              aria-hidden="true"
-            />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by filename…"
-              aria-label="Search media by filename"
-              className="h-9 pr-8 pl-9"
-            />
-            {search ? (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                aria-label="Clear search"
-                className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded-sm text-text-3 hover:bg-surface-2 hover:text-text"
-              >
-                <X className="size-3.5" />
-              </button>
-            ) : null}
-          </div>
-          <div className="w-36 shrink-0 sm:w-40">
-            <SelectRoot
-              value={sort}
-              onValueChange={(value) => setSort((value as SortKey) ?? 'newest')}
-              items={SORT_LABELS}
-            >
-              <SelectTrigger className="h-9" aria-label="Sort media">
-                <SelectValue>{(value) => SORT_LABELS[(value as SortKey) ?? 'newest']}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
-                  <SelectItem key={key} value={key}>
-                    {SORT_LABELS[key]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </SelectRoot>
+      {items.length ? (
+        <div className="mt-5 flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4">
+          <FilterChips
+            label="File type"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: 'All', count: counts.all },
+              { value: 'images', label: 'Images', count: counts.images },
+              { value: 'other', label: 'Other', count: counts.other },
+            ]}
+          />
+          <div className="flex min-w-0 gap-2">
+            <SearchField value={search} onChange={setSearch} label="Search files by name" placeholder="Search by name" className="flex-1 md:w-60" />
+            <div className="w-36 shrink-0">
+              <SelectRoot value={sort} onValueChange={(value) => setSort((value as SortKey) ?? 'newest')} items={SORT_LABELS}>
+                <SelectTrigger className="h-9" aria-label="Sort files">
+                  <SelectValue>{(value) => SORT_LABELS[(value as SortKey) ?? 'newest']}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
+                    <SelectItem key={key} value={key}>
+                      {SORT_LABELS[key]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </SelectRoot>
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
 
       <div
-        className={cn( 'mt-4',
+        className={cn('mt-4',
           isDesktop &&
             panelOpen &&
             selectedItem && 'grid grid-cols-[minmax(0,1fr)_19rem] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]',
@@ -406,61 +359,48 @@ function AdminMedia() {
             onOpen={openTile}
           />
 
-          {filtered.length === 0 ? (
+          {filtered.length === 0 && pending.length === 0 ? (
             items.length === 0 ? (
-              pending.length === 0 ? (
-                <section className="rounded-lg border border-border bg-surface px-4 py-12 text-center ">
-                  <h2 className="mt-3 text-lg font-semibold">No media yet</h2>
-                  <p className="mx-auto mt-1 max-w-sm text-sm text-text-2">
-                    Drop files in the zone above or paste a screenshot from your clipboard to add your first upload.
-                  </p>
-                </section>
-              ) : null
+              <Section flush>
+                <EmptyState icon={ImageIcon} title="No files yet">
+                  Upload one above, or paste a screenshot anywhere on this page.
+                </EmptyState>
+              </Section>
             ) : (
-              <section className="rounded-lg border border-border bg-surface px-4 py-10 text-center ">
-                <h2 className="mt-3 text-base font-semibold">Nothing matches those filters</h2>
-                <p className="mt-1 text-sm text-text-2">Try a different search or file type.</p>
-                <Button
-                  variant="default"
-                  size="sm"
-                  className="mt-4"
-                  onClick={() => {
-                    setSearch('')
-                    setFilter('all')
-                  }}
-                >
-                  Clear filters
-                </Button>
-              </section>
+              <Section flush>
+                <EmptyState
+                  title="No files match"
+                  action={
+                    <Button
+                      onClick={() => {
+                        setSearch('')
+                        setFilter('all')
+                      }}
+                    >
+                      Show all files
+                    </Button>
+                  }
+                />
+              </Section>
             )
           ) : null}
 
-          {filtered.length > 0 && filtered.length !== items.length ? (
-            <p className="mt-3 font-mono text-[11px] font-semibold text-text-3">
-              Showing {filtered.length} of {items.length} files
-            </p>
-          ) : null}
           {items.length > 0 ? (
-            <p className="mt-3 hidden font-mono text-[11px] font-semibold text-text-3 sm:block">
-              Arrows move selection · Enter opens · Delete removes · Esc closes the panel
-            </p>
+            <p className="mt-4 text-[13px] text-muted-foreground touch:hidden">Arrow keys move, Enter opens, Delete removes the open file.</p>
           ) : null}
         </div>
 
         {isDesktop && panelOpen && selectedItem ? (
           <aside aria-label="File details" className="sticky top-20">
-            <div className="panel overflow-hidden">
-              <div className="flex items-center justify-between gap-2 border-b border-border bg-surface-2 px-3 py-2.5">
-                <h2 className="truncate text-sm font-semibold">Details</h2>
-                <button
-                  type="button"
-                  onClick={() => setPanelOpen(false)}
-                  aria-label="Close details"
-                  className="pressable grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border border-border bg-surface text-text  hover:bg-muted"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
+            <Section
+              title="Details"
+              flush
+              action={
+                <Button variant="ghost" size="icon" onClick={() => setPanelOpen(false)} aria-label="Close details" className="-mr-2">
+                  <X />
+                </Button>
+              }
+            >
               <MediaDetails
                 key={selectedItem.key}
                 item={selectedItem}
@@ -468,7 +408,7 @@ function AdminMedia() {
                 onSaveAlt={(alt) => altMutation.mutate({ key: selectedItem.key, alt })}
                 onDelete={() => requestDelete(selectedItem)}
               />
-            </div>
+            </Section>
           </aside>
         ) : null}
       </div>
@@ -484,8 +424,7 @@ function AdminMedia() {
             <DialogContent
               side="right"
               title={selectedItem.filename}
-              description="File details"
-              ariaLabel="File details"
+                            ariaLabel="File details"
             >
               <div className="min-h-0 flex-1 overflow-y-auto">
                 <MediaDetails
@@ -513,8 +452,8 @@ function AdminMedia() {
         description={
           deleteTarget ? (
             <>
-              “{deleteTarget.filename}” will be removed from the media library and R2 permanently. Posts or projects
-              still using it will show a broken image. This can&rsquo;t be undone.
+              “{deleteTarget.filename}” is deleted for good. Posts, pages or projects that still use it will show a broken
+              image.
             </>
           ) : null
         }
@@ -523,7 +462,7 @@ function AdminMedia() {
         pending={deleteMutation.isPending}
         onConfirm={() => void confirmDelete()}
       />
-    </div>
+    </AdminPage>
   )
 }
 
@@ -570,55 +509,30 @@ function MediaDetails({
   const altForMarkdown = (alt.trim() || item.filename.replace(/\.[^.]+$/, '')).replace(/[[\]]/g, '')
 
   return (
-    <div className="flex flex-col gap-3.5 p-3.5 sm:p-4">
-      <div className="overflow-hidden rounded-md border border-border bg-sunken">
+    <div className="flex flex-col gap-4 p-4 sm:p-5">
+      <div className="overflow-hidden rounded-xl bg-muted">
         {image ? (
-          <img
-            src={item.url}
-            alt={item.alt ?? ''}
-            className="mx-auto max-h-72 w-full object-contain"
-            draggable={false}
-          />
+          <img src={item.url} alt={item.alt ?? ''} className="mx-auto max-h-72 w-full object-contain" draggable={false} />
         ) : (
           <FileTypeTile filename={item.filename} contentType={item.contentType} className="min-h-36" />
         )}
       </div>
 
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-xs">
-        <dt className="font-semibold text-text-3">Name</dt>
-        <dd className="font-mono font-semibold break-all text-text">{item.filename}</dd>
-        <dt className="font-semibold text-text-3">Size</dt>
-        <dd className="font-mono font-semibold text-text">{formatBytes(item.size)}</dd>
-        {item.width && item.height ? (
-          <>
-            <dt className="font-semibold text-text-3">Dimensions</dt>
-            <dd className="font-mono font-semibold text-text">
-              {item.width} × {item.height}
-            </dd>
-          </>
-        ) : null}
-        <dt className="font-semibold text-text-3">Type</dt>
-        <dd className="font-mono font-semibold break-all text-text">{item.contentType}</dd>
-        <dt className="font-semibold text-text-3">Added</dt>
-        <dd className="font-mono font-semibold text-text" title={new Date(item.createdAt).toLocaleString()}>
-          {formatDate(item.createdAt)}
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-[13px] [&_dt]:text-muted-foreground">
+        <dt>Name</dt>
+        <dd className="break-all">{item.filename}</dd>
+        <dt>Size</dt>
+        <dd>
+          {formatBytes(item.size)}
+          {item.width && item.height ? `, ${item.width} × ${item.height}` : ''}
         </dd>
+        <dt>Type</dt>
+        <dd className="break-all">{item.contentType}</dd>
+        <dt>Added</dt>
+        <dd>{formatDate(item.createdAt)}</dd>
       </dl>
 
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-baseline justify-between gap-2">
-          <label htmlFor={altId} className="text-xs font-semibold text-text-2">
-            Alt text
-          </label>
-          {savingAlt ? (
-            <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-text-3">
-              <Loader2 className="size-3 animate-spin" aria-hidden="true" />
-              saving…
-            </span>
-          ) : (
-            <span className="font-mono text-[10px] font-semibold text-text-3">saves on blur</span>
-          )}
-        </div>
+      <FormField label="Alt text" htmlFor={altId} hint={savingAlt ? 'Saving…' : 'Read aloud by screen readers. Saves when you leave the field.'}>
         <Input
           id={altId}
           value={alt}
@@ -631,43 +545,24 @@ function MediaDetails({
             }
           }}
           maxLength={500}
-          placeholder="Describe the image for screen readers"
-          aria-label="Alt text"
-          className="h-9 text-xs"
+          placeholder="What the image shows"
         />
-      </div>
+      </FormField>
 
       <div className="grid grid-cols-2 gap-2">
-        <Button
-          type="button"
-          variant="default"
-          size="md"
-          className="h-10 w-full px-2 text-xs"
-          onClick={() => void copy(absoluteUrl, 'URL copied', item.filename)}
-        >
+        <Button className="w-full" onClick={() => void copy(absoluteUrl, 'URL copied', item.filename)}>
           <Copy />
           Copy URL
         </Button>
-        <Button
-          type="button"
-          variant="default"
-          size="md"
-          className="h-10 w-full px-2 text-xs"
-          onClick={() => void copy(`![${altForMarkdown}](${absoluteUrl})`, 'Markdown copied', item.filename)}
-        >
+        <Button className="w-full" onClick={() => void copy(`![${altForMarkdown}](${absoluteUrl})`, 'Markdown copied', item.filename)}>
           <FileText />
-          Copy markdown
+          Markdown
         </Button>
-        <a
-          href={item.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={buttonVariants({ variant: 'default', size: 'md', className: 'h-10 w-full px-2 text-xs' })}
-        >
+        <a href={item.url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ className: 'w-full' })}>
           <ExternalLink />
           Open
         </a>
-        <Button type="button" variant="danger" size="md" className="h-10 w-full px-2 text-xs" onClick={onDelete}>
+        <Button className="w-full text-destructive-text" onClick={onDelete}>
           <Trash2 />
           Delete
         </Button>

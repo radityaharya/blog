@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, FileImage, FileText, Search } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Button } from '#/components/ui/button'
-import { DialogContent, Dialog, DialogFooter } from '#/components/ui/dialog'
-import { Input } from '#/components/ui/input'
+import { Dialog, DialogBody, DialogContent, DialogFooter } from '#/components/ui/dialog'
 import { adminMediaQuery } from '#/lib/queries'
 import type { MediaItem } from '#/lib/types'
 import { cn } from '#/lib/utils'
+import { EmptyState, SearchField } from './kit'
+import { FileTypeTile, isImageType } from './media-grid'
 
 export interface MediaPickerDialogProps {
   open: boolean
@@ -55,32 +56,19 @@ export function MediaPickerDialog({
       <DialogContent
         size="lg"
         title={title}
-        description="Pick an uploaded file or upload a new one in the media library."
       >
-        <div className="flex flex-col gap-3 p-4 sm:p-5">
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-3" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by filename"
-              className="pl-9"
-              aria-label="Search media"
-            />
-          </div>
+        <DialogBody>
+          <SearchField value={query} onChange={setQuery} label="Search files by name" placeholder="Search by name" className="shrink-0" />
 
           {isLoading ? (
-            <p className="py-10 text-center text-sm text-text-2">Loading media…</p>
+            <p className="py-10 text-center text-sm text-muted-foreground">Loading files…</p>
           ) : filtered.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 py-8 text-center">
-              <p className="text-sm font-semibold text-text-2">
-                {media.length === 0 ? 'Nothing uploaded yet.' : 'No files match that search.'}
-              </p>
-            </div>
+            <EmptyState title={media.length === 0 ? 'No files yet' : 'No files match'} className="py-10">
+              {media.length === 0 ? 'Upload files on the Media page first.' : `Nothing found for “${query.trim()}”.`}
+            </EmptyState>
           ) : (
-            <div className="grid max-h-[46dvh] grid-cols-2 gap-3 overflow-y-auto p-1 sm:grid-cols-3 md:grid-cols-4">
+            <div className="-m-1 grid min-h-0 auto-rows-max grid-cols-2 content-start gap-3 overflow-y-auto p-1 sm:max-h-[50dvh] sm:grid-cols-3 md:grid-cols-4">
               {filtered.map((item) => {
-                const isImage = item.contentType.startsWith('image/')
                 const active = picked === item.key
                 return (
                   <button
@@ -89,44 +77,37 @@ export function MediaPickerDialog({
                     onClick={() => setPicked(item.key)}
                     onDoubleClick={() => choose(item)}
                     aria-pressed={active}
-                    className={cn( 'group relative flex cursor-pointer flex-col overflow-hidden rounded-md border border-border bg-surface text-left  transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 hover:',
-                      active && 'bg-muted ring-3 ring-focus',
+                    title={item.filename}
+                    className={cn(
+                      'relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-lg border border-border bg-card text-left transition-colors hover:border-input',
+                      active && 'border-foreground shadow-[inset_0_0_0_1px_var(--foreground)] hover:border-foreground',
                     )}
                   >
-                    <span className="relative grid aspect-[4/3] w-full place-items-center overflow-hidden border-b border-border bg-sunken">
-                      {isImage ? (
-                        <img
-                          src={item.url}
-                          alt={item.alt ?? ''}
-                          loading="lazy"
-                          className="size-full object-cover"
-                        />
-                      ) : item.contentType.includes('svg') ? (
-                        <FileImage className="size-8 text-text-2" />
+                    <span className="block aspect-[4/3] w-full overflow-hidden bg-muted">
+                      {isImageType(item.contentType) ? (
+                        <img src={item.url} alt={item.alt ?? ''} loading="lazy" className="size-full object-cover" />
                       ) : (
-                        <FileText className="size-8 text-text-2" />
+                        <FileTypeTile filename={item.filename} contentType={item.contentType} />
                       )}
-                      {active ? (
-                        <span className="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full border border-foreground bg-muted text-foreground ">
-                          <Check className="size-3.5" />
-                        </span>
-                      ) : null}
                     </span>
-                    <span className="truncate px-2 py-1.5 font-mono text-[11px] font-semibold text-text">
-                      {item.filename}
-                    </span>
+                    {active ? (
+                      <span className="absolute top-2 right-2 grid size-5 place-items-center rounded-full bg-primary text-brand-on-primary">
+                        <Check className="size-3" aria-hidden />
+                      </span>
+                    ) : null}
+                    <span className="block w-full truncate px-2.5 py-1.5 text-[13px]">{item.filename}</span>
                   </button>
                 )
               })}
             </div>
           )}
-        </div>
+        </DialogBody>
         <DialogFooter>
           <Button variant="default" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button variant="primary" disabled={!selected} onClick={() => selected && choose(selected)}>
-            Use selected
+            Use this file
           </Button>
         </DialogFooter>
       </DialogContent>
