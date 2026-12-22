@@ -28,7 +28,6 @@ import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as AdminMailRouteImport } from './routes/admin/mail'
 import { Route as AdminMcpRouteImport } from './routes/admin/mcp'
 import { Route as AdminMediaRouteImport } from './routes/admin/media'
-import { Route as AdminProjectsRouteImport } from './routes/admin/projects'
 import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
 import { Route as AdminVisitorsRouteImport } from './routes/admin/visitors'
 import { Route as MediaSplatRouteImport } from './routes/media/$'
@@ -48,6 +47,8 @@ import { Route as AdminPagesNewRouteImport } from './routes/admin/pages/new'
 import { Route as AdminPostsIndexRouteImport } from './routes/admin/posts/index'
 import { Route as AdminPostsIdRouteImport } from './routes/admin/posts/$id'
 import { Route as AdminPostsNewRouteImport } from './routes/admin/posts/new'
+import { Route as AdminProjectsIndexRouteImport } from './routes/admin/projects/index'
+import { Route as AdminProjectsIdRouteImport } from './routes/admin/projects/$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
 import { Route as ApiAuthGithubCallbackRouteImport } from './routes/api.auth.github.callback'
 import { Route as ApiAuthGithubStartRouteImport } from './routes/api.auth.github.start'
@@ -151,11 +152,6 @@ const AdminMediaRoute = AdminMediaRouteImport.update({
   path: '/media',
   getParentRoute: () => AdminRouteRoute,
 } as any)
-const AdminProjectsRoute = AdminProjectsRouteImport.update({
-  id: '/projects',
-  path: '/projects',
-  getParentRoute: () => AdminRouteRoute,
-} as any)
 const AdminSettingsRoute = AdminSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -253,6 +249,16 @@ const AdminPostsNewRoute = AdminPostsNewRouteImport.update({
   path: '/posts/new',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminProjectsIndexRoute = AdminProjectsIndexRouteImport.update({
+  id: '/projects/',
+  path: '/projects/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminProjectsIdRoute = AdminProjectsIdRouteImport.update({
+  id: '/projects/$id',
+  path: '/projects/$id',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -302,7 +308,6 @@ export interface FileRoutesByFullPath {
   '/admin/mail': typeof AdminMailRoute
   '/admin/mcp': typeof AdminMcpRoute
   '/admin/media': typeof AdminMediaRoute
-  '/admin/projects': typeof AdminProjectsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/visitors': typeof AdminVisitorsRoute
   '/media/$': typeof MediaSplatRoute
@@ -319,11 +324,13 @@ export interface FileRoutesByFullPath {
   '/admin/pages/new': typeof AdminPagesNewRoute
   '/admin/posts/$id': typeof AdminPostsIdRoute
   '/admin/posts/new': typeof AdminPostsNewRoute
+  '/admin/projects/$id': typeof AdminProjectsIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/blog/': typeof SiteBlogIndexRoute
   '/projects/': typeof SiteProjectsIndexRoute
   '/admin/pages/': typeof AdminPagesIndexRoute
   '/admin/posts/': typeof AdminPostsIndexRoute
+  '/admin/projects/': typeof AdminProjectsIndexRoute
   '/api/auth/github/callback': typeof ApiAuthGithubCallbackRoute
   '/api/auth/github/start': typeof ApiAuthGithubStartRoute
   '/api/auth/spotify/callback': typeof ApiAuthSpotifyCallbackRoute
@@ -346,7 +353,6 @@ export interface FileRoutesByTo {
   '/admin/mail': typeof AdminMailRoute
   '/admin/mcp': typeof AdminMcpRoute
   '/admin/media': typeof AdminMediaRoute
-  '/admin/projects': typeof AdminProjectsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/visitors': typeof AdminVisitorsRoute
   '/media/$': typeof MediaSplatRoute
@@ -364,11 +370,13 @@ export interface FileRoutesByTo {
   '/admin/pages/new': typeof AdminPagesNewRoute
   '/admin/posts/$id': typeof AdminPostsIdRoute
   '/admin/posts/new': typeof AdminPostsNewRoute
+  '/admin/projects/$id': typeof AdminProjectsIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/blog': typeof SiteBlogIndexRoute
   '/projects': typeof SiteProjectsIndexRoute
   '/admin/pages': typeof AdminPagesIndexRoute
   '/admin/posts': typeof AdminPostsIndexRoute
+  '/admin/projects': typeof AdminProjectsIndexRoute
   '/api/auth/github/callback': typeof ApiAuthGithubCallbackRoute
   '/api/auth/github/start': typeof ApiAuthGithubStartRoute
   '/api/auth/spotify/callback': typeof ApiAuthSpotifyCallbackRoute
@@ -394,7 +402,6 @@ export interface FileRoutesById {
   '/admin/mail': typeof AdminMailRoute
   '/admin/mcp': typeof AdminMcpRoute
   '/admin/media': typeof AdminMediaRoute
-  '/admin/projects': typeof AdminProjectsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/visitors': typeof AdminVisitorsRoute
   '/media/$': typeof MediaSplatRoute
@@ -412,11 +419,13 @@ export interface FileRoutesById {
   '/admin/pages/new': typeof AdminPagesNewRoute
   '/admin/posts/$id': typeof AdminPostsIdRoute
   '/admin/posts/new': typeof AdminPostsNewRoute
+  '/admin/projects/$id': typeof AdminProjectsIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_site/blog/': typeof SiteBlogIndexRoute
   '/_site/projects/': typeof SiteProjectsIndexRoute
   '/admin/pages/': typeof AdminPagesIndexRoute
   '/admin/posts/': typeof AdminPostsIndexRoute
+  '/admin/projects/': typeof AdminProjectsIndexRoute
   '/api/auth/github/callback': typeof ApiAuthGithubCallbackRoute
   '/api/auth/github/start': typeof ApiAuthGithubStartRoute
   '/api/auth/spotify/callback': typeof ApiAuthSpotifyCallbackRoute
@@ -443,7 +452,6 @@ export interface FileRouteTypes {
     | '/admin/mail'
     | '/admin/mcp'
     | '/admin/media'
-    | '/admin/projects'
     | '/admin/settings'
     | '/admin/visitors'
     | '/media/$'
@@ -460,11 +468,13 @@ export interface FileRouteTypes {
     | '/admin/pages/new'
     | '/admin/posts/$id'
     | '/admin/posts/new'
+    | '/admin/projects/$id'
     | '/api/auth/$'
     | '/blog/'
     | '/projects/'
     | '/admin/pages/'
     | '/admin/posts/'
+    | '/admin/projects/'
     | '/api/auth/github/callback'
     | '/api/auth/github/start'
     | '/api/auth/spotify/callback'
@@ -487,7 +497,6 @@ export interface FileRouteTypes {
     | '/admin/mail'
     | '/admin/mcp'
     | '/admin/media'
-    | '/admin/projects'
     | '/admin/settings'
     | '/admin/visitors'
     | '/media/$'
@@ -505,11 +514,13 @@ export interface FileRouteTypes {
     | '/admin/pages/new'
     | '/admin/posts/$id'
     | '/admin/posts/new'
+    | '/admin/projects/$id'
     | '/api/auth/$'
     | '/blog'
     | '/projects'
     | '/admin/pages'
     | '/admin/posts'
+    | '/admin/projects'
     | '/api/auth/github/callback'
     | '/api/auth/github/start'
     | '/api/auth/spotify/callback'
@@ -534,7 +545,6 @@ export interface FileRouteTypes {
     | '/admin/mail'
     | '/admin/mcp'
     | '/admin/media'
-    | '/admin/projects'
     | '/admin/settings'
     | '/admin/visitors'
     | '/media/$'
@@ -552,11 +562,13 @@ export interface FileRouteTypes {
     | '/admin/pages/new'
     | '/admin/posts/$id'
     | '/admin/posts/new'
+    | '/admin/projects/$id'
     | '/api/auth/$'
     | '/_site/blog/'
     | '/_site/projects/'
     | '/admin/pages/'
     | '/admin/posts/'
+    | '/admin/projects/'
     | '/api/auth/github/callback'
     | '/api/auth/github/start'
     | '/api/auth/spotify/callback'
@@ -721,13 +733,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminMediaRouteImport
       parentRoute: typeof AdminRouteRoute
     }
-    '/admin/projects': {
-      id: '/admin/projects'
-      path: '/projects'
-      fullPath: '/admin/projects'
-      preLoaderRoute: typeof AdminProjectsRouteImport
-      parentRoute: typeof AdminRouteRoute
-    }
     '/admin/settings': {
       id: '/admin/settings'
       path: '/settings'
@@ -861,6 +866,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPostsNewRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/projects/': {
+      id: '/admin/projects/'
+      path: '/projects'
+      fullPath: '/admin/projects/'
+      preLoaderRoute: typeof AdminProjectsIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/projects/$id': {
+      id: '/admin/projects/$id'
+      path: '/projects/$id'
+      fullPath: '/admin/projects/$id'
+      preLoaderRoute: typeof AdminProjectsIdRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -913,7 +932,6 @@ interface AdminRouteRouteChildren {
   AdminMailRoute: typeof AdminMailRoute
   AdminMcpRoute: typeof AdminMcpRoute
   AdminMediaRoute: typeof AdminMediaRoute
-  AdminProjectsRoute: typeof AdminProjectsRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminVisitorsRoute: typeof AdminVisitorsRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -921,8 +939,10 @@ interface AdminRouteRouteChildren {
   AdminPagesNewRoute: typeof AdminPagesNewRoute
   AdminPostsIdRoute: typeof AdminPostsIdRoute
   AdminPostsNewRoute: typeof AdminPostsNewRoute
+  AdminProjectsIdRoute: typeof AdminProjectsIdRoute
   AdminPagesIndexRoute: typeof AdminPagesIndexRoute
   AdminPostsIndexRoute: typeof AdminPostsIndexRoute
+  AdminProjectsIndexRoute: typeof AdminProjectsIndexRoute
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
@@ -932,7 +952,6 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminMailRoute: AdminMailRoute,
   AdminMcpRoute: AdminMcpRoute,
   AdminMediaRoute: AdminMediaRoute,
-  AdminProjectsRoute: AdminProjectsRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminVisitorsRoute: AdminVisitorsRoute,
   AdminIndexRoute: AdminIndexRoute,
@@ -940,8 +959,10 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminPagesNewRoute: AdminPagesNewRoute,
   AdminPostsIdRoute: AdminPostsIdRoute,
   AdminPostsNewRoute: AdminPostsNewRoute,
+  AdminProjectsIdRoute: AdminProjectsIdRoute,
   AdminPagesIndexRoute: AdminPagesIndexRoute,
   AdminPostsIndexRoute: AdminPostsIndexRoute,
+  AdminProjectsIndexRoute: AdminProjectsIndexRoute,
 }
 
 const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(

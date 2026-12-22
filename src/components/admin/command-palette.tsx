@@ -186,6 +186,14 @@ export function CommandPalette({
         keywords: 'about contact',
         run: go(() => router.history.push('/admin/pages/new')),
       },
+      {
+        id: 'new-project',
+        label: 'New project',
+        group: 'Create',
+        icon: Plus,
+        keywords: 'case study work',
+        run: go(() => router.history.push('/admin/projects/new')),
+      },
     ]
     const postItems: PaletteItem[] = posts.map((p) => ({
       id: `post-${p.id}`,

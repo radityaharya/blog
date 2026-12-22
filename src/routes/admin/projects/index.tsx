@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
   ArrowDown,
   ArrowUp,
@@ -11,21 +11,21 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Button } from '#/components/ui/button'
+import { useEffect, useRef, useState } from 'react'
+import { buttonVariants } from '#/components/ui/button'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '#/components/ui/menu'
 import { Switch } from '#/components/ui/switch'
 import { useToast } from '#/components/ui/toast'
 import { ConfirmDialog } from '#/components/admin/confirm-dialog'
 import { AdminPage, dangerItemClass, EmptyState, PageHeader, Section } from '#/components/admin/kit'
-import { ProjectFormDialog, sortProjects } from '#/components/admin/project-form'
+import { sortProjects } from '#/components/admin/project-editor'
 import { errorMessage } from '#/components/admin/utils'
 import { adminProjectsQuery, qk, reposQuery } from '#/lib/queries'
 import type { Project } from '#/lib/types'
 import { cn } from '#/lib/utils'
 import { adminDeleteProject, adminReorderProjects, adminSaveProject } from '#/server/fns/site'
 
-export const Route = createFileRoute('/admin/projects')({
+export const Route = createFileRoute('/admin/projects/')({
   loader: ({ context: { queryClient } }) => {
     void queryClient.prefetchQuery(reposQuery())
     return queryClient.ensureQueryData(adminProjectsQuery())
@@ -43,11 +43,9 @@ interface DragState {
 function AdminProjects() {
   const { data: projects } = useSuspenseQuery(adminProjectsQuery())
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const toast = useToast()
 
-  const [formOpen, setFormOpen] = useState(false)
-  const [editing, setEditing] = useState<Project | null>(null)
-  const [formKey, setFormKey] = useState(0)
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null)
   const [draggingId, setDraggingId] = useState<string | null>(null)
 
@@ -70,23 +68,6 @@ function AdminProjects() {
       document.body.style.userSelect = previous
     }
   }, [draggingId])
-
-  const defaultSortOrder = useMemo(
-    () => projects.reduce((max, project) => Math.max(max, project.sortOrder), -1) + 1,
-    [projects],
-  )
-
-  function openCreate() {
-    setEditing(null)
-    setFormKey((key) => key + 1)
-    setFormOpen(true)
-  }
-
-  function openEdit(project: Project) {
-    setEditing(project)
-    setFormKey((key) => key + 1)
-    setFormOpen(true)
-  }
 
   const patchMutation = useMutation({
     mutationFn: (vars: { project: Project; patch: Partial<Pick<Project, 'featured' | 'hidden'>> }) =>
@@ -286,10 +267,10 @@ function AdminProjects() {
         title="Projects"
         description="Your work, in the order visitors see it. Featured projects come first."
         actions={
-          <Button variant="primary" onClick={openCreate}>
+          <Link to="/admin/projects/$id" params={{ id: 'new' }} className={buttonVariants({ variant: 'primary' })}>
             <Plus />
             Add project
-          </Button>
+          </Link>
         }
       />
 
@@ -299,10 +280,10 @@ function AdminProjects() {
             icon={FolderGit2}
             title="No projects yet"
             action={
-              <Button onClick={openCreate}>
+              <Link to="/admin/projects/$id" params={{ id: 'new' }} className={buttonVariants()}>
                 <Plus />
                 Add the first one
-              </Button>
+              </Link>
             }
           >
             Link a GitHub repo to fill in stars, language and a description.
@@ -353,15 +334,15 @@ function AdminProjects() {
                     <GripVertical className="size-4" aria-hidden="true" />
                   </button>
 
-                  <button type="button" onClick={() => openEdit(project)} className="min-w-0 cursor-pointer py-1 text-left" aria-label={`Edit ${project.name}`}>
-                    <span className={cn('block truncate text-sm font-medium underline-offset-4 hover:underline', project.hidden && 'text-muted-foreground')}>{project.name}</span>
+                  <Link to="/admin/projects/$id" params={{ id: project.id }} className="group/title min-w-0 py-1 text-foreground no-underline">
+                    <span className={cn('block truncate text-sm font-medium underline-offset-4 group-hover/title:underline', project.hidden && 'text-muted-foreground')}>{project.name}</span>
                     {project.description ? (
                       <span className="mt-0.5 block truncate text-[13px] text-muted-foreground" title={project.description}>
                         {project.description}
                       </span>
                     ) : null}
                     {meta.length ? <span className="mt-0.5 block truncate text-xs text-muted-foreground">{meta.join(' · ')}</span> : null}
-                  </button>
+                  </Link>
 
                   <div className="flex items-center gap-5 text-[13px] text-muted-foreground max-lg:col-start-2 max-lg:row-start-2 max-lg:pt-1 max-lg:pb-2">
                     <label className="flex cursor-pointer items-center gap-2">
@@ -389,7 +370,7 @@ function AdminProjects() {
                       <MoreHorizontal />
                     </MenuTrigger>
                     <MenuContent>
-                      <MenuItem onClick={() => openEdit(project)}>
+                      <MenuItem onClick={() => navigate({ to: '/admin/projects/$id', params: { id: project.id } })}>
                         <Pencil />
                         Edit
                       </MenuItem>
@@ -419,14 +400,6 @@ function AdminProjects() {
           </ul>
         )}
       </Section>
-
-      <ProjectFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        project={editing}
-        defaultSortOrder={defaultSortOrder}
-        formKey={formKey}
-      />
 
       <ConfirmDialog
         open={!!deleteTarget}

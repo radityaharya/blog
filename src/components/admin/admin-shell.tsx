@@ -79,7 +79,7 @@ function useCrumbs(pathname: string): { label: string; href?: string }[] {
   const href = `/admin/${section}`
   const crumb = { label: SECTION[href] ?? section }
   if (!child) return [crumb]
-  const noun = section === 'posts' ? 'post' : 'page'
+  const noun = section.replace(/s$/, '')
   return [{ ...crumb, href }, { label: child === 'new' ? `New ${noun}` : `Edit ${noun}` }]
 }
 
@@ -215,6 +215,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
       )
     }
     const onKeyDown = (e: KeyboardEvent) => {
+      // The markdown editor uses ⌘K for links and marks the event as handled.
+      if (e.defaultPrevented) return
       const key = e.key.toLowerCase()
       if ((e.metaKey || e.ctrlKey) && !e.altKey && key === 'k') {
         e.preventDefault()
@@ -258,7 +260,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const crumbs = useCrumbs(pathname)
   const unread = useUnread()
-  const editing = /^\/admin\/(posts|pages)\/./.test(pathname)
+  const editing = /^\/admin\/(posts|pages|projects)\/./.test(pathname)
 
   return (
     <AppToastProvider>
@@ -347,6 +349,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   </MenuItem>
                   <MenuItem onClick={() => navigate({ to: '/admin/pages/new' })}>
                     <BookOpen /> Page
+                  </MenuItem>
+                  <MenuItem onClick={() => navigate({ to: '/admin/projects/$id', params: { id: 'new' } })}>
+                    <FolderGit2 /> Project
                   </MenuItem>
                 </MenuContent>
               </Menu>
