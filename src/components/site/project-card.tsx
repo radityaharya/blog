@@ -48,7 +48,8 @@ export function ProjectArt({
           loading={eager ? 'eager' : 'lazy'}
           fetchPriority={eager ? 'high' : undefined}
           decoding="async"
-          className={cn('absolute inset-0 size-full object-cover object-top', imgClassName)}
+          // 2px past the frame on every side: exported covers often carry a light hairline on their outer pixels.
+          className={cn('absolute -inset-0.5 size-[calc(100%+4px)] max-w-none object-cover object-top', imgClassName)}
         />
       ) : (
         <span aria-hidden className="type-title absolute inset-0 flex items-end p-6 text-[#F3F1EA] [overflow-wrap:anywhere]">
