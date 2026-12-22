@@ -1,14 +1,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Paperclip, Send, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Button } from '#/components/ui/button'
-import { Dialog, DialogContent } from '#/components/ui/dialog'
-import { fieldClass } from '#/components/ui/input'
+import { Dialog, DialogContent, DialogFooter, dialogFormClass } from '#/components/ui/dialog'
 import { Textarea } from '#/components/ui/textarea'
 import { useToast } from '#/components/ui/toast'
 import { MAIL_IDENTITIES, type MailMessage } from '#/lib/mail'
 import { qk } from '#/lib/queries'
 import { adminMailSend } from '#/server/fns/mail'
+import { cn } from '#/lib/utils'
+import { ConfirmDialog } from './confirm-dialog'
 import { errorMessage } from './utils'
 
 export interface ComposeSeed {
@@ -60,18 +61,37 @@ export function replySeed(m: MailMessage, all: boolean): ComposeSeed {
 }
 
 export function ComposeDialog({ seed, onClose }: { seed: ComposeSeed | null; onClose: () => void }) {
+  // Closing throws the message away, so ask first once something was written.
+  const changed = useRef(false)
+  const [asking, setAsking] = useState(false)
+  const leave = () => {
+    changed.current = false
+    setAsking(false)
+    onClose()
+  }
+  const tryClose = () => (changed.current ? setAsking(true) : leave())
   return (
-    <Dialog open={!!seed} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={!!seed} onOpenChange={(o) => !o && tryClose()}>
       {seed ? (
-        <DialogContent size="lg" title={seed.replyTo ? 'Reply' : 'New message'}>
-          <Form seed={seed} onClose={onClose} />
+        <DialogContent size="lg" title={seed.replyTo ? 'Reply' : /^fwd:/i.test(seed.subject ?? '') ? 'Forward' : 'New message'}>
+          <Form seed={seed} changed={changed} onSent={leave} onDiscard={tryClose} />
+          <ConfirmDialog
+            open={asking}
+            onOpenChange={setAsking}
+            title="Discard this message?"
+            description="It is not saved anywhere else."
+            confirmLabel="Discard"
+            cancelLabel="Keep writing"
+            danger
+            onConfirm={leave}
+          />
         </DialogContent>
       ) : null}
     </Dialog>
   )
 }
 
-function Form({ seed, onClose }: { seed: ComposeSeed; onClose: () => void }) {
+function Form({ seed, changed, onSent, onDiscard }: { seed: ComposeSeed; changed: RefObject<boolean>; onSent: () => void; onDiscard: () => void }) {
   const toast = useToast()
   const queryClient = useQueryClient()
   const [from, setFrom] = useState(seed.from && MAIL_IDENTITIES.includes(seed.from) ? seed.from : MAIL_IDENTITIES[0]!)
@@ -83,6 +103,11 @@ function Form({ seed, onClose }: { seed: ComposeSeed; onClose: () => void }) {
   const [files, setFiles] = useState<File[]>([])
   const pick = useRef<HTMLInputElement>(null)
   const total = files.reduce((n, f) => n + f.size, 0)
+  const dirty = to !== (seed.to ?? '') || cc !== (seed.cc ?? '') || subject !== (seed.subject ?? '') || text !== (seed.text ?? '') || files.length > 0
+  useEffect(() => {
+    changed.current = dirty
+  }, [changed, dirty])
+  const missing = [!to.trim() && 'a recipient', !subject.trim() && 'a subject', !text.trim() && 'a message'].filter(Boolean)
 
   const send = useMutation({
     mutationFn: async () => {
@@ -94,15 +119,15 @@ function Form({ seed, onClose }: { seed: ComposeSeed; onClose: () => void }) {
     },
     onSuccess: async () => {
       toast.success('Sent', 'The message is on its way.')
-      onClose()
+      onSent()
       await queryClient.invalidateQueries({ queryKey: [...qk.admin, 'mail'] })
     },
     onError: (err) => toast.error('Could not send', errorMessage(err)),
   })
 
-  const row = 'flex items-center gap-2 border-b border-border px-4'
-  const label = 'w-12 shrink-0 text-xs text-text-3'
-  const bare = 'h-10 min-w-0 flex-1 bg-transparent text-sm outline-0 placeholder:text-text-3'
+  const row = 'flex items-center gap-3 border-b border-border px-5 focus-within:bg-panel'
+  const label = 'w-13 shrink-0 text-[13px] text-muted-foreground'
+  const bare = 'h-11 min-w-0 flex-1 bg-transparent text-sm outline-0 placeholder:text-muted-foreground touch:text-base'
 
   return (
     <form
@@ -110,9 +135,9 @@ function Form({ seed, onClose }: { seed: ComposeSeed; onClose: () => void }) {
         e.preventDefault()
         send.mutate()
       }}
-      className="flex min-h-0 flex-col"
+      className={dialogFormClass}
     >
-      <div className="border-t border-border">
+      <div className="shrink-0">
         <label className={row}>
           <span className={label}>From</span>
           <select value={from} onChange={(e) => setFrom(e.target.value)} className={`${bare} cursor-pointer`}>
@@ -129,12 +154,12 @@ function Form({ seed, onClose }: { seed: ComposeSeed; onClose: () => void }) {
             autoFocus={!seed.to}
             value={to}
             onChange={(e) => setTo(e.target.value)}
-            placeholder="name@example.com, another@example.com"
+            placeholder="name@example.com"
             className={bare}
             aria-label="To"
           />
           {!showCc ? (
-            <button type="button" onClick={() => setShowCc(true)} className="cursor-pointer text-xs text-text-3 hover:text-foreground">
+            <button type="button" onClick={() => setShowCc(true)} aria-label="Add Cc" className="-mr-2 grid h-11 min-w-11 cursor-pointer place-items-center text-[13px] text-muted-foreground hover:text-foreground">
               Cc
             </button>
           ) : null}
@@ -151,7 +176,7 @@ function Form({ seed, onClose }: { seed: ComposeSeed; onClose: () => void }) {
         </label>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-2">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-3">
         <Textarea
           autoFocus={!!seed.to}
           value={text}
@@ -159,7 +184,7 @@ function Form({ seed, onClose }: { seed: ComposeSeed; onClose: () => void }) {
           rows={12}
           aria-label="Message"
           placeholder="Write your message"
-          className="min-h-56 border-0 px-0 shadow-none focus:shadow-none"
+          className="min-h-56 flex-1 resize-none border-0 px-0 shadow-none focus:shadow-none"
           onFocus={(e) => {
             if (seed.replyTo && text === seed.text) e.currentTarget.setSelectionRange(0, 0)
           }}
@@ -167,16 +192,16 @@ function Form({ seed, onClose }: { seed: ComposeSeed; onClose: () => void }) {
         {files.length ? (
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {files.map((f, i) => (
-              <li key={`${f.name}-${i}`} className="flex items-center gap-1.5 rounded-full border border-border bg-panel py-1 pr-1 pl-3 text-xs">
+              <li key={`${f.name}-${i}`} className="flex items-center gap-1.5 rounded-full border border-border bg-panel py-0.5 pr-0.5 pl-3 text-[13px]">
                 <span className="max-w-40 truncate">{f.name}</span>
-                <span className="text-text-3">{Math.max(1, Math.round(f.size / 1024))} KB</span>
+                <span className="font-mono text-xs text-muted-foreground">{Math.max(1, Math.round(f.size / 1024))} KB</span>
                 <button
                   type="button"
                   aria-label={`Remove ${f.name}`}
                   onClick={() => setFiles((cur) => cur.filter((_, j) => j !== i))}
-                  className="grid size-5 cursor-pointer place-items-center rounded-full hover:bg-muted"
+                  className="grid size-7 touch:size-11 cursor-pointer place-items-center rounded-full hover:bg-muted"
                 >
-                  <X className="size-3" />
+                  <X className="size-3.5" />
                 </button>
               </li>
             ))}
@@ -184,7 +209,7 @@ function Form({ seed, onClose }: { seed: ComposeSeed; onClose: () => void }) {
         ) : null}
       </div>
 
-      <div className="flex items-center gap-2 border-t border-border p-3">
+      <DialogFooter className="flex-nowrap max-sm:px-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <input
           ref={pick}
           type="file"
@@ -198,17 +223,16 @@ function Form({ seed, onClose }: { seed: ComposeSeed; onClose: () => void }) {
         <Button type="button" variant="ghost" size="sm" onClick={() => pick.current?.click()}>
           <Paperclip /> Attach
         </Button>
-        {total > MAX_TOTAL ? <span className="text-xs text-destructive-text">Over 18 MB</span> : null}
-        <span className="flex-1" />
-        <Button type="button" variant="default" onClick={onClose} disabled={send.isPending}>
+        <span className={cn('min-w-0 flex-1 truncate text-xs', total > MAX_TOTAL ? 'text-destructive-text' : 'text-muted-foreground')}>
+          {total > MAX_TOTAL ? 'Over 18 MB' : files.length ? `${files.length} attached` : ''}
+        </span>
+        <Button type="button" variant="ghost" onClick={onDiscard} disabled={send.isPending}>
           Discard
         </Button>
-        <Button type="submit" variant="ink" disabled={send.isPending || !to.trim() || !subject.trim() || !text.trim()}>
+        <Button type="submit" variant="primary" disabled={send.isPending || missing.length > 0 || total > MAX_TOTAL} title={missing.length ? `Add ${missing.join(', ')} first` : undefined}>
           {send.isPending ? <Loader2 className="animate-spin" /> : <Send />} Send
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   )
 }
-
-export { fieldClass }

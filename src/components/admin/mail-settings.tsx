@@ -1,16 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Settings2 } from 'lucide-react'
+import { Loader2, Settings2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '#/components/ui/button'
-import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogFooter, dialogFormClass } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { useToast } from '#/components/ui/toast'
 import { MAIL_IDENTITIES } from '#/lib/mail'
 import { adminMailSettingsQuery, qk } from '#/lib/queries'
 import { adminSaveMailSettings } from '#/server/fns/mail'
+import { FormField, labelClass } from './kit'
 import { errorMessage } from './utils'
 
-/** Sidebar button that opens the mailbox settings: where a copy of every new message is forwarded. */
+/** The button that opens the mailbox settings: where a copy of every new message is forwarded. */
 export function MailSettingsCard() {
   const [open, setOpen] = useState(false)
   const { data } = useQuery(adminMailSettingsQuery())
@@ -31,47 +32,53 @@ export function MailSettingsCard() {
 
   return (
     <>
-      <Button size="icon" aria-label="Mailbox settings" title="Mailbox settings" className="size-9" onClick={() => setOpen(true)}>
+      <Button size="icon" aria-label="Mailbox settings" title="Mailbox settings" className="size-9 touch:size-11" onClick={() => setOpen(true)}>
         <Settings2 />
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent size="md" title="Mailbox settings" description="Mail to these addresses is stored here. You can also have a copy sent to your usual inbox.">
           <form
-            className="flex flex-col gap-4 p-5 pt-2"
+            className={dialogFormClass}
             onSubmit={(e) => {
               e.preventDefault()
               save.mutate()
             }}
           >
+            <DialogBody>
             <div>
-              <p className="text-xs font-semibold text-text-2">Your addresses</p>
+              <p className={labelClass}>Your addresses</p>
               <ul className="mt-1.5 flex flex-wrap gap-1.5">
                 {MAIL_IDENTITIES.map((a) => (
-                  <li key={a} className="rounded-full border border-border bg-panel px-2.5 py-1 font-mono text-xs">
+                  <li key={a} className="rounded-full border border-border bg-panel px-2.5 py-1 font-mono text-xs [overflow-wrap:anywhere]">
                     {a}
                   </li>
                 ))}
               </ul>
             </div>
-            <label className="flex flex-col gap-1.5 text-xs font-semibold text-text-2">
-              Also forward new mail to
+            <FormField
+              label="Also forward new mail to"
+              htmlFor="mail-forward"
+              optional
+              hint="Verify the address first in Cloudflare, under Email Routing, Destination addresses."
+            >
               <Input
+                id="mail-forward"
                 type="email"
                 value={forwardTo}
                 onChange={(e) => setForwardTo(e.target.value)}
-                placeholder="you@gmail.com (leave empty to keep mail only here)"
-                className="font-normal"
+                placeholder="you@example.com"
               />
-              <span className="font-normal text-text-3">The address has to be verified under Cloudflare → Email Routing → Destination addresses.</span>
-            </label>
-            <div className="flex justify-end gap-2">
+            </FormField>
+            </DialogBody>
+            <DialogFooter>
               <Button type="button" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" variant="ink" disabled={save.isPending}>
-                <Check /> Save
+              <Button type="submit" variant="primary" disabled={save.isPending || !data || forwardTo.trim() === data.forwardTo}>
+                {save.isPending ? <Loader2 className="animate-spin" /> : null}
+                Save
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
