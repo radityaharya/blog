@@ -1,5 +1,7 @@
+import { useQuery } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import { Suspense, lazy, useEffect, useState } from 'react'
+import { askEnabledQuery } from '#/lib/queries'
 import { cn } from '#/lib/utils'
 
 const OPEN_EVENT = 'rh:open-command-palette'
@@ -13,6 +15,7 @@ export function openCommandPalette({ ask = false } = {}) {
 
 /** Compact header button that opens the palette; hidden on narrow screens. */
 export function CommandPaletteTrigger({ className }: { className?: string }) {
+  const { data: canAsk } = useQuery(askEnabledQuery())
   return (
     <button
       type="button"
@@ -28,7 +31,7 @@ export function CommandPaletteTrigger({ className }: { className?: string }) {
       )}
     >
       <Search className="size-3.5" aria-hidden />
-      <span className="hidden lg:inline">Search</span>
+      <span className="hidden lg:inline">{canAsk ? 'Search or ask' : 'Search'}</span>
       <kbd className="inline-flex h-5 items-center rounded-xs bg-muted px-1.5 font-mono text-[11px] leading-none font-medium text-muted-foreground">
         ⌘K
       </kbd>

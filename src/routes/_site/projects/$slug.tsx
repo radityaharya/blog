@@ -2,7 +2,6 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowUpRight, Star } from 'lucide-react'
 import { projectQuery } from '#/lib/queries'
-import { AskLine } from '#/components/site/ask'
 import { Arrow, ContactBand, Container, SplitSection, monoMeta, sectionGap } from '#/components/site/layout'
 import { PagePending } from '#/components/site/pending'
 import { ProjectArt, projectYear } from '#/components/site/project-card'
@@ -96,8 +95,6 @@ function ProjectPage() {
           ))}
         </div>
       ) : null}
-
-      <AskLine className="mt-20 md:mt-28">{`Ask about ${p.name}`}</AskLine>
 
       {p.next ? (
         <section className={cn(sectionGap, 'reveal')} aria-label="Next project">

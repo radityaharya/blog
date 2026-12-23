@@ -416,7 +416,7 @@ export default function CommandPalette({
         id: 'ask',
         group: 'Ask',
         label: trimmed ? `Ask “${trimmed}”` : 'Ask a question',
-        hint: trimmed ? undefined : 'about this page, or anything',
+        hint: trimmed ? undefined : 'about this page',
         icon: MessageCircle,
         run: () => {
           setAsking(true)
@@ -567,7 +567,7 @@ export default function CommandPalette({
             onKeyDown={handleKeyDown}
             maxLength={asking ? 500 : undefined}
             enterKeyHint={asking ? 'send' : 'go'}
-            placeholder={asking ? (ask.messages.length ? 'Ask a follow-up…' : 'Ask about this page, or anything…') : blogEnabled ? 'Search pages, posts, projects…' : 'Search pages and projects…'}
+            placeholder={asking ? (ask.messages.length ? 'Ask a follow-up…' : 'Ask about this page, or anything…') : canAsk ? 'Search, or ask a question…' : blogEnabled ? 'Search pages, posts, projects…' : 'Search pages and projects…'}
             aria-label={asking ? 'Your question' : 'Search the site'}
             {...(asking ? {} : ({ role: 'combobox', 'aria-expanded': true, 'aria-controls': 'cmdk-results', 'aria-autocomplete': 'list' } as const))}
             aria-activedescendant={!asking && flat.length ? `cmdk-item-${activeSafe}` : undefined}

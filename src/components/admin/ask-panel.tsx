@@ -22,7 +22,7 @@ export function AskPanel() {
     <Section
       id="ask"
       title="Ask"
-      description="Lets visitors ask about you and your work, from ⌘K and a line on the main pages. It reads your public pages, projects and posts."
+      description="Lets visitors ask about you and your work, from the search box (⌘K) and the phone menu. It reads your public pages, projects and posts."
       action={data ? <Status tone={data.enabled ? 'on' : 'off'}>{data.enabled ? 'On' : 'Off'}</Status> : null}
     >
       {data ? (

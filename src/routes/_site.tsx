@@ -3,7 +3,7 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { askEnabledQuery, navPagesQuery, nowPlayingQuery, settingsQuery } from '#/lib/queries'
 import { ThemeToggle } from '#/components/theme-toggle'
-import { CommandPaletteHost, CommandPaletteTrigger } from '#/components/site/command-palette-trigger'
+import { CommandPaletteHost, CommandPaletteTrigger, openCommandPalette } from '#/components/site/command-palette-trigger'
 import { Arrow, Container, Monogram } from '#/components/site/layout'
 import { Equalizer } from '#/components/site/now-playing'
 import { NavProgress } from '#/components/site/nav-progress'
@@ -36,6 +36,7 @@ function MenuIcon({ open }: { open: boolean }) {
 function SiteLayout() {
   const { data: pages } = useSuspenseQuery(navPagesQuery())
   const { data: s } = useSuspenseQuery(settingsQuery())
+  const { data: canAsk } = useQuery(askEnabledQuery())
   const [open, setOpen] = useState(false)
   useEffect(() => {
     if (!open) return
@@ -128,6 +129,21 @@ function SiteLayout() {
                   </Link>
                 </li>
               ))}
+              {canAsk ? (
+                <li className="border-b border-border">
+                  <button
+                    type="button"
+                    className="type-section flex min-h-[4.5rem] w-full cursor-pointer items-center justify-between gap-4 text-left text-foreground active:text-muted-foreground"
+                    onClick={() => {
+                      setOpen(false)
+                      openCommandPalette({ ask: true })
+                    }}
+                  >
+                    <span className="min-w-0 truncate py-2">Ask</span>
+                    <Arrow className="size-5 text-muted-foreground" />
+                  </button>
+                </li>
+              ) : null}
             </ul>
             <div className="rise mt-auto pt-10 [--d:180ms]">
               <Link to="/contact" className={buttonVariants({ variant: 'ink', size: 'xl', className: 'w-full' })} onClick={() => setOpen(false)}>

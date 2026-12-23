@@ -1,35 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { askEnabledQuery, projectsQuery, turnstileQuery } from '#/lib/queries'
+import { projectsQuery, turnstileQuery } from '#/lib/queries'
 import type { AskMessage } from '#/lib/types'
-import { cn } from '#/lib/utils'
-import { openCommandPalette } from './command-palette-trigger'
 import { SmartLink } from './smart-link'
 import { useTurnstile } from './turnstile'
-
-/** One quiet line on a page. Opens the ⌘K panel ready for a question. Renders nothing while Ask is off. */
-export function AskLine({ children, className }: { children: string; className?: string }) {
-  const { data: on } = useQuery(askEnabledQuery())
-  if (!on) return null
-  return (
-    <button
-      type="button"
-      onClick={() => openCommandPalette({ ask: true })}
-      className={cn(
-        'group flex min-h-14 w-full cursor-pointer items-center gap-4 border-y border-border text-left text-[15px] text-muted-foreground transition-colors duration-(--duration-fast) hover:text-foreground',
-        className,
-      )}
-    >
-      <span className="flex min-w-0 flex-1 items-center">
-        <span className="truncate">{children}</span>
-        <span aria-hidden className="ml-1 h-[1.1em] w-[2px] shrink-0 bg-brand-text motion-safe:animate-blink" />
-      </span>
-      <span aria-hidden className="font-mono text-xs">
-        ask
-      </span>
-    </button>
-  )
-}
 
 /** The conversation. It lives as long as the page is open and is never stored. */
 export function useAsk() {
