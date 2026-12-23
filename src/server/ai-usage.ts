@@ -4,7 +4,7 @@ import type { AiUsage, AiUsageState, TokenCounts, UsagePeriod } from '#/lib/type
 import { CACHE_KEYS, cached } from './cache'
 import { env } from './env'
 import { decrypt, encrypt } from './secret-box'
-import { listPrice } from './token-prices'
+import { listPrice, loadPrices, type PriceList } from './token-prices'
 
 const KEY = 'ai-usage'
 const MARKS_KEY = 'ai-usage-marks'
@@ -47,7 +47,7 @@ interface Marks {
 }
 
 /** Providers disagree on whether input_tokens includes cache reads, so new input is what the total leaves over. */
-function counts(r: InsightRow): TokenCounts {
+function counts(r: InsightRow, prices: PriceList): TokenCounts {
   const input = Math.max(0, r.tokens - r.output_tokens - r.cache_read_tokens)
   const cached = r.cache_read_tokens
   const output = r.output_tokens
@@ -57,7 +57,7 @@ function counts(r: InsightRow): TokenCounts {
     cached,
     output,
     reasoning: r.reasoning_tokens,
-    usd: listPrice(r.key, { input, output, cached, cacheWrite: r.cache_creation_tokens }),
+    usd: listPrice(prices, r.key, { input, output, cached, cacheWrite: r.cache_creation_tokens }),
   }
 }
 
@@ -147,11 +147,11 @@ function addTo(sum: TokenCounts, add: TokenCounts) {
   for (const k of Object.keys(add) as (keyof TokenCounts)[]) sum[k] += add[k]
 }
 
-function period(rows: InsightRow[], days: Day[]): UsagePeriod {
+function period(rows: InsightRow[], days: Day[], prices: PriceList): UsagePeriod {
   const totals: TokenCounts = { total: 0, input: 0, cached: 0, output: 0, reasoning: 0, usd: 0 }
   const models = new Map<string, TokenCounts>()
   for (const row of rows) {
-    const c = counts(row)
+    const c = counts(row, prices)
     addTo(totals, c)
     if (row.key === 'unknown') continue
     const name = modelName(row.key)
@@ -173,7 +173,7 @@ function period(rows: InsightRow[], days: Day[]): UsagePeriod {
 }
 
 /** What was added since `mark`, or null when it disagrees with the proxy's own daily totals: a mark taken late, or history imported since. */
-function periodSince(mark: Marks['day'], { rows, days }: Insights) {
+function periodSince(mark: Marks['day'], { rows, days }: Insights, prices: PriceList) {
   const before = new Map(mark.rows.map((r) => [r.key, r]))
   const added = rows.map((r) => {
     const b = before.get(r.key)
@@ -189,12 +189,13 @@ function periodSince(mark: Marks['day'], { rows, days }: Insights) {
   })
   const inPeriod = days.filter((d) => d.day >= mark.start)
   const expected = inPeriod.reduce((n, d) => n + d.tokens, 0)
-  const result = period(added, inPeriod)
+  const result = period(added, inPeriod, prices)
   return Math.abs(result.totals.total - expected) > Math.max(expected * 0.1, 5_000_000) ? null : result
 }
 
 async function loadUsage(url: string, key: string): Promise<AiUsage> {
   const data = await fetchInsights(url, key)
+  const prices = await loadPrices([...data.rows].sort((a, b) => b.tokens - a.tokens).map((r) => r.key))
   const day = localDay(data.timeZone)
   const month = `${day.slice(0, 7)}-01`
   const saved = await readRow<Marks>(MARKS_KEY)
@@ -211,9 +212,9 @@ async function loadUsage(url: string, key: string): Promise<AiUsage> {
     timeZone: data.timeZone,
     perDay: recentPace(data.days, day),
     since: data.since,
-    all: period(data.rows, data.days),
-    month: periodSince(marks.month, data),
-    today: periodSince(marks.day, data),
+    all: period(data.rows, data.days, prices),
+    month: periodSince(marks.month, data, prices),
+    today: periodSince(marks.day, data, prices),
   }
 }
 

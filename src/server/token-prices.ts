@@ -1,9 +1,12 @@
-// Server-only. What tokens would cost at public API list prices. cliproxy has its own estimate, but its price table is years behind.
-// USD per million tokens: new input, output, cache read, cache write. Checked 23 Dec 2026 against models.dev and the DeepSeek and Cursor
-// pricing pages. Base rates: long-context and peak-hour surcharges are left out, since the totals don't say which requests had them.
+// Server-only. What tokens would cost at public API list prices. cliproxy has its own estimate, but its price table is out of date.
+// Prices come from models.dev, one small file per model: its full list is 7 MB, too much to parse on a free Worker.
+// Base rates only: the totals don't say which requests were long, off-peak or in fast mode.
+import { env } from './env'
+
+/** USD per million tokens. */
 type Price = [input: number, output: number, cacheRead: number, cacheWrite?: number]
 
-/** By the start of the model id, longest match first. The short ones catch new versions of a family until they get their own line. */
+/** For when models.dev has no file or cannot be reached. By the start of the model id, longest match first. Checked 23 Dec 2026. */
 const PRICES: Record<string, Price> = {
   'claude-fable': [8, 40, 0.2, 10],
   'claude-opus': [4, 20, 0.2, 5],
@@ -36,12 +39,87 @@ const PRICES: Record<string, Price> = {
 }
 const PREFIXES = Object.keys(PRICES).sort((a, b) => b.length - a.length)
 
+const SOURCE = 'https://raw.githubusercontent.com/anomalyco/models.dev/dev/providers'
+const CACHE_KEY = 'v4:token-prices:1'
+const FRESH = 24 * 60 * 60 * 1000
+/** Files fetched at a time. The rest wait for the next refresh, 20 minutes later. */
+const BATCH = 10
+
+const VENDORS: [prefix: string, vendor: string][] = [
+  ['claude-', 'anthropic'],
+  ['gpt-', 'openai'],
+  ['gemini-', 'google'],
+  ['deepseek-', 'deepseek'],
+  ['glm-', 'zai'],
+  ['muse-', 'meta'],
+  ['minimax-', 'minimax'],
+]
+
+const bare = (model: string) => model.toLowerCase().replace(/^.*\//, '')
+
+/** claude-opus-5-5-medium -> anthropic/claude-opus-5-5. Null for a maker models.dev has no price list from. */
+export function priceFile(model: string) {
+  const id = bare(model)
+  const vendor = VENDORS.find(([prefix]) => id.startsWith(prefix))?.[1]
+  if (!vendor) return null
+  // DeepSeek sells whichever Flash is newest under one name.
+  if (/^deepseek-v4(\.1)?-flash/.test(id)) return 'deepseek/deepseek-flash'
+  const name = id.replace(/-20\d{6}$/, '').replace(/(-(minimal|low|medium|high|xhigh|max|fast|ultrafast|free|tiered|contributor))+$/, '')
+  if (!/^[a-z0-9.-]+$/.test(name)) return null
+  return `${vendor}/${vendor === 'minimax' ? name.replace(/^minimax-m/, 'MiniMax-M') : name}`
+}
+
+/** Reads the base text rates out of a models.dev file. Null when they are not where they are expected. */
+export function parsePrice(toml: string): Price | null {
+  const section = (name: string) => toml.split(`\n[${name}]\n`)[1]?.split(/\n\[/)[0] ?? ''
+  const num = (text: string, pattern: RegExp) => {
+    const found = pattern.exec(text)?.[1]
+    return found === undefined ? undefined : Number(found.replaceAll('_', ''))
+  }
+  const text = section('cost.text.input')
+  const input = num(text, /^price\s*=\s*([\d._]+)/m)
+  const output = num(section('cost.text.output'), /^price\s*=\s*([\d._]+)/m)
+  if (!input || !output) return null
+  const read = num(text, /\bread\s*=\s*([\d._]+)/) ?? input
+  // The shortest-lived cache is listed first.
+  const write = num(text, /\bwrite\s*=\s*(?:\{\s*"?\w+"?\s*=\s*)?([\d._]+)/)
+  return write ? [input, output, read, write] : [input, output, read]
+}
+
+export type PriceList = Record<string, { at: number; price: Price | null }>
+
+/** Prices for these models, most used first. Refreshed daily; an old price stays when models.dev cannot be reached. */
+export async function loadPrices(models: string[]): Promise<PriceList> {
+  const saved = (await env.BLOG_KV.get<PriceList>(CACHE_KEY, 'json')) ?? {}
+  const files = [...new Set(models.map(priceFile).filter((f) => f !== null))]
+  const due = files.filter((f) => Date.now() - (saved[f]?.at ?? 0) > FRESH).slice(0, BATCH)
+  if (!due.length) return saved
+  const next = { ...saved }
+  await Promise.all(
+    due.map(async (file) => {
+      try {
+        const res = await fetch(`${SOURCE}/${file.replace('/', '/models/')}.toml`, { signal: AbortSignal.timeout(5000) })
+        if (!res.ok && res.status !== 404) return
+        if (!res.ok) console.warn(`token prices: models.dev has no ${file}`)
+        const price = res.ok ? parsePrice(await res.text()) : null
+        if (res.ok && !price) console.warn(`token prices: could not read ${file}`)
+        next[file] = { at: Date.now(), price: price ?? saved[file]?.price ?? null }
+      } catch (err) {
+        console.warn(`token prices: ${file} failed:`, err instanceof Error ? err.message : err)
+      }
+    }),
+  )
+  await env.BLOG_KV.put(CACHE_KEY, JSON.stringify(next))
+  return next
+}
+
 /** `input` includes cache writes. A model without a known price counts as nothing rather than a guess. */
-export function listPrice(model: string, t: { input: number; output: number; cached: number; cacheWrite: number }) {
-  const id = model.toLowerCase().replace(/^.*\//, '')
-  const prefix = PREFIXES.find((p) => id.startsWith(p))
-  if (!prefix) return 0
-  const [input, output, read, write = input] = PRICES[prefix]!
+export function listPrice(prices: PriceList, model: string, t: { input: number; output: number; cached: number; cacheWrite: number }) {
+  const file = priceFile(model)
+  const prefix = PREFIXES.find((p) => bare(model).startsWith(p))
+  const price = (file && prices[file]?.price) || (prefix && PRICES[prefix])
+  if (!price) return 0
+  const [input, output, read, write = input] = price
   const written = Math.min(t.cacheWrite, t.input)
   return ((t.input - written) * input + written * write + t.output * output + t.cached * read) / 1e6
 }

@@ -71,7 +71,7 @@ export function AiUsageBlock() {
                 <SoftText>{current.caption}</SoftText>
               </span>
             </p>
-            <p title="What these tokens would cost at public API prices. Not what I paid.">
+            <p title="What these tokens would cost at public API prices, from models.dev. Not what I paid.">
               <span className="type-section block tabular-nums">
                 {/* The same line box as the rolling number, so the two sit on one line. */}
                 <span className="inline-flex leading-[round(1.2em,1px)]">
