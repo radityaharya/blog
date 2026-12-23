@@ -4,7 +4,7 @@ import { aiUsageQuery } from '#/lib/queries'
 import type { TokenCounts } from '#/lib/types'
 import { cn, formatDate } from '#/lib/utils'
 import { SubHead } from './layout'
-import { RollingNumber, RollingText } from './rolling-number'
+import { RollingNumber, SoftText } from './rolling-number'
 
 const compactFmt = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
 const compact = (n: number) => compactFmt.format(n)
@@ -29,10 +29,12 @@ function Fact({ label, value, note }: { label: string; value: string; note?: str
     <div className="min-w-0">
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="mt-1">
-        <span className="type-sub block">
-          <RollingText text={value} />
+        <span className="type-sub block tabular-nums">
+          <SoftText>{value}</SoftText>
         </span>
-        {note ? <span className="type-meta mt-1 block">{note}</span> : null}
+        {note ? <span className="type-meta mt-1 block">
+            <SoftText>{note}</SoftText>
+          </span> : null}
       </dd>
     </div>
   )
@@ -47,7 +49,12 @@ export function AiUsageBlock() {
   const current = options.find((p) => p.key === picked) ?? PERIODS[2]
   const { totals, busiest, activeDays, models } = data[current.key] ?? data.all
   const max = models[0]?.total ?? 1
-  const manyDays = current.key !== 'today'
+  // A single day has no average or record of its own, so today is held up against all time.
+  const isToday = current.key === 'today'
+  const average = isToday ? data.all.totals.total / (data.all.activeDays || 1) : totals.total / (activeDays || 1)
+  const record = isToday ? data.all.busiest : busiest
+  // Always as many rows as all time, so the card keeps its height when the period changes.
+  const rows = data.all.models.map((_, i) => models[i] ?? null)
 
   return (
     <div>
@@ -58,7 +65,9 @@ export function AiUsageBlock() {
             <span className="type-section block" title="Counts up at the average pace of the last 7 days">
               <RollingNumber value={totals.total} since={data.at} perDay={data.perDay} />
             </span>
-            <span className="mt-2 block text-[15px] text-muted-foreground">{current.caption}</span>
+            <span className="mt-2 block text-[15px] text-muted-foreground">
+              <SoftText>{current.caption}</SoftText>
+            </span>
           </p>
           {options.length > 1 ? (
             <div role="group" aria-label="Period" className="flex gap-0.5 rounded-lg bg-muted p-[3px] max-sm:w-full">
@@ -79,33 +88,41 @@ export function AiUsageBlock() {
             </div>
           ) : null}
         </div>
-        <dl className={cn('mt-7 grid grid-cols-2 gap-6 border-t border-border pt-6', manyDays ? 'sm:grid-cols-3 lg:grid-cols-6' : 'sm:grid-cols-4')}>
+        <dl className="mt-7 grid grid-cols-2 gap-6 border-t border-border pt-6 sm:grid-cols-3 lg:grid-cols-6">
           <Fact label="New input" value={compact(totals.input)} />
           <Fact label="Cached" value={compact(totals.cached)} note={`${pct(totals.cached, totals.input + totals.cached)} of input`} />
           <Fact label="Output" value={compact(totals.output)} />
           <Fact label="Reasoning" value={compact(totals.reasoning)} note={`${pct(totals.reasoning, totals.output)} of output`} />
-          {manyDays && activeDays ? <Fact label="Daily average" value={compact(totals.total / activeDays)} note={`${activeDays} active day${activeDays === 1 ? '' : 's'}`} /> : null}
-          {manyDays && busiest ? <Fact label="Busiest day" value={compact(busiest.tokens)} note={formatDate(Date.parse(busiest.day))} /> : null}
+          <Fact
+            label="Daily average"
+            value={compact(average)}
+            note={isToday ? `today at ${pct(totals.total, average)}` : `${activeDays} active day${activeDays === 1 ? '' : 's'}`}
+          />
+          {record ? <Fact label="Busiest day" value={compact(record.tokens)} note={formatDate(Date.parse(record.day))} /> : null}
         </dl>
         <h4 className="type-sub mt-7 border-t border-border pt-6">Top models</h4>
-        {models.length ? null : <p className="mt-4 text-[15px] text-muted-foreground">Nothing yet. Give it a minute.</p>}
-        <ol className="mt-6 space-y-7 empty:hidden">
-          {models.map((m, i) => (
+        <ol className="mt-6 space-y-7">
+          {rows.map((m, i) => (
             // By rank, so the bars slide to their new length when the period changes.
-            <li key={i}>
+            <li key={i} aria-hidden={m ? undefined : true} className={cn('transition-opacity duration-300', !m && 'opacity-35')}>
               <div className="mb-2 flex items-baseline justify-between gap-3 text-[15px]">
-                <span className="min-w-0 truncate font-medium">{m.name}</span>
+                <span className={cn('min-w-0 truncate font-medium', !m && 'text-muted-foreground')}>
+                  <SoftText>{m?.name ?? (i === 0 ? 'Nothing yet' : '–')}</SoftText>
+                </span>
                 <span className="shrink-0 font-mono text-[13px] tabular-nums">
-                  <RollingText text={compact(m.total)} />{' '}
-                  <span className="text-muted-foreground">
-                    · <RollingText text={pct(m.total, totals.total)} />
-                  </span>
+                  <SoftText>{m ? compact(m.total) : '–'}</SoftText>
+                  {m ? (
+                    <span className="text-muted-foreground">
+                      {' · '}
+                      <SoftText>{pct(m.total, totals.total)}</SoftText>
+                    </span>
+                  ) : null}
                 </span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
                 <div
-                  className="h-full min-w-2 transition-[width] duration-(--duration-enter) ease-(--ease-out)"
-                  style={{ width: `${(m.total / max) * 100}%` }}
+                  className={cn('h-full transition-[width] duration-500 ease-(--ease-out)', m && 'min-w-2')}
+                  style={{ width: `${m ? (m.total / max) * 100 : 0}%` }}
                 >
                   <div className={cn('reveal-grow h-full rounded-full', i === 0 ? 'bg-brand-text' : 'bg-foreground')} />
                 </div>
@@ -114,8 +131,8 @@ export function AiUsageBlock() {
                 {KINDS.map(({ key, label }) => (
                   <div key={key} className="flex items-baseline justify-between gap-2 sm:justify-start">
                     <dt className="text-muted-foreground">{label}</dt>
-                    <dd className="font-mono">
-                      <RollingText text={compact(m[key])} />
+                    <dd className="font-mono tabular-nums">
+                      <SoftText>{m ? compact(m[key]) : '–'}</SoftText>
                     </dd>
                   </div>
                 ))}
