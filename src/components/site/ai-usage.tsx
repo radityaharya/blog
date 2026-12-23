@@ -4,7 +4,7 @@ import { aiUsageQuery } from '#/lib/queries'
 import type { TokenCounts } from '#/lib/types'
 import { cn, formatDate } from '#/lib/utils'
 import { SubHead } from './layout'
-import { RollingNumber } from './rolling-number'
+import { RollingNumber, RollingText } from './rolling-number'
 
 const compactFmt = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
 const compact = (n: number) => compactFmt.format(n)
@@ -29,7 +29,9 @@ function Fact({ label, value, note }: { label: string; value: string; note?: str
     <div className="min-w-0">
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="mt-1">
-        <span className="type-sub block tabular-nums">{value}</span>
+        <span className="type-sub block">
+          <RollingText text={value} />
+        </span>
         {note ? <span className="type-meta mt-1 block">{note}</span> : null}
       </dd>
     </div>
@@ -94,7 +96,10 @@ export function AiUsageBlock() {
               <div className="mb-2 flex items-baseline justify-between gap-3 text-[15px]">
                 <span className="min-w-0 truncate font-medium">{m.name}</span>
                 <span className="shrink-0 font-mono text-[13px] tabular-nums">
-                  {compact(m.total)} <span className="text-muted-foreground">· {pct(m.total, totals.total)}</span>
+                  <RollingText text={compact(m.total)} />{' '}
+                  <span className="text-muted-foreground">
+                    · <RollingText text={pct(m.total, totals.total)} />
+                  </span>
                 </span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
@@ -109,7 +114,9 @@ export function AiUsageBlock() {
                 {KINDS.map(({ key, label }) => (
                   <div key={key} className="flex items-baseline justify-between gap-2 sm:justify-start">
                     <dt className="text-muted-foreground">{label}</dt>
-                    <dd className="font-mono tabular-nums">{compact(m[key])}</dd>
+                    <dd className="font-mono">
+                      <RollingText text={compact(m[key])} />
+                    </dd>
                   </div>
                 ))}
               </dl>
