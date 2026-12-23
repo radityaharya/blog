@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
-import { askEnabled, askState, saveAsk, setAskEnabled } from '../ask'
+import { askEnabled, askState, listAskModels, saveAsk, setAskEnabled } from '../ask'
 import { adminOnly } from '../auth'
 
 export const getAskEnabled = createServerFn({ method: 'GET' }).handler(askEnabled)
@@ -24,6 +24,12 @@ export const adminSaveAsk = createServerFn({ method: 'POST' })
     await saveAsk(data)
     return { ok: true }
   })
+
+/** POST, so the key never ends up in a URL. */
+export const adminAskModels = createServerFn({ method: 'POST' })
+  .middleware([adminOnly])
+  .validator(z.object({ provider: z.enum(['cloudflare', 'openai']), url: z.string().trim().max(300), key: z.string().trim().max(500) }))
+  .handler(({ data }) => listAskModels(data))
 
 export const adminSetAskEnabled = createServerFn({ method: 'POST' })
   .middleware([adminOnly])

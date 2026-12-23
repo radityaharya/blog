@@ -1,18 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '#/components/ui/button'
+import { Combobox } from '#/components/ui/combobox'
 import { Input } from '#/components/ui/input'
 import { Textarea } from '#/components/ui/textarea'
 import { useToast } from '#/components/ui/toast'
 import { adminAskQuery, qk } from '#/lib/queries'
 import { ASK_CF_MODEL, type AskState } from '#/lib/types'
-import { adminSaveAsk, adminSetAskEnabled } from '#/server/fns/ask'
+import { adminAskModels, adminSaveAsk, adminSetAskEnabled } from '#/server/fns/ask'
 import { FilterChips, FormField, Section, Status, ToggleRow } from './kit'
 import { errorMessage } from './utils'
 
-// Run on the Workers Free plan. Others can be typed in.
-const CF_MODELS = [ASK_CF_MODEL, '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/openai/gpt-oss-120b', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/google/gemma-4-26b-a4b-it']
+// Shown until the live list loads.
+const CF_MODELS = [ASK_CF_MODEL, '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/openai/gpt-oss-120b', '@cf/meta/llama-3.3-70b-instruct-fp8-fast']
 
 /** The model behind the Ask box, and what it may spend. */
 export function AskPanel() {
@@ -101,31 +102,22 @@ function AskForm({ state }: { state: AskState }) {
               <FormField label="Endpoint" htmlFor="ask-url" hint="Usually ends in /v1.">
                 <Input id="ask-url" type="url" inputMode="url" autoComplete="off" maxLength={300} placeholder="https://api.example.com/v1" value={form.url} onChange={(e) => set({ url: e.target.value })} />
               </FormField>
-              <FormField label="Model" htmlFor="ask-model">
-                <Input id="ask-model" autoComplete="off" spellCheck={false} maxLength={200} value={form.model} onChange={(e) => set({ model: e.target.value })} />
+              <FormField label="API key" htmlFor="ask-key" hint="Stored encrypted and never shown again.">
+                <Input
+                  id="ask-key"
+                  type="password"
+                  autoComplete="new-password"
+                  maxLength={500}
+                  placeholder={state.hasKey ? 'Saved. Enter a new one to replace it.' : undefined}
+                  value={form.key}
+                  onChange={(e) => set({ key: e.target.value })}
+                />
               </FormField>
             </div>
-            <FormField label="API key" htmlFor="ask-key" hint="Stored encrypted and never shown again.">
-              <Input
-                id="ask-key"
-                type="password"
-                autoComplete="new-password"
-                maxLength={500}
-                placeholder={state.hasKey ? 'Saved. Enter a new one to replace it.' : undefined}
-                value={form.key}
-                onChange={(e) => set({ key: e.target.value })}
-              />
-            </FormField>
+            <ModelPicker id="ask-model" url={form.url.trim()} apiKey={form.key.trim()} hasKey={state.hasKey && form.url.trim() === state.url} value={form.model} onChange={(model) => set({ model })} />
           </>
         ) : (
-          <FormField label="Model" htmlFor="ask-cf-model" hint="Runs on Workers AI, no key needed. The free plan has a daily allowance.">
-            <Input id="ask-cf-model" list="ask-cf-models" autoComplete="off" spellCheck={false} maxLength={200} placeholder={ASK_CF_MODEL} value={form.cfModel} onChange={(e) => set({ cfModel: e.target.value })} />
-            <datalist id="ask-cf-models">
-              {CF_MODELS.map((m) => (
-                <option key={m} value={m} />
-              ))}
-            </datalist>
-          </FormField>
+          <ModelPicker id="ask-cf-model" value={form.cfModel} onChange={(cfModel) => set({ cfModel })} />
         )}
         <FormField label="Extra facts" htmlFor="ask-notes" optional count={[form.notes.length, 5000]} hint="Things it should know that no page says. Visitors can get it to repeat anything here.">
           <Textarea id="ask-notes" rows={4} maxLength={5000} placeholder="Open to freelance work. Prefers email over calls." value={form.notes} onChange={(e) => set({ notes: e.target.value })} />
@@ -144,5 +136,69 @@ function AskForm({ state }: { state: AskState }) {
         </Button>
       </form>
     </>
+  )
+}
+
+/** Looks up the provider's models by itself: at once for Cloudflare, or once an endpoint and key are filled in. Any name can still be typed. */
+function ModelPicker({
+  id,
+  url,
+  apiKey = '',
+  hasKey = false,
+  value,
+  onChange,
+}: {
+  id: string
+  /** Left out for Cloudflare. */
+  url?: string
+  apiKey?: string
+  /** A key is already saved for this endpoint. */
+  hasKey?: boolean
+  value: string
+  onChange: (model: string) => void
+}) {
+  const cloudflare = url === undefined
+  const canLoad = cloudflare || (URL.canParse(url) && (!!apiKey || hasKey))
+  const [lookup, setLookup] = useState({ url: '', key: '', n: 0 })
+  useEffect(() => {
+    if (!canLoad) return
+    // Not on every keystroke of an endpoint or key.
+    const timer = window.setTimeout(() => setLookup((l) => ({ url: url ?? '', key: apiKey, n: l.n + 1 })), cloudflare ? 0 : 600)
+    return () => window.clearTimeout(timer)
+  }, [canLoad, cloudflare, url, apiKey])
+
+  const { data, error, isFetching } = useQuery({
+    // Counted, so the API key itself never sits in the query cache.
+    queryKey: ['ask-models', id, lookup.n],
+    queryFn: () => adminAskModels({ data: { provider: cloudflare ? 'cloudflare' : 'openai', url: lookup.url, key: lookup.key } }),
+    enabled: canLoad && lookup.n > 0,
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+  })
+  const current = canLoad && (cloudflare || (lookup.url === url && lookup.key === apiKey))
+  const found = (current ? data : undefined) ?? (cloudflare ? CF_MODELS : [])
+  const options = cloudflare ? [ASK_CF_MODEL, ...found.filter((m) => m !== ASK_CF_MODEL)] : found
+  const loading = canLoad && (isFetching || !current)
+  const status = !canLoad
+    ? 'Enter the endpoint and API key to find its models.'
+    : loading
+      ? 'Finding models…'
+      : error
+        ? `${errorMessage(error)} You can still type a model name.`
+        : `${found.length} models found.`
+  return (
+    <FormField label="Model" htmlFor={id} hint={cloudflare ? `Runs on Workers AI, no key needed. The free plan has a daily allowance. ${status}` : status}>
+      <Combobox
+        id={id}
+        value={value}
+        onValueChange={onChange}
+        options={options}
+        loading={loading}
+        placeholder="Choose a model"
+        message={!loading && !options.length ? status : undefined}
+        renderNote={(m) => (cloudflare && m === ASK_CF_MODEL ? 'Default' : null)}
+      />
+    </FormField>
   )
 }

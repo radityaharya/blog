@@ -4,6 +4,8 @@ import { useNavigate, useRouter } from '@tanstack/react-router'
 import {
   ArrowDown,
   ArrowLeft,
+  Square,
+  X,
   ArrowUp,
   BookOpen,
   CornerDownLeft,
@@ -24,7 +26,7 @@ import { askEnabledQuery, navPagesQuery, postsQuery, projectsQuery, settingsQuer
 import type { Project } from '#/lib/types'
 import { cn } from '#/lib/utils'
 import { Dialog, DialogContent } from '#/components/ui/dialog'
-import { AskThread, useAsk } from './ask'
+import { AskThread, useAsk, useVisibleArea } from './ask'
 import { repoHref } from './project-card'
 
 const GROUP_ORDER = ['Ask', 'Pages', 'Posts', 'Projects', 'Actions'] as const
@@ -204,6 +206,7 @@ export default function CommandPalette({
   const [active, setActive] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const { send } = ask
+  useVisibleArea(open && asking)
   const submit = useCallback(
     async (question: string) => {
       setQuery('')
@@ -525,14 +528,18 @@ export default function CommandPalette({
         ariaLabel="Command palette"
         className={cn(
           'animate-pop-in',
-          'top-[10dvh]! right-0! left-0! mx-auto! max-h-[min(38rem,78dvh)]! w-[calc(100vw-1.5rem)]!',
-          'translate-x-0! translate-y-0! rounded-2xl!',
-          'p-0 sm:max-w-xl',
+          'right-0! left-0! mx-auto! translate-x-0! translate-y-0! p-0 sm:max-w-xl',
+          asking
+            ? 'max-sm:top-(--ask-top,0px)! max-sm:h-(--ask-height,100dvh)! max-sm:max-h-none! max-sm:w-full! max-sm:rounded-none! max-sm:border-0! sm:top-[10dvh]! sm:max-h-[min(36rem,80dvh)]! sm:rounded-2xl!'
+            : 'top-[10dvh]! max-h-[min(38rem,78dvh)]! w-[calc(100vw-1.5rem)]! rounded-2xl!',
+          // Set once there is an answer, so the panel does not grow line by line while one is written.
+          asking && ask.messages.length > 0 && 'sm:h-[min(36rem,80dvh)]!',
         )}
       >
         <BaseDialog.Title className="sr-only">Command palette</BaseDialog.Title>
 
-        <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4 sm:px-5">
+        {/* One input for both modes, so switching never drops focus or the phone keyboard. */}
+        <div className={cn('flex h-14 shrink-0 items-center gap-3 border-border px-4 sm:px-5', 'border-b', asking && 'gap-2 px-2.5 sm:px-3')}>
           {asking ? (
             <button
               type="button"
@@ -542,7 +549,7 @@ export default function CommandPalette({
                 setAsking(false)
                 inputRef.current?.focus()
               }}
-              className="-ml-2 grid size-8 shrink-0 cursor-pointer place-items-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+              className={iconButton}
             >
               <ArrowLeft className="size-4" aria-hidden />
             </button>
@@ -572,16 +579,34 @@ export default function CommandPalette({
           {loading ? (
             <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden />
           ) : null}
+          {asking ? (
+            <>
+            <button
+              type="button"
+              aria-label={ask.pending ? 'Stop' : 'Send'}
+              disabled={!ask.pending && !query.trim()}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => (ask.pending ? ask.stop() : void submit(query))}
+              className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-brand text-brand-foreground transition-colors disabled:cursor-default disabled:bg-muted disabled:text-muted-foreground"
+            >
+              {ask.pending ? <Square className="size-3 fill-current" aria-hidden /> : <ArrowUp className="size-4" aria-hidden />}
+            </button>
+            <button type="button" aria-label="Close" onClick={close} className={cn(iconButton, 'sm:hidden')}>
+              <X className="size-4" aria-hidden />
+            </button>
+            </>
+          ) : (
           <kbd className="hidden shrink-0 items-center rounded-xs bg-muted px-1.5 py-0.5 font-mono text-[10px] leading-none font-medium text-muted-foreground sm:inline-flex">
             Esc
           </kbd>
+          )}
         </div>
 
         {asking ? (
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <>
+            <div ref={ask.box} className="shrink-0 px-4 sm:px-5" />
             <AskThread ask={ask} path={open ? window.location.pathname : '/'} onSend={(q) => void submit(q)} onLeave={close} />
-            <div ref={ask.box} className="px-4 sm:px-5" />
-          </div>
+          </>
         ) : (
         <div
           id="cmdk-results"
@@ -668,25 +693,24 @@ export default function CommandPalette({
         </div>
         )}
 
+        {asking ? (
+          <div className="flex min-h-10 shrink-0 items-center gap-4 border-t border-border bg-panel px-4 text-[11px] text-muted-foreground sm:px-5">
+            <span className="min-w-0 flex-1">Answers come from this site and can be wrong.</span>
+            {ask.messages.length ? (
+              <button
+                type="button"
+                onClick={() => {
+                  ask.clear()
+                  inputRef.current?.focus()
+                }}
+                className="min-h-10 shrink-0 cursor-pointer font-medium text-foreground underline-offset-4 hover:underline"
+              >
+                Start over
+              </button>
+            ) : null}
+          </div>
+        ) : (
         <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-border bg-panel px-4 py-2 text-[11px] text-muted-foreground sm:px-5">
-          {asking ? (
-            <>
-              <span>Answers come from this site and can be wrong.</span>
-              {ask.messages.length ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    ask.clear()
-                    inputRef.current?.focus()
-                  }}
-                  className="ml-auto cursor-pointer font-medium text-foreground underline-offset-4 hover:underline"
-                >
-                  Start over
-                </button>
-              ) : null}
-            </>
-          ) : (
-            <>
           <span className="inline-flex items-center gap-1.5">
             <Kbd>
               <ArrowUp className="size-3" aria-hidden />
@@ -706,13 +730,14 @@ export default function CommandPalette({
             <Kbd>⌘K</Kbd>
             toggle
           </span>
-            </>
-          )}
         </div>
+        )}
       </DialogContent>
     </Dialog>
   )
 }
+
+const iconButton = 'grid size-9 shrink-0 cursor-pointer place-items-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground'
 
 function Kbd({ children }: { children: ReactNode }) {
   return (

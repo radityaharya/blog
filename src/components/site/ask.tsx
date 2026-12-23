@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { askEnabledQuery, projectsQuery, turnstileQuery } from '#/lib/queries'
 import type { AskMessage } from '#/lib/types'
 import { cn } from '#/lib/utils'
@@ -58,7 +58,7 @@ export function useAsk() {
       let turnstile: string | null | undefined
       try {
         turnstile = (await queryClient.ensureQueryData(turnstileQuery())) ? await human.current.getToken() : undefined
-        if (control.signal.aborted) return true
+        control.signal.throwIfAborted()
         if (turnstile === null) throw new Error('Could not verify you are human. Try again in a moment.')
         const res = await fetch('/api/ask', {
           method: 'POST',
@@ -79,9 +79,11 @@ export function useAsk() {
           setMessages([...asked, { role: 'assistant', content: answer }])
         }
       } catch (err) {
-        if (control.signal.aborted) return true
+        // Cleared or closed, as opposed to stopped.
+        if (running.current !== control) return true
         // A question without an answer would confuse the next request.
         if (!answer) setMessages(messages)
+        if (control.signal.aborted) return !!answer
         const known = err instanceof Error && !(err instanceof TypeError) && err.message
         setError(answer ? 'The answer was cut off.' : known || 'I can’t answer right now. Try again in a bit.')
         return !!answer
@@ -98,6 +100,8 @@ export function useAsk() {
     [messages, queryClient],
   )
 
+  const stop = useCallback(() => running.current?.abort(), [])
+
   const clear = useCallback(() => {
     running.current?.abort()
     running.current = null
@@ -106,7 +110,7 @@ export function useAsk() {
     setError(null)
   }, [])
 
-  return { messages, pending, error, send, clear, box }
+  return { messages, pending, error, send, stop, clear, box }
 }
 
 /** Starting points that fit the page. */
@@ -117,56 +121,82 @@ export function suggestions(path: string): string[] {
   return ['What does Raditya work on?', 'Which project should I look at first?', 'What’s he listening to lately?']
 }
 
+/** Keeps the panel above the on-screen keyboard, which phones draw over the page without resizing it. */
+export function useVisibleArea(on: boolean) {
+  useEffect(() => {
+    const view = window.visualViewport
+    if (!on || !view) return
+    const root = document.documentElement.style
+    const measure = () => {
+      root.setProperty('--ask-top', `${view.offsetTop}px`)
+      root.setProperty('--ask-height', `${view.height}px`)
+    }
+    measure()
+    view.addEventListener('resize', measure)
+    view.addEventListener('scroll', measure)
+    return () => {
+      view.removeEventListener('resize', measure)
+      view.removeEventListener('scroll', measure)
+    }
+  }, [on])
+}
+
 export function AskThread({ ask, path, onSend: send, onLeave }: { ask: ReturnType<typeof useAsk>; path: string; onSend: (question: string) => void; onLeave: () => void }) {
   const { messages, pending, error } = ask
   const { data: projects = [] } = useQuery(projectsQuery())
   const links = projects.map((p) => ({ name: p.name, href: `/projects/${p.slug}` })).filter((l) => l.href !== path)
-  const last = useRef<HTMLParagraphElement>(null)
-  const asked = messages.filter((m) => m.role === 'user').length
-  // Each new question moves to the top, and its answer fills in underneath without the text jumping.
-  useEffect(() => {
-    if (asked > 1) last.current?.scrollIntoView({ block: 'start' })
-  }, [asked])
+  const scroller = useRef<HTMLDivElement>(null)
 
-  if (!messages.length)
-    return (
-      <div className="p-3 sm:p-4">
-        {error ? <p role="alert" className="mb-4 text-[15px]">{error}</p> : null}
-        <ul className="flex flex-col items-start gap-1">
+  // Newest first, right under the input. Older ones move down.
+  const turns: { question: string; answer?: string }[] = []
+  for (const m of messages) {
+    if (m.role === 'user') turns.push({ question: m.content })
+    else if (turns.length) turns.at(-1)!.answer = m.content
+  }
+  useLayoutEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = 0
+  }, [turns.length])
+
+  return (
+    // `relative` keeps the hidden label below inside this box. Without it the whole panel becomes scrollable.
+    <div
+      ref={scroller}
+      className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] sm:px-5"
+    >
+      {error ? <p role="alert" className="mb-4 text-sm text-muted-foreground">{error}</p> : null}
+      {turns.length ? (
+        <div aria-live="polite" aria-busy={pending}>
+          {turns
+            .map((t, i) => (
+              <section key={i} className="border-border not-first:mt-6 not-first:border-t not-first:pt-5">
+                <p className="mb-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">{t.question}</p>
+                {t.answer ? (
+                  <Answer text={linkNames(t.answer, links)} onLeave={onLeave} />
+                ) : pending && i === turns.length - 1 ? (
+                  <p className="text-[15px] leading-[1.65]">
+                    <span className="sr-only">Reading the site…</span>
+                    <span aria-hidden className="inline-block h-[1.1em] w-[2px] bg-brand-text align-middle motion-safe:animate-blink" />
+                  </p>
+                ) : null}
+              </section>
+            ))
+            .reverse()}
+        </div>
+      ) : (
+        <ul className="-my-1">
           {suggestions(path).map((q) => (
             <li key={q}>
               <button
                 type="button"
                 onClick={() => send(q)}
-                className="min-h-10 cursor-pointer rounded-sm px-1 text-left text-[15px] text-muted-foreground transition-colors hover:text-foreground"
+                className="min-h-11 w-full cursor-pointer text-left text-[15px] text-muted-foreground transition-colors hover:text-foreground"
               >
                 {q}
               </button>
             </li>
           ))}
         </ul>
-      </div>
-    )
-
-  const waiting = pending && messages.at(-1)?.role === 'user'
-  return (
-    <div className="space-y-4 p-4 sm:p-5" aria-live="polite" aria-busy={pending}>
-      {messages.map((m, i) =>
-        m.role === 'user' ? (
-          <p key={i} ref={i >= messages.length - 2 ? last : undefined} className="scroll-mt-4 font-medium [overflow-wrap:anywhere] not-first:border-t not-first:border-border not-first:pt-4">
-            {m.content}
-          </p>
-        ) : (
-          <Answer key={i} text={linkNames(m.content, links)} onLeave={onLeave} />
-        ),
       )}
-      {waiting ? (
-        <p>
-          <span className="sr-only">Reading the site…</span>
-          <span aria-hidden className="inline-block h-[1.1em] w-[2px] bg-brand-text align-middle motion-safe:animate-blink" />
-        </p>
-      ) : null}
-      {error ? <p role="alert" className="text-sm text-muted-foreground">{error}</p> : null}
     </div>
   )
 }
@@ -176,7 +206,11 @@ const TOKEN = /`([^`]+)`|\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g
 /** Code, bold and links. The text comes from a model, so only site paths, https and mail addresses become links. */
 function inline(text: string, onLeave: () => void): ReactNode[] {
   // A link still being written shows as its label, not as half a URL.
-  const shown = text.replace(/\[([^\]]*)(\](\([^)]*)?)?$/, '$1')
+  const shown = text
+    .replace(/\[([^\]]*)(\](\([^)]*)?)?$/, '$1')
+    // Links are already set in a heavier weight, so bold around or inside one is dropped.
+    .replace(/\*\*(\[[^\]]+\]\([^)\s]+\))\*\*/g, '$1')
+    .replace(/\[\*\*([^\]*]+)\*\*\]\(/g, '[$1](')
   const out: ReactNode[] = []
   let at = 0
   for (const m of shown.matchAll(TOKEN)) {
