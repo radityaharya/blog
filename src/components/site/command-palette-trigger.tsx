@@ -6,12 +6,17 @@ const OPEN_EVENT = 'rh:open-command-palette'
 const load = () => import('./command-palette')
 const Palette = lazy(load)
 
+/** `ask` opens it ready for a question instead of a search. */
+export function openCommandPalette({ ask = false } = {}) {
+  window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { ask } }))
+}
+
 /** Compact header button that opens the palette; hidden on narrow screens. */
 export function CommandPaletteTrigger({ className }: { className?: string }) {
   return (
     <button
       type="button"
-      onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}
+      onClick={() => openCommandPalette()}
       onPointerEnter={() => void load()}
       onFocus={() => void load()}
       aria-label="Open command palette"
@@ -35,6 +40,7 @@ export function CommandPaletteTrigger({ className }: { className?: string }) {
 export function CommandPaletteHost() {
   const [open, setOpen] = useState(false)
   const [used, setUsed] = useState(false)
+  const [ask, setAsk] = useState(false)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -42,10 +48,12 @@ export function CommandPaletteHost() {
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return
       event.preventDefault()
       setUsed(true)
+      setAsk(false)
       setOpen((value) => !value)
     }
-    const onOpen = () => {
+    const onOpen = (event: Event) => {
       setUsed(true)
+      setAsk((event as CustomEvent<{ ask: boolean }>).detail.ask)
       setOpen(true)
     }
     window.addEventListener('keydown', onKeyDown)
@@ -58,7 +66,7 @@ export function CommandPaletteHost() {
 
   return used ? (
     <Suspense fallback={null}>
-      <Palette open={open} onOpenChange={setOpen} />
+      <Palette open={open} startAsking={ask} onOpenChange={setOpen} />
     </Suspense>
   ) : null
 }

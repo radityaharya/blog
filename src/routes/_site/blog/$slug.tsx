@@ -7,6 +7,7 @@ import { postQuery, settingsQuery } from '#/lib/queries'
 import type { PostDetail } from '#/lib/types'
 import { cn, compact, formatDate } from '#/lib/utils'
 import { recordView } from '#/server/fns/posts'
+import { AskLine } from '#/components/site/ask'
 import { LikeButton } from '#/components/site/like-button'
 import { PostPending } from '#/components/site/pending'
 import { Container, Monogram, StaticChip, monoMeta } from '#/components/site/layout'
@@ -210,6 +211,8 @@ function BlogPost() {
             </header>
 
             <Prose html={post.html} page={`blog/${post.slug}`} className="prose prose-rh mt-10" />
+
+            {post.status === 'published' ? <AskLine className="mt-12">Ask about this post</AskLine> : null}
 
             {post.tags.length ? (
               <div className="reveal mt-12 flex flex-wrap items-center gap-2">

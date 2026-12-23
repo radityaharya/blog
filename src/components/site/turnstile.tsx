@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { turnstileQuery } from '#/lib/queries'
 
 interface TurnstileApi {
@@ -36,18 +36,19 @@ function loadTurnstile() {
  */
 export function useTurnstile(action = 'form') {
   const { data: siteKey } = useQuery(turnstileQuery())
-  const box = useRef<HTMLDivElement>(null)
+  // State, not a ref: in a dialog the box comes and goes after this hook has mounted.
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
   const widget = useRef<string | null>(null)
   const token = useRef<string | null>(null)
   const waiting = useRef<((t: string | null) => void)[]>([])
 
   useEffect(() => {
-    if (!siteKey || !box.current) return
+    if (!siteKey || !box) return
     let gone = false
     loadTurnstile()
       .then((api) => {
-        if (gone || !box.current) return
-        widget.current = api.render(box.current, {
+        if (gone) return
+        widget.current = api.render(box, {
           sitekey: siteKey,
           action,
           appearance: 'interaction-only',
@@ -65,12 +66,13 @@ export function useTurnstile(action = 'form') {
       gone = true
       if (widget.current) window.turnstile?.remove(widget.current)
       widget.current = null
+      token.current = null
     }
-  }, [siteKey, action])
+  }, [siteKey, action, box])
 
   return {
     enabled: !!siteKey,
-    box,
+    box: setBox,
     /** The token, waiting a few seconds for the check to finish. Null if it never did. */
     getToken: () =>
       token.current

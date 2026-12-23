@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useRouter } from '@tanstack/react-router'
 import {
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
   BookOpen,
   CornerDownLeft,
@@ -11,23 +12,25 @@ import {
   Home,
   Loader2,
   Mail,
+  MessageCircle,
   Rss,
   Search,
   SunMoon,
   UserRound,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { navPagesQuery, postsQuery, projectsQuery, settingsQuery } from '#/lib/queries'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { askEnabledQuery, navPagesQuery, postsQuery, projectsQuery, settingsQuery } from '#/lib/queries'
 import type { Project } from '#/lib/types'
 import { cn } from '#/lib/utils'
 import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { AskThread, useAsk } from './ask'
 import { repoHref } from './project-card'
 
-const GROUP_ORDER = ['Pages', 'Posts', 'Projects', 'Actions'] as const
+const GROUP_ORDER = ['Ask', 'Pages', 'Posts', 'Projects', 'Actions'] as const
 type Group = (typeof GROUP_ORDER)[number]
 
-const EMPTY_LIMIT: Record<Group, number> = { Pages: 12, Posts: 5, Projects: 4, Actions: 5 }
+const EMPTY_LIMIT: Record<Group, number> = { Ask: 1, Pages: 12, Posts: 5, Projects: 4, Actions: 5 }
 const QUERY_LIMIT = 8
 /** Stable empty array so memoized items don't churn while queries load. */
 const EMPTY_LIST: never[] = []
@@ -185,10 +188,29 @@ function HighlightedLabel({ label, query }: { label: string; query: string }) {
  * projects and actions, with arrow/enter keyboard nav, hover selection,
  * highlighted matches, kbd hints and route prefetch on highlight.
  */
-export default function CommandPalette({ open, onOpenChange: setOpen }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export default function CommandPalette({
+  open,
+  startAsking = false,
+  onOpenChange: setOpen,
+}: {
+  open: boolean
+  startAsking?: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const [asking, setAsking] = useState(startAsking)
+  const ask = useAsk()
+  const { data: canAsk = false } = useQuery(askEnabledQuery())
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
+  const { send } = ask
+  const submit = useCallback(
+    async (question: string) => {
+      setQuery('')
+      if (!(await send(question))) setQuery((typed) => typed || question)
+    },
+    [send],
+  )
   const navigate = useNavigate()
   const router = useRouter()
 
@@ -208,12 +230,13 @@ export default function CommandPalette({ open, onOpenChange: setOpen }: { open: 
     if (!open) return
     setQuery('')
     setActive(0)
+    setAsking(startAsking)
     const frame = requestAnimationFrame(() => {
       inputRef.current?.focus()
       inputRef.current?.select()
     })
     return () => cancelAnimationFrame(frame)
-  }, [open])
+  }, [open, startAsking])
 
   const allItems = useMemo<PaletteItem[]>(() => {
     const githubBase =
@@ -385,13 +408,31 @@ export default function CommandPalette({ open, onOpenChange: setOpen }: { open: 
       )
     }
 
+    if (canAsk) {
+      const item: PaletteItem = {
+        id: 'ask',
+        group: 'Ask',
+        label: trimmed ? `Ask “${trimmed}”` : 'Ask a question',
+        hint: trimmed ? undefined : 'about this page, or anything',
+        icon: MessageCircle,
+        run: () => {
+          setAsking(true)
+          if (trimmed) void submit(trimmed)
+          inputRef.current?.focus()
+        },
+      }
+      // A full question goes to Ask on Enter. A word or two is more likely a search.
+      const isQuestion = !trimmed || !collected.length || tokens.length > 3 || trimmed.endsWith('?')
+      collected[isQuestion ? 'unshift' : 'push']({ group: 'Ask', items: [item], total: 1, topScore: 0 })
+    }
+
     let offset = 0
     return collected.map(({ group, items, total }) => {
       const start = offset
       offset += items.length
       return { group, items, total, start }
     })
-  }, [allItems, query])
+  }, [allItems, query, canAsk, submit])
 
   const flat = useMemo(() => groups.flatMap((group) => group.items), [groups])
   const activeSafe = flat.length ? Math.min(active, flat.length - 1) : 0
@@ -425,11 +466,27 @@ export default function CommandPalette({ open, onOpenChange: setOpen }: { open: 
   }
 
   function runItem(item: PaletteItem) {
-    close()
+    if (item.group !== 'Ask') close()
     item.run()
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    // Enter also confirms a word in Japanese, Chinese and other input methods.
+    if (event.nativeEvent.isComposing) return
+    if (asking) {
+      if (event.key === 'Enter') {
+        event.preventDefault()
+        if (!query.trim() || ask.pending) return
+        void submit(query)
+      } else if (event.key === 'Backspace' && !query) {
+        event.preventDefault()
+        setAsking(false)
+      } else if (event.key === 'Escape') {
+        event.preventDefault()
+        close()
+      }
+      return
+    }
     if (event.key === 'ArrowDown') {
       event.preventDefault()
       if (flat.length) setActive((activeSafe + 1) % flat.length)
@@ -476,7 +533,22 @@ export default function CommandPalette({ open, onOpenChange: setOpen }: { open: 
         <BaseDialog.Title className="sr-only">Command palette</BaseDialog.Title>
 
         <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4 sm:px-5">
-          <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          {asking ? (
+            <button
+              type="button"
+              aria-label="Back to search"
+              title="Back to search"
+              onClick={() => {
+                setAsking(false)
+                inputRef.current?.focus()
+              }}
+              className="-ml-2 grid size-8 shrink-0 cursor-pointer place-items-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <ArrowLeft className="size-4" aria-hidden />
+            </button>
+          ) : (
+            <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          )}
           <input
             ref={inputRef}
             type="text"
@@ -486,13 +558,12 @@ export default function CommandPalette({ open, onOpenChange: setOpen }: { open: 
               setActive(0)
             }}
             onKeyDown={handleKeyDown}
-            placeholder={blogEnabled ? 'Search pages, posts, projects…' : 'Search pages and projects…'}
-            aria-label="Search the site"
-            role="combobox"
-            aria-expanded="true"
-            aria-controls="cmdk-results"
-            aria-autocomplete="list"
-            aria-activedescendant={flat.length ? `cmdk-item-${activeSafe}` : undefined}
+            maxLength={asking ? 500 : undefined}
+            enterKeyHint={asking ? 'send' : 'go'}
+            placeholder={asking ? (ask.messages.length ? 'Ask a follow-up…' : 'Ask about this page, or anything…') : blogEnabled ? 'Search pages, posts, projects…' : 'Search pages and projects…'}
+            aria-label={asking ? 'Your question' : 'Search the site'}
+            {...(asking ? {} : ({ role: 'combobox', 'aria-expanded': true, 'aria-controls': 'cmdk-results', 'aria-autocomplete': 'list' } as const))}
+            aria-activedescendant={!asking && flat.length ? `cmdk-item-${activeSafe}` : undefined}
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
@@ -506,6 +577,12 @@ export default function CommandPalette({ open, onOpenChange: setOpen }: { open: 
           </kbd>
         </div>
 
+        {asking ? (
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <AskThread ask={ask} path={open ? window.location.pathname : '/'} onSend={(q) => void submit(q)} onLeave={close} />
+            <div ref={ask.box} className="px-4 sm:px-5" />
+          </div>
+        ) : (
         <div
           id="cmdk-results"
           role="listbox"
@@ -565,7 +642,7 @@ export default function CommandPalette({ open, onOpenChange: setOpen }: { open: 
                           <Icon className="size-4" aria-hidden />
                         </span>
                         <span className="min-w-0 flex-1 truncate font-medium">
-                          <HighlightedLabel label={item.label} query={query} />
+                          <HighlightedLabel label={item.label} query={group.group === 'Ask' ? '' : query} />
                         </span>
                         {item.hint ? (
                           <span className="hidden max-w-44 truncate font-mono text-[11px] leading-none text-muted-foreground sm:inline">
@@ -589,8 +666,27 @@ export default function CommandPalette({ open, onOpenChange: setOpen }: { open: 
             ))
           )}
         </div>
+        )}
 
         <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-border bg-panel px-4 py-2 text-[11px] text-muted-foreground sm:px-5">
+          {asking ? (
+            <>
+              <span>Answers come from this site and can be wrong.</span>
+              {ask.messages.length ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    ask.clear()
+                    inputRef.current?.focus()
+                  }}
+                  className="ml-auto cursor-pointer font-medium text-foreground underline-offset-4 hover:underline"
+                >
+                  Start over
+                </button>
+              ) : null}
+            </>
+          ) : (
+            <>
           <span className="inline-flex items-center gap-1.5">
             <Kbd>
               <ArrowUp className="size-3" aria-hidden />
@@ -610,6 +706,8 @@ export default function CommandPalette({ open, onOpenChange: setOpen }: { open: 
             <Kbd>⌘K</Kbd>
             toggle
           </span>
+            </>
+          )}
         </div>
       </DialogContent>
     </Dialog>

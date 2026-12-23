@@ -17,6 +17,7 @@ export default {
     if (url.hostname === `www.${ROOT_DOMAIN}`) return Response.redirect(`https://${ROOT_DOMAIN}${pathname}${url.search}`, 301)
     if (pathname === '/api/cursors') return handleCursors(request)
     if (pathname === '/api/visit') return handleVisit(request)
+    if (pathname === '/api/ask') return (await import('./server/ask')).handleAsk(request)
     // `curl radityaharya.com` gets a plain-text summary instead of the HTML page (see terminal.ts).
     if (pathname === '/') {
       const summary = await handleTerminal(request)

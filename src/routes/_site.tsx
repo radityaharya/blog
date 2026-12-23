@@ -1,7 +1,7 @@
 import { Link, Outlet, createFileRoute } from '@tanstack/react-router'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { navPagesQuery, nowPlayingQuery, settingsQuery } from '#/lib/queries'
+import { askEnabledQuery, navPagesQuery, nowPlayingQuery, settingsQuery } from '#/lib/queries'
 import { ThemeToggle } from '#/components/theme-toggle'
 import { CommandPaletteHost, CommandPaletteTrigger } from '#/components/site/command-palette-trigger'
 import { Arrow, Container, Monogram } from '#/components/site/layout'
@@ -15,7 +15,7 @@ import { cn } from '#/lib/utils'
 
 export const Route = createFileRoute('/_site')({
   loader: ({ context: { queryClient } }) =>
-    Promise.all([queryClient.ensureQueryData(settingsQuery()), queryClient.ensureQueryData(navPagesQuery())]),
+    Promise.all([queryClient.ensureQueryData(settingsQuery()), queryClient.ensureQueryData(navPagesQuery()), queryClient.prefetchQuery(askEnabledQuery())]),
   component: SiteLayout,
 })
 

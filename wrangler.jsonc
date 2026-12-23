@@ -35,6 +35,8 @@
 	"r2_buckets": [{ "binding": "MEDIA", "bucket_name": "blog-media" }],
 	// Form notifications and the mailbox. Locked to our own addresses on the onboarded mail.radityaharya.com subdomain.
 	"send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["contact@mail.radityaharya.com", "hello@mail.radityaharya.com", "raditya@mail.radityaharya.com", "outreach@mail.radityaharya.com"] }],
+	// Workers AI: one of the two providers the Ask box can use (Admin → Settings → Ask).
+	"ai": { "binding": "AI" },
 	// Live cursors: one object per page, SQLite-backed (the only kind the free plan allows).
 	"durable_objects": { "bindings": [{ "name": "CURSORS", "class_name": "Cursors" }] },
 	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Cursors"] }],
@@ -42,7 +44,9 @@
 	"ratelimits": [
 		{ "name": "CURSOR_LIMIT", "namespace_id": "4101", "simple": { "limit": 20, "period": 60 } },
 		// Caps page-view beacons per visitor.
-		{ "name": "VISIT_LIMIT", "namespace_id": "4102", "simple": { "limit": 60, "period": 60 } }
+		{ "name": "VISIT_LIMIT", "namespace_id": "4102", "simple": { "limit": 60, "period": 60 } },
+		// Caps questions to the Ask box per visitor.
+		{ "name": "ASK_LIMIT", "namespace_id": "4103", "simple": { "limit": 6, "period": 60 } }
 	]
 	// Secrets: ADMIN_PASSWORD, SESSION_SECRET, GITHUB_ACCESS_TOKEN (wrangler secret put …)
 }

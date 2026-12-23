@@ -3,6 +3,7 @@
 import type { AiUsage, AiUsageState, TokenCounts, UsagePeriod } from '#/lib/types'
 import { CACHE_KEYS, cached } from './cache'
 import { env } from './env'
+import { decrypt, encrypt } from './secret-box'
 
 const KEY = 'ai-usage'
 const MARKS_KEY = 'ai-usage-marks'
@@ -10,7 +11,7 @@ const TTL = 15 * 60
 
 interface Stored {
   url: string
-  /** AES-GCM: base64 of a 12-byte IV followed by the ciphertext. */
+  /** See secret-box.ts. */
   secret: string
   shown: boolean
 }
@@ -50,28 +51,6 @@ const counts = (r: InsightRow): TokenCounts => ({
   output: r.output_tokens,
   reasoning: r.reasoning_tokens,
 })
-
-async function cipherKey() {
-  const secret = env.SESSION_SECRET ?? env.ADMIN_PASSWORD
-  if (!secret) throw new Error('Set the SESSION_SECRET secret first. It encrypts the management key.')
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`ai-usage:${secret}`))
-  return crypto.subtle.importKey('raw', hash, 'AES-GCM', false, ['encrypt', 'decrypt'])
-}
-
-async function encrypt(text: string) {
-  const iv = crypto.getRandomValues(new Uint8Array(12))
-  const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await cipherKey(), new TextEncoder().encode(text)))
-  return btoa(String.fromCharCode(...iv, ...data))
-}
-
-async function decrypt(value: string) {
-  const bytes = Uint8Array.from(atob(value), (c) => c.charCodeAt(0))
-  try {
-    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12) }, await cipherKey(), bytes.slice(12)))
-  } catch {
-    throw new Error('The saved key can no longer be read. Enter it again.')
-  }
-}
 
 async function readRow<T>(key: string): Promise<T | null> {
   const row = await env.DB.prepare('SELECT value FROM settings WHERE key = ?').bind(key).first<string>('value')
@@ -233,14 +212,14 @@ const store = (data: AiUsage) =>
 /** Cron, every 20 minutes. The run at midnight is what starts a new day. */
 export async function refreshAiUsage() {
   const s = await read()
-  if (s) await store(await loadUsage(s.url, await decrypt(s.secret)))
+  if (s) await store(await loadUsage(s.url, await decrypt(KEY, s.secret)))
 }
 
 /** While the proxy is down the last numbers stay up, and it is asked again once per cache period instead of on every visit. */
 const cachedUsage = (s: Stored) =>
   cached<AiUsage | null>(CACHE_KEYS.aiUsage, TTL, async () => {
     try {
-      return await loadUsage(s.url, await decrypt(s.secret))
+      return await loadUsage(s.url, await decrypt(KEY, s.secret))
     } catch (err) {
       console.warn('ai usage failed:', err instanceof Error ? err.message : err)
       return (await env.BLOG_KV.get<{ data: AiUsage | null }>(CACHE_KEYS.aiUsage, 'json'))?.data ?? null
@@ -267,9 +246,9 @@ export async function connectAiUsage(input: { url: string; key: string }) {
   const url = baseUrl(input.url)
   const prev = await read()
   if (!input.key && prev?.url !== url) throw new Error('Enter the management key for this endpoint.')
-  const key = input.key || (await decrypt(prev!.secret))
+  const key = input.key || (await decrypt(KEY, prev!.secret))
   const usage = await loadUsage(url, key)
-  await write({ url, secret: await encrypt(key), shown: prev?.shown ?? true })
+  await write({ url, secret: await encrypt(KEY, key), shown: prev?.shown ?? true })
   await store(usage)
 }
 

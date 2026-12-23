@@ -333,6 +333,28 @@ export interface AiUsage {
   today: UsagePeriod | null
 }
 
+export const ASK_CF_MODEL = '@cf/openai/gpt-oss-20b'
+
+/** Settings for the Ask box, as the admin sees them. The API key itself never leaves the server. */
+export interface AskState {
+  enabled: boolean
+  provider: 'cloudflare' | 'openai'
+  cfModel: string
+  url: string
+  model: string
+  hasKey: boolean
+  /** Extra facts the owner wants it to know. */
+  notes: string
+  /** Questions a day, across all visitors. */
+  dailyLimit: number
+  askedToday: number
+}
+
+export interface AskMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
 export interface AiUsageState {
   connected: boolean
   url: string

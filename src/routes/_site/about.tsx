@@ -3,6 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { Cloud, Code, Database, Layout, Server, Smartphone, Terminal, Zap, type LucideIcon } from 'lucide-react'
 import { aboutQuery, settingsQuery } from '#/lib/queries'
 import type { AboutLink, AboutPageData } from '#/lib/types'
+import { AskLine } from '#/components/site/ask'
 import { ContactBand, Container, Eyebrow, SplitSection, monoMeta, sectionGap } from '#/components/site/layout'
 import { pageTop } from '#/components/site/page-header'
 import { SmartLink } from '#/components/site/smart-link'
@@ -105,6 +106,8 @@ function AboutPage() {
           </dl>
         ) : null}
       </div>
+
+      <AskLine className="mt-16 md:mt-24">Ask what this page doesn’t say</AskLine>
 
       {a.what.length ? (
         <SplitSection id="what-title" title={a.whatTitle} className={sectionGap}>

@@ -4,6 +4,7 @@ import { waitUntil } from 'cloudflare:workers'
 import { z } from 'zod'
 import { adminOnly } from '../auth'
 import { env } from '../env'
+import { humanCheck } from '../human'
 import type { FormSubmission } from '#/lib/types'
 
 interface SubmissionRow {
@@ -51,24 +52,6 @@ export const getTurnstileKey = createServerFn({ method: 'GET' }).handler(async (
   env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY ? env.TURNSTILE_SITE_KEY : null,
 )
 
-async function humanCheck(token: string | undefined, ip: string) {
-  if (!env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_SITE_KEY) return
-  const fail = new Error('Could not verify you are human. Reload the page and try again.')
-  if (!token || token.length > 2048) throw fail
-  try {
-    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST',
-      body: new URLSearchParams({ secret: env.TURNSTILE_SECRET_KEY, response: token, ...(ip !== 'unknown' ? { remoteip: ip } : {}) }),
-      signal: AbortSignal.timeout(5000),
-    })
-    const out = (await res.json()) as { success?: boolean; action?: string }
-    if (!out.success || (out.action && out.action !== 'form')) throw fail
-  } catch (err) {
-    // Fail closed: an unreachable check is not a pass.
-    throw err === fail ? fail : new Error('Could not verify you are human right now. Try again in a moment.')
-  }
-}
-
 export const submitForm = createServerFn({ method: 'POST' })
   .validator(
     z.object({
@@ -92,7 +75,7 @@ export const submitForm = createServerFn({ method: 'POST' })
     if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) throw new Error('That email address does not look right.')
 
     const ip = getRequestHeaders().get('cf-connecting-ip') ?? 'unknown'
-    await humanCheck(data.turnstile, ip)
+    await humanCheck(data.turnstile, ip === 'unknown' ? null : ip, 'form')
     const day = new Date().toISOString().slice(0, 10)
     if (!(await allow(`v4:form:day:${day}`, PER_DAY, 90_000))) throw new Error('The form is busy right now. Try again tomorrow.')
     if (!(await allow(`v4:form:${data.form}:${await sha(ip)}`, PER_VISITOR, 3600))) {

@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { aiUsageQuery, githubStatsQuery, nowPlayingQuery, postsQuery, projectsQuery, settingsQuery, spotifyListeningQuery, spotifyTopQuery } from '#/lib/queries'
+import { AskLine } from '#/components/site/ask'
 import { Hero } from '#/components/site/hero'
 import { Arrow, ContactBand, Container, SectionHead, sectionGap } from '#/components/site/layout'
 import { LatelySection } from '#/components/site/lately'
@@ -55,6 +56,7 @@ function Home() {
           </SmartLink>
         ) : null}
       </Hero>
+      <AskLine className="mt-6 md:mt-8">Ask about my work, or what I’m into</AskLine>
 
       {shown.length ? (
         <section aria-labelledby="work-title" className={sectionGap}>

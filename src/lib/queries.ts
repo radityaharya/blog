@@ -23,6 +23,7 @@ import {
   listProjects,
 } from '#/server/fns/site'
 import { adminAiUsage, getAiUsage } from '#/server/fns/ai-usage'
+import { adminAskState, getAskEnabled } from '#/server/fns/ask'
 import { adminMcpState } from '#/server/fns/mcp'
 import { adminVisitStats } from '#/server/fns/visits'
 import type { MailOnly, MailSort } from '#/lib/mail'
@@ -110,6 +111,9 @@ export const spotifyTopQuery = () =>
 export const spotifyListeningQuery = () =>
   queryOptions({ queryKey: ['spotify', 'listening'], queryFn: () => getSpotifyListening(), staleTime: 30 * MIN })
 
+export const askEnabledQuery = () =>
+  queryOptions({ queryKey: [...qk.content, 'ask'], queryFn: () => getAskEnabled(), staleTime: 10 * MIN })
+
 export const aiUsageQuery = () =>
   queryOptions({ queryKey: ['ai-usage'], queryFn: () => getAiUsage(), staleTime: 15 * MIN })
 
@@ -164,6 +168,9 @@ export const adminSpotifyStatusQuery = () =>
 
 export const adminPasskeysQuery = () =>
   queryOptions({ queryKey: [...qk.admin, 'passkeys'], queryFn: () => adminListPasskeys(), staleTime: 10_000 })
+
+export const adminAskQuery = () =>
+  queryOptions({ queryKey: [...qk.admin, 'ask'], queryFn: () => adminAskState(), staleTime: 10_000 })
 
 export const adminAiUsageQuery = () =>
   queryOptions({ queryKey: [...qk.admin, 'ai-usage'], queryFn: () => adminAiUsage(), staleTime: 10_000 })
