@@ -25,8 +25,10 @@ export default {
     return handler.fetch(request, opts)
   },
 
-  // Cron (see `triggers` in wrangler.jsonc): log Spotify plays so listening time can be summed.
+  // Cron (see `triggers` in wrangler.jsonc): log Spotify plays so listening time can be summed, and refresh AI usage.
   async scheduled() {
+    const { refreshAiUsage } = await import('./server/ai-usage')
+    await refreshAiUsage().catch((err) => console.warn('ai usage refresh failed:', err instanceof Error ? err.message : err))
     const { logRecentPlays } = await import('./server/spotify-plays')
     try {
       await logRecentPlays()

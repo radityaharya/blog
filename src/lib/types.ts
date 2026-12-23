@@ -309,18 +309,28 @@ export interface TokenCounts {
   reasoning: number
 }
 
-/** Tokens through the owner's AI proxy, all time. */
-export interface AiUsage {
+export interface UsagePeriod {
   totals: TokenCounts
-  /** When the totals were read, epoch ms. */
-  at: number
-  /** Average tokens a day over the last 7 full days. */
-  perDay: number
   activeDays: number
   busiest: { day: string; tokens: number } | null
+  models: ({ name: string } & TokenCounts)[]
+}
+
+/** Tokens through the owner's AI proxy. */
+export interface AiUsage {
+  /** When the totals were read, epoch ms. */
+  at: number
+  /** The day `today` stands for, YYYY-MM-DD in `timeZone`. */
+  day: string
+  timeZone: string
+  /** Average tokens a day over the last 7 full days. */
+  perDay: number
   /** First day with data, YYYY-MM-DD. */
   since: string | null
-  models: ({ name: string } & TokenCounts)[]
+  all: UsagePeriod
+  /** Null when the running totals at its start are not known. */
+  month: UsagePeriod | null
+  today: UsagePeriod | null
 }
 
 export interface AiUsageState {
