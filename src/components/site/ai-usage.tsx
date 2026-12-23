@@ -8,6 +8,7 @@ import { RollingNumber, SoftText } from './rolling-number'
 
 const compactFmt = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
 const compact = (n: number) => compactFmt.format(n)
+const dollars = (n: number) => (n > 0 && n < 1 ? '<$1' : `$${Math.round(n).toLocaleString('en')}`)
 const pct = (part: number, whole: number) => (whole > 0 ? `${((part / whole) * 100).toFixed(1)}%` : '0%')
 
 const KINDS: { key: keyof TokenCounts; label: string }[] = [
@@ -60,15 +61,26 @@ export function AiUsageBlock() {
     <div>
       <SubHead title="Tokenmaxxing">{data.since ? <p className="type-meta">Since {formatDate(Date.parse(data.since))}</p> : null}</SubHead>
       <div className="surface reveal p-5 md:p-7">
-        <div className="flex flex-col-reverse items-start justify-between gap-x-8 gap-y-6 sm:flex-row">
-          <p>
-            <span className="type-section block" title="Counts up at the average pace of the last 7 days">
-              <RollingNumber value={totals.total} since={data.at} perDay={data.perDay} />
-            </span>
-            <span className="mt-2 block text-[15px] text-muted-foreground">
-              <SoftText>{current.caption}</SoftText>
-            </span>
-          </p>
+        <div className="flex flex-col-reverse items-start justify-between gap-x-8 gap-y-6 lg:flex-row">
+          <div className="flex flex-col gap-x-12 gap-y-5 sm:flex-row">
+            <p>
+              <span className="type-section block" title="Counts up at the average pace of the last 7 days">
+                <RollingNumber value={totals.total} since={data.at} perDay={data.perDay} />
+              </span>
+              <span className="mt-2 block text-[15px] text-muted-foreground">
+                <SoftText>{current.caption}</SoftText>
+              </span>
+            </p>
+            <p title="What these tokens would cost at public API prices. Not what I paid.">
+              <span className="type-section block tabular-nums">
+                {/* The same line box as the rolling number, so the two sit on one line. */}
+                <span className="inline-flex leading-[round(1.2em,1px)]">
+                  <SoftText>{dollars(totals.usd)}</SoftText>
+                </span>
+              </span>
+              <span className="mt-2 block text-[15px] text-muted-foreground">at API list prices</span>
+            </p>
+          </div>
           {options.length > 1 ? (
             <div role="group" aria-label="Period" className="flex gap-0.5 rounded-lg bg-muted p-[3px] max-sm:w-full">
               {options.map((p) => (
@@ -115,6 +127,8 @@ export function AiUsageBlock() {
                     <span className="text-muted-foreground">
                       {' · '}
                       <SoftText>{pct(m.total, totals.total)}</SoftText>
+                      {' · '}
+                      <SoftText>{dollars(m.usd)}</SoftText>
                     </span>
                   ) : null}
                 </span>

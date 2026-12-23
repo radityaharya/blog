@@ -300,7 +300,7 @@ How to answer:
     github ? `GitHub, last 12 months: ${github.totals.contributions} contributions. ${github.totals.repos} public repos, ${github.totals.stars} stars. Most used languages: ${github.languages.slice(0, 5).map((l) => l.name).join(', ')}.` : null,
     playing ? `${playing.isPlaying ? 'Listening right now' : 'Last played'} on Spotify: ${playing.title} by ${playing.artist}.` : null,
     top ? `Top artists lately: ${top.artists.slice(0, 5).map((a) => a.name).join(', ')}. Top tracks: ${top.tracks.slice(0, 5).map((t) => `${t.title} by ${t.artist}`).join('; ')}.` : null,
-    usage ? `AI tokens used since ${usage.since}: ${usage.all.totals.total.toLocaleString('en')}, mostly ${usage.all.models.slice(0, 3).map((m) => m.name).join(', ')}.` : null,
+    usage ? `AI tokens used since ${usage.since}: ${usage.all.totals.total.toLocaleString('en')} (worth about $${Math.round(usage.all.totals.usd).toLocaleString('en')} at API list prices, not what was paid), mostly ${usage.all.models.slice(0, 3).map((m) => m.name).join(', ')}.` : null,
   ].filter(Boolean)
   if (lately.length) out.push(`# Lately (shown on the home page)\n${lately.join('\n')}`)
   out.push(

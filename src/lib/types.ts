@@ -307,6 +307,8 @@ export interface TokenCounts {
   /** Includes reasoning. */
   output: number
   reasoning: number
+  /** Value at public API list prices, not what was paid. */
+  usd: number
 }
 
 export interface UsagePeriod {

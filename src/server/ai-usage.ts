@@ -4,6 +4,7 @@ import type { AiUsage, AiUsageState, TokenCounts, UsagePeriod } from '#/lib/type
 import { CACHE_KEYS, cached } from './cache'
 import { env } from './env'
 import { decrypt, encrypt } from './secret-box'
+import { listPrice } from './token-prices'
 
 const KEY = 'ai-usage'
 const MARKS_KEY = 'ai-usage-marks'
@@ -22,6 +23,8 @@ interface InsightRow {
   output_tokens: number
   reasoning_tokens: number
   cache_read_tokens: number
+  /** Part of new input. */
+  cache_creation_tokens: number
 }
 
 type Day = { day: string; tokens: number }
@@ -44,13 +47,19 @@ interface Marks {
 }
 
 /** Providers disagree on whether input_tokens includes cache reads, so new input is what the total leaves over. */
-const counts = (r: InsightRow): TokenCounts => ({
-  total: r.tokens,
-  input: Math.max(0, r.tokens - r.output_tokens - r.cache_read_tokens),
-  cached: r.cache_read_tokens,
-  output: r.output_tokens,
-  reasoning: r.reasoning_tokens,
-})
+function counts(r: InsightRow): TokenCounts {
+  const input = Math.max(0, r.tokens - r.output_tokens - r.cache_read_tokens)
+  const cached = r.cache_read_tokens
+  const output = r.output_tokens
+  return {
+    total: r.tokens,
+    input,
+    cached,
+    output,
+    reasoning: r.reasoning_tokens,
+    usd: listPrice(r.key, { input, output, cached, cacheWrite: r.cache_creation_tokens }),
+  }
+}
 
 async function readRow<T>(key: string): Promise<T | null> {
   const row = await env.DB.prepare('SELECT value FROM settings WHERE key = ?').bind(key).first<string>('value')
@@ -126,6 +135,7 @@ async function fetchInsights(url: string, key: string): Promise<Insights> {
       output_tokens: r.output_tokens,
       reasoning_tokens: r.reasoning_tokens,
       cache_read_tokens: r.cache_read_tokens,
+      cache_creation_tokens: r.cache_creation_tokens ?? 0,
     })),
     days: (body.daily ?? []).filter((d) => d.tokens > 0),
     timeZone: body.timezone || 'UTC',
@@ -138,7 +148,7 @@ function addTo(sum: TokenCounts, add: TokenCounts) {
 }
 
 function period(rows: InsightRow[], days: Day[]): UsagePeriod {
-  const totals: TokenCounts = { total: 0, input: 0, cached: 0, output: 0, reasoning: 0 }
+  const totals: TokenCounts = { total: 0, input: 0, cached: 0, output: 0, reasoning: 0, usd: 0 }
   const models = new Map<string, TokenCounts>()
   for (const row of rows) {
     const c = counts(row)
@@ -174,6 +184,7 @@ function periodSince(mark: Marks['day'], { rows, days }: Insights) {
       output_tokens: Math.max(0, r.output_tokens - b.output_tokens),
       reasoning_tokens: Math.max(0, r.reasoning_tokens - b.reasoning_tokens),
       cache_read_tokens: Math.max(0, r.cache_read_tokens - b.cache_read_tokens),
+      cache_creation_tokens: Math.max(0, r.cache_creation_tokens - b.cache_creation_tokens),
     }
   })
   const inPeriod = days.filter((d) => d.day >= mark.start)

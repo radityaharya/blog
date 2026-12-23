@@ -74,7 +74,7 @@ function Connection({ state }: { state: AiUsageState }) {
         <ToggleRow
           id="ai-usage-shown"
           title="Show on the home page"
-          description="Model names and token counts only."
+          description="Model names, token counts and their value at API list prices. Never what you actually pay."
           checked={show.isPending ? show.variables : state.shown}
           onCheckedChange={(shown) => show.mutate(shown)}
         />
