@@ -15,6 +15,13 @@ export default {
     const { pathname } = url
     // www is an alias: one canonical host keeps sessions, OAuth and search results on the apex.
     if (url.hostname === `www.${ROOT_DOMAIN}`) return Response.redirect(`https://${ROOT_DOMAIN}${pathname}${url.search}`, 301)
+    // The old site's addresses ended in a slash and search engines still list them. The router's own redirect is a temporary 307, which keeps them listed.
+    if (/.\/$/.test(pathname) && !pathname.startsWith('/api/') && (request.method === 'GET' || request.method === 'HEAD')) {
+      url.pathname = pathname.replace(/\/+$/, '')
+      return Response.redirect(url.href, 301)
+    }
+    // Where the old site kept its sitemap.
+    if (pathname === '/sitemap-index.xml') return Response.redirect(`https://${ROOT_DOMAIN}/sitemap.xml`, 301)
     if (pathname === '/api/cursors') return handleCursors(request)
     if (pathname === '/api/visit') return handleVisit(request)
     if (pathname === '/api/ask') return (await import('./server/ask')).handleAsk(request)
