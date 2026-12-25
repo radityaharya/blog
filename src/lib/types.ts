@@ -290,13 +290,23 @@ export interface SpotifyTop {
   sample?: number
 }
 
-export interface SpotifyListening {
-  weekMs: number
-  monthMs: number
-  totalMs: number
+export interface ListeningPeriod {
+  ms: number
   plays: number
-  /** Epoch ms of the first logged play: totals count from here. */
-  since: number
+  /** Calendar days it covers, for the daily average. */
+  days: number
+  artist: { name: string; ms: number } | null
+  track: { title: string; artist: string; plays: number } | null
+  /** `day` is YYYY-MM-DD in Jakarta time, like every date here. */
+  busiest: { day: string; ms: number } | null
+}
+
+export interface SpotifyListening {
+  /** The first logged day, YYYY-MM-DD: `all` counts from here. */
+  since: string
+  all: ListeningPeriod
+  /** The last twelve calendar months at most, oldest first. `month` is YYYY-MM. */
+  months: (ListeningPeriod & { month: string })[]
 }
 
 export interface TokenCounts {

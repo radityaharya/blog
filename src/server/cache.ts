@@ -21,6 +21,6 @@ export const CACHE_KEYS = {
   spotifyNow: 'v4:spotify:now',
   spotifyTop: 'v4:spotify:top:1',
   spotifyToken: 'v4:spotify:token',
-  spotifyListening: 'v4:spotify:listening:1',
+  spotifyListening: 'v4:spotify:listening:2',
   aiUsage: 'v4:ai-usage:5',
 } as const

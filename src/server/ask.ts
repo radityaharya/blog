@@ -230,7 +230,7 @@ function pickPosts(posts: PostRow[], query: string) {
 
 async function buildPrompt(notes: string, path: string, query: string): Promise<string> {
   const { projectsMerged, readAbout, readSiteSettings } = await import('./fns/site')
-  const [site, about, projects, pages, github, top, playing, usage] = await Promise.all([
+  const [site, about, projects, pages, github, top, playing, usage, listening] = await Promise.all([
     readSiteSettings(),
     readAbout(),
     projectsMerged(false),
@@ -239,6 +239,7 @@ async function buildPrompt(notes: string, path: string, query: string): Promise<
     import('./spotify-top').then((m) => m.fetchSpotifyTop()).catch(() => null),
     import('./spotify').then((m) => m.fetchNowPlaying()).catch(() => null),
     import('./ai-usage').then((m) => m.publicAiUsage()).catch(() => null),
+    import('./spotify-plays').then((m) => m.fetchListening()).catch(() => null),
   ])
   // Off means the posts are not public, so it must not know them either.
   const posts = site.blogEnabled
@@ -300,6 +301,7 @@ How to answer:
     github ? `GitHub, last 12 months: ${github.totals.contributions} contributions. ${github.totals.repos} public repos, ${github.totals.stars} stars. Most used languages: ${github.languages.slice(0, 5).map((l) => l.name).join(', ')}.` : null,
     playing ? `${playing.isPlaying ? 'Listening right now' : 'Last played'} on Spotify: ${playing.title} by ${playing.artist}.` : null,
     top ? `Top artists lately: ${top.artists.slice(0, 5).map((a) => a.name).join(', ')}. Top tracks: ${top.tracks.slice(0, 5).map((t) => `${t.title} by ${t.artist}`).join('; ')}.` : null,
+    listening ? `Music played since ${listening.since}: ${Math.round(listening.all.ms / 60_000).toLocaleString('en')} minutes, ${listening.all.plays.toLocaleString('en')} plays.${listening.all.artist ? ` Most played artist: ${listening.all.artist.name}.` : ''}${listening.all.track ? ` Most played track: ${listening.all.track.title} by ${listening.all.track.artist}, ${listening.all.track.plays} times.` : ''}` : null,
     usage ? `AI tokens used since ${usage.since}: ${usage.all.totals.total.toLocaleString('en')} (worth about $${Math.round(usage.all.totals.usd).toLocaleString('en')} at API list prices, not what was paid), mostly ${usage.all.models.slice(0, 3).map((m) => m.name).join(', ')}.` : null,
   ].filter(Boolean)
   if (lately.length) out.push(`# Lately (shown on the home page)\n${lately.join('\n')}`)

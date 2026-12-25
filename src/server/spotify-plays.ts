@@ -1,9 +1,9 @@
 // Server-only. Spotify's Web API has no "total listening time", so a cron logs recently-played into D1 and the
-// totals are summed from there. They start counting from the first run: there is no way to backfill.
+// totals are summed from there. Anything older comes from Spotify's own exports (see lib/spotify-history.ts).
 import { CACHE_KEYS, cached } from './cache'
 import { env } from './env'
 import { spotifyAccessToken, spotifyApi } from './spotify'
-import type { SpotifyListening } from '#/lib/types'
+import type { ListeningPeriod, SpotifyListening } from '#/lib/types'
 
 const CURSOR_KEY = 'v4:spotify:cursor'
 const DAY = 24 * 60 * 60 * 1000
@@ -47,11 +47,12 @@ export async function logRecentPlays(): Promise<{ added: number }> {
     prev = p.at
     const listened = Math.max(Math.min(p.track.duration_ms, gap), Math.min(p.track.duration_ms, 30_000))
     return env.DB.prepare(
-      'INSERT OR IGNORE INTO spotify_plays (played_at, track_id, title, artists, album, duration_ms, listened_ms) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT OR IGNORE INTO spotify_plays (played_at, track_id, title, artist, artists, album, duration_ms, listened_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     ).bind(
       p.at,
       p.track.id,
       p.track.name,
+      p.track.artists[0]?.name ?? '',
       p.track.artists.map((a) => a.name).join(', '),
       p.track.album?.name ?? null,
       p.track.duration_ms,
@@ -60,23 +61,75 @@ export async function logRecentPlays(): Promise<{ added: number }> {
   })
   await env.DB.batch(rows)
   await env.BLOG_KV.put(CURSOR_KEY, String(plays.at(-1)!.at))
-  await env.BLOG_KV.delete(CACHE_KEYS.spotifyListening)
   return { added: rows.length }
 }
 
-export async function listeningStats(): Promise<SpotifyListening | null> {
-  const now = Date.now()
-  const row = await env.DB.prepare(
-    `SELECT COUNT(*) AS plays, MIN(played_at) AS since, COALESCE(SUM(listened_ms), 0) AS total,
-            COALESCE(SUM(CASE WHEN played_at > ?1 THEN listened_ms END), 0) AS week,
-            COALESCE(SUM(CASE WHEN played_at > ?2 THEN listened_ms END), 0) AS month
-     FROM spotify_plays`,
-  )
-    .bind(now - 7 * DAY, now - 30 * DAY)
-    .first<{ plays: number; since: number | null; total: number; week: number; month: number }>()
-  if (!row?.plays || !row.since) return null
-  return { weekMs: row.week, monthMs: row.month, totalMs: row.total, plays: row.plays, since: row.since }
+/** Jakarta has no daylight saving, so its days and months are a fixed shift from UTC. */
+const ZONE = 7 * 60 * 60 * 1000
+const local = (format: string) => `strftime('${format}', (played_at + ${ZONE}) / 1000, 'unixepoch')`
+const MONTHS = 12
+
+interface Top {
+  month: string
+  artist: string
+  title: string
+  ms: number
+  plays: number
 }
 
-/** For the public site: the sums change at most every 20 minutes, so a short KV cache keeps D1 reads to a handful a day. */
-export const fetchListening = () => cached(CACHE_KEYS.spotifyListening, 60 * 30, listeningStats)
+/** The best row of each month plus one for everything, under the month 'all'. One pass over the log. */
+const topSql = (by: string, order: string) => `
+  WITH g AS MATERIALIZED (
+    SELECT ${local('%Y-%m')} AS month, artist, title, SUM(listened_ms) AS ms, COUNT(*) AS plays
+    FROM spotify_plays WHERE artist != '' GROUP BY month, ${by}
+  ), t AS (
+    SELECT month, artist, title, ms, plays FROM g WHERE month >= ?1
+    UNION ALL
+    SELECT 'all', artist, title, SUM(ms), SUM(plays) FROM g GROUP BY ${by}
+  )
+  SELECT month, artist, title, ms, plays
+  FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY month ORDER BY ${order}) AS n FROM t) WHERE n = 1`
+
+export async function listeningStats(): Promise<SpotifyListening | null> {
+  const today = new Date(Date.now() + ZONE).toISOString().slice(0, 10)
+  const first = new Date(`${today.slice(0, 7)}-01`)
+  first.setUTCMonth(first.getUTCMonth() - (MONTHS - 1))
+  const from = first.toISOString().slice(0, 7)
+
+  const [dayRows, artistRows, trackRows] = await env.DB.batch([
+    env.DB.prepare(`SELECT ${local('%Y-%m-%d')} AS day, SUM(listened_ms) AS ms, COUNT(*) AS plays FROM spotify_plays GROUP BY day ORDER BY day`),
+    env.DB.prepare(topSql('artist', 'ms DESC')).bind(from),
+    env.DB.prepare(topSql('artist, title', 'plays DESC, ms DESC')).bind(from),
+  ])
+  const days = dayRows!.results as { day: string; ms: number; plays: number }[]
+  if (!days.length) return null
+  const artists = new Map((artistRows!.results as Top[]).map((r) => [r.month, r]))
+  const tracks = new Map((trackRows!.results as Top[]).map((r) => [r.month, r]))
+
+  const since = days[0]!.day
+  const period = (key: string, rows: typeof days, start: string, end: string): ListeningPeriod => {
+    const artist = artists.get(key)
+    const track = tracks.get(key)
+    return {
+      ms: rows.reduce((n, d) => n + d.ms, 0),
+      plays: rows.reduce((n, d) => n + d.plays, 0),
+      days: Math.round((Date.parse(end) - Date.parse(start)) / DAY) + 1,
+      artist: artist ? { name: artist.artist, ms: artist.ms } : null,
+      track: track ? { title: track.title, artist: track.artist, plays: track.plays } : null,
+      busiest: rows.reduce<ListeningPeriod['busiest']>((top, d) => (d.ms > (top?.ms ?? 0) ? { day: d.day, ms: d.ms } : top), null),
+    }
+  }
+
+  const months: SpotifyListening['months'] = []
+  for (const d = new Date(first); d.toISOString().slice(0, 7) <= today.slice(0, 7); d.setUTCMonth(d.getUTCMonth() + 1)) {
+    const month = d.toISOString().slice(0, 7)
+    if (month < since.slice(0, 7)) continue
+    const end = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).toISOString().slice(0, 10)
+    const rows = days.filter((r) => r.day.startsWith(month))
+    months.push({ month, ...period(month, rows, since > `${month}-01` ? since : `${month}-01`, end < today ? end : today) })
+  }
+  return { since, all: period('all', days, since, today), months }
+}
+
+/** For the public site. Each refresh reads the whole log three times, so twice a day stays far inside D1's free reads. */
+export const fetchListening = () => cached(CACHE_KEYS.spotifyListening, 60 * 60 * 12, listeningStats)

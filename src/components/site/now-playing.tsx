@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, History } from 'lucide-react'
 import { nowPlayingQuery, spotifyListeningQuery, spotifyTopQuery } from '#/lib/queries'
-import type { NowPlaying, SpotifyListening, SpotifyTop } from '#/lib/types'
-import { cn, formatDate, timeAgo } from '#/lib/utils'
+import type { NowPlaying, SpotifyTop } from '#/lib/types'
+import { cn, timeAgo } from '#/lib/utils'
 import { SubHead } from './layout'
+import { Listening } from './listening'
 
 export function Equalizer({ className }: { className?: string }) {
   return (
@@ -139,22 +140,6 @@ function Genres({ genres }: { genres: SpotifyTop['genres'] }) {
   )
 }
 
-/** 125 minutes -> "2h 5m"; 30 hours -> "30h". */
-function duration(ms: number) {
-  const min = Math.round(ms / 60_000)
-  if (min < 60) return `${min}m`
-  const h = Math.floor(min / 60)
-  return h >= 10 || min % 60 === 0 ? `${h}h` : `${h}h ${min % 60}m`
-}
-
-/** One figure, for the widest window the log really covers, so a young log never repeats itself. */
-function listeningLine(d: SpotifyListening) {
-  if (d.totalMs <= 0) return null
-  if (d.totalMs > d.monthMs) return `${duration(d.monthMs)} in the past 30 days`
-  if (d.monthMs > d.weekMs) return `${duration(d.weekMs)} in the past 7 days`
-  return `${duration(d.totalMs)} since ${formatDate(d.since)}`
-}
-
 function SpotifySkeleton() {
   return (
     <div aria-hidden>
@@ -162,6 +147,7 @@ function SpotifySkeleton() {
       <div className="grid animate-pulse gap-5 md:grid-cols-[19rem_minmax(0,1fr)] lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div className="surface h-[27rem] md:h-[28.625rem]" />
         <div className="surface h-[27.625rem] md:h-[28.625rem]" />
+        <div className="surface h-[36rem] md:col-span-2 lg:h-[23.375rem]" />
         <div className="surface h-[52.5rem] sm:h-[41.25rem] md:col-span-2 lg:h-[22.5rem]" />
       </div>
     </div>
@@ -172,24 +158,24 @@ function SpotifySkeleton() {
 export function SpotifyBlock() {
   const { data: track, isPending: trackPending } = useQuery(nowPlayingQuery())
   const { data: top, isPending: topPending } = useQuery(spotifyTopQuery())
-  const { data: listening } = useQuery(spotifyListeningQuery())
-  // Wait for both, so the block arrives whole instead of growing under the reader.
-  if (trackPending || topPending) return <SpotifySkeleton />
+  const { data: listening, isPending: listeningPending } = useQuery(spotifyListeningQuery())
+  // Wait for all of it, so the block arrives whole instead of growing under the reader.
+  if (trackPending || topPending || listeningPending) return <SpotifySkeleton />
   if (!track && !top) return null
 
-  const time = listening ? listeningLine(listening) : null
   const tracks = top?.tracks ?? []
   const artists = top?.artists ?? []
   const genres = top?.genres ?? []
 
   return (
-    <div className="offscreen [--h:1780px] [--h-md:900px]">
-      <SubHead title="On Spotify">{time ? <p className="type-meta">{time}</p> : null}</SubHead>
+    <div className="offscreen [--h:2380px] [--h-md:1295px]">
+      <SubHead title="On Spotify" />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
         <div className={cn('grid grid-cols-[minmax(0,1fr)] items-stretch gap-5', track && tracks.length && 'md:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]')}>
           {track ? <Playing track={track} /> : null}
           {tracks.length ? <TopTracks tracks={tracks} /> : null}
         </div>
+        {listening && listening.months.length > 1 ? <Listening data={listening} /> : null}
         {artists.length || genres.length ? (
           <div
             className={cn(

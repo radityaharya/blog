@@ -6,10 +6,11 @@ import { Button, buttonVariants } from '#/components/ui/button'
 import { Switch } from '#/components/ui/switch'
 import { useToast } from '#/components/ui/toast'
 import { adminIntegrationsQuery, adminSpotifyStatusQuery, qk } from '#/lib/queries'
+import { newPlays, parseHistory, type HistoryKind, type HistoryPlay } from '#/lib/spotify-history'
 import type { IntegrationAccount } from '#/lib/types'
 import { cn } from '#/lib/utils'
 import { adminDisconnectIntegration, adminRefreshIntegrations, adminSetAccountHidden } from '#/server/fns/github'
-import { adminImportSpotifyHistory, adminSyncSpotify } from '#/server/fns/spotify'
+import { adminImportSpotifyHistory, adminSpotifyStatus, adminSyncSpotify } from '#/server/fns/spotify'
 import { ConfirmDialog } from './confirm-dialog'
 import { hintClass, LocalTime, Section, Status } from './kit'
 import { errorMessage } from './utils'
@@ -76,16 +77,7 @@ function Provider({ title, description, status, children }: { title: string; des
   )
 }
 
-interface ExportRow {
-  ts?: string
-  ms_played?: number
-  spotify_track_uri?: string | null
-  master_metadata_track_name?: string | null
-  master_metadata_album_artist_name?: string | null
-  master_metadata_album_album_name?: string | null
-}
-
-/** Listening log: sync the latest plays now, or import the "Extended streaming history" export to fill in the past. */
+/** Listening log: sync the latest plays now, or import one of Spotify's history exports to fill in the past. */
 function ListeningLog() {
   const { data } = useQuery(adminSpotifyStatusQuery())
   const queryClient = useQueryClient()
@@ -108,31 +100,25 @@ function ListeningLog() {
 
   const importFiles = async (files: FileList) => {
     try {
-      // Spotify's files are Streaming_History_Audio_*.json. Only real tracks of at least 30s count (podcasts, video and skips do not).
-      const plays: { ts: number; ms: number; id: string; title: string; artist: string; album: string | null }[] = []
+      // Streaming_History_Audio_*.json (the full history) or StreamingHistory_music_*.json (the last year).
+      const plays: HistoryPlay[] = []
+      let kind: HistoryKind | null = null
       for (const file of Array.from(files)) {
-        const rows = JSON.parse(await file.text()) as ExportRow[]
-        if (!Array.isArray(rows)) throw new Error(`${file.name} is not a streaming history file`)
-        for (const r of rows) {
-          const id = r.spotify_track_uri?.split(':').at(-1)
-          if (!id || !r.ts || !r.master_metadata_track_name || (r.ms_played ?? 0) < 30_000) continue
-          plays.push({
-            ts: Date.parse(r.ts),
-            ms: r.ms_played!,
-            id,
-            title: r.master_metadata_track_name,
-            artist: r.master_metadata_album_artist_name ?? '',
-            album: r.master_metadata_album_album_name ?? null,
-          })
-        }
+        const parsed = parseHistory(JSON.parse(await file.text()))
+        if (!parsed) throw new Error(`${file.name} is not a music history file`)
+        if (kind && parsed.kind !== kind) throw new Error('Import the full history and the one-year export separately.')
+        kind = parsed.kind
+        plays.push(...parsed.plays)
       }
-      if (!plays.length) throw new Error('No track plays found in those files.')
-      let kept = 0
-      for (let i = 0; i < plays.length; i += 300) {
-        setProgress(`${Math.min(i + 300, plays.length).toLocaleString('en')} of ${plays.length.toLocaleString('en')}`)
-        kept += (await adminImportSpotifyHistory({ data: { plays: plays.slice(i, i + 300) } })).kept
+      if (!kind || !plays.length) throw new Error('No track plays found in those files.')
+      const fresh = newPlays(kind, plays, await adminSpotifyStatus())
+      let added = 0
+      for (let i = 0; i < fresh.length; i += 300) {
+        const done = Math.min(i + 300, fresh.length)
+        setProgress(`${done.toLocaleString('en')} of ${fresh.length.toLocaleString('en')}`)
+        added += (await adminImportSpotifyHistory({ data: { kind, plays: fresh.slice(i, done), last: done === fresh.length } })).added
       }
-      toast.success(`Imported ${kept.toLocaleString('en')} plays`)
+      toast.success(added ? `Imported ${added.toLocaleString('en')} plays` : 'Nothing new in those files')
       refresh()
     } catch (e) {
       toast.error('Import failed', errorMessage(e))
@@ -153,8 +139,8 @@ function ListeningLog() {
         ) : data ? (
           'Nothing logged yet. '
         ) : null}
-        New plays are added every 20 minutes. Spotify only lists the last 50, so older ones come from your data export (Account,
-        Privacy, Extended streaming history).
+        New plays are added every 20 minutes. Older ones come from the exports Spotify emails you (Account, Privacy): Account data
+        has the last year, Extended streaming history has everything and replaces it.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" disabled={sync.isPending || !!progress} onClick={() => sync.mutate()}>

@@ -3,12 +3,19 @@ import { z } from 'zod'
 import { adminOnly } from '../auth'
 import { CACHE_KEYS } from '../cache'
 import { env } from '../env'
+import type { LoggedRange } from '#/lib/spotify-history'
 
 export const adminSpotifyStatus = createServerFn({ method: 'GET' })
   .middleware([adminOnly])
   .handler(async () => {
-    const row = await env.DB.prepare('SELECT COUNT(*) AS plays, MIN(played_at) AS since FROM spotify_plays').first<{ plays: number; since: number | null }>()
-    return { plays: row?.plays ?? 0, since: row?.since ?? null }
+    const row = await env.DB.prepare(
+      `SELECT COUNT(*) AS plays, MIN(played_at) AS since,
+              MIN(CASE WHEN src = 'api' THEN played_at END) AS firstApi,
+              MIN(CASE WHEN src = 'import' THEN played_at END) AS fullFrom,
+              MAX(CASE WHEN src = 'import' THEN played_at END) AS fullTo
+       FROM spotify_plays`,
+    ).first<{ plays: number; since: number | null } & LoggedRange>()
+    return row ?? { plays: 0, since: null, firstApi: null, fullFrom: null, fullTo: null }
   })
 
 export const adminSyncSpotify = createServerFn({ method: 'POST' })
@@ -27,26 +34,32 @@ const play = z.object({
   album: z.string().max(300).nullable(),
 })
 
-/** Rows per INSERT: D1 allows 100 bound values per statement and each row uses 8. */
-const PER_STATEMENT = 12
+/** Rows per INSERT: D1 allows 100 bound values per statement and each row uses 9. */
+const PER_STATEMENT = 11
+const MINUTE = 60_000
 
+/** One batch of an export, oldest first. The browser has already left out what the log knows better (see `newPlays`). */
 export const adminImportSpotifyHistory = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
-  .validator(z.object({ plays: z.array(play).min(1).max(300) }))
-  .handler(async ({ data }) => {
-    // The cron's own rows are more exact, so the export only fills in what came before the first of them.
-    const firstApi = await env.DB.prepare("SELECT MIN(played_at) AS at FROM spotify_plays WHERE src = 'api'").first<number>('at')
-    const rows = data.plays.filter((p) => !firstApi || p.ts < firstApi)
+  .validator(z.object({ kind: z.enum(['full', 'year']), plays: z.array(play).min(1).max(300), last: z.boolean() }))
+  .handler(async ({ data: { kind, plays, last } }) => {
+    const src = kind === 'full' ? 'import' : 'year'
     const statements: D1PreparedStatement[] = []
-    for (let i = 0; i < rows.length; i += PER_STATEMENT) {
-      const chunk = rows.slice(i, i + PER_STATEMENT)
+    if (kind === 'full') {
+      // The full history replaces the yearly export, a batch at a time. The export's times are cut to the minute.
+      const from = Math.floor(plays[0]!.ts / MINUTE) * MINUTE
+      statements.push(env.DB.prepare("DELETE FROM spotify_plays WHERE played_at BETWEEN ? AND ? AND src = 'year'").bind(from, plays.at(-1)!.ts))
+    }
+    for (let i = 0; i < plays.length; i += PER_STATEMENT) {
+      const chunk = plays.slice(i, i + PER_STATEMENT)
       statements.push(
         env.DB.prepare(
-          `INSERT OR IGNORE INTO spotify_plays (played_at, track_id, title, artists, album, duration_ms, listened_ms, src) VALUES ${chunk.map(() => "(?,?,?,?,?,?,?,'import')").join(',')}`,
-        ).bind(...chunk.flatMap((p) => [p.ts, p.id, p.title, p.artist, p.album, p.ms, p.ms])),
+          `INSERT OR IGNORE INTO spotify_plays (played_at, track_id, title, artist, artists, album, duration_ms, listened_ms, src) VALUES ${chunk.map(() => '(?,?,?,?,?,?,?,?,?)').join(',')}`,
+        ).bind(...chunk.flatMap((p) => [p.ts, p.id, p.title, p.artist, p.artist, p.album, p.ms, p.ms, src])),
       )
     }
-    if (statements.length) await env.DB.batch(statements)
-    await env.BLOG_KV.delete(CACHE_KEYS.spotifyListening)
-    return { received: data.plays.length, kept: rows.length }
+    const results = await env.DB.batch(statements)
+    if (last) await env.BLOG_KV.delete(CACHE_KEYS.spotifyListening)
+    // Plays that were already there are ignored, and the clean-up above is not an addition.
+    return { added: results.slice(kind === 'full' ? 1 : 0).reduce((n, r) => n + r.meta.changes, 0) }
   })

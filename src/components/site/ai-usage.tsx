@@ -25,17 +25,19 @@ const PERIODS = [
 ] as const
 type PeriodKey = (typeof PERIODS)[number]['key']
 
-function Fact({ label, value, note }: { label: string; value: string; note?: string }) {
+export function Fact({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="min-w-0">
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="mt-1">
-        <span className="type-sub block tabular-nums">
+        <span className="type-sub block truncate tabular-nums" title={value}>
           <SoftText>{value}</SoftText>
         </span>
-        {note ? <span className="type-meta mt-1 block">
+        {note ? (
+          <span className="type-meta mt-1 block truncate" title={note}>
             <SoftText>{note}</SoftText>
-          </span> : null}
+          </span>
+        ) : null}
       </dd>
     </div>
   )
